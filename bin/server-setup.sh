@@ -25,7 +25,7 @@ fi
 bash deploy.sh
 
 if [ "$FIRST" = 1 ]; then
-    php artisan db:seed --force
+    sudo -u www-data php artisan db:seed --force
     echo "Seeded Kepler."
 fi
 rm -f /tmp/timeline-server-setup.sh

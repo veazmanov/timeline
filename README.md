@@ -70,7 +70,7 @@ No node is needed: there is no Vite build, and Leaflet comes from cdnjs.
    # in .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://timeline.app.vjbe.net,
    #          MAIL_* = your SMTP settings (as in reps), TIMELINE_EDITORS=victor@azmanov.net
    composer install --no-dev --optimize-autoloader && php artisan key:generate
-   bash deploy.sh && php artisan db:seed --force
+   bash deploy.sh && sudo -u www-data php artisan db:seed --force
    ```
 4. After that: push, then `ssh hetzner bash /var/www/timeline.app.vjbe.net/deploy.sh`.
 
