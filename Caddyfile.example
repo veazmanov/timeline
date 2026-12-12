@@ -1,0 +1,5 @@
+# Add to ~/dev/caddy-config/Caddyfile, next to reps. Needs a DNS record for timeline.app.vjbe.net
+# (the *.vjbe.net wildcard does not cover two levels down).
+timeline.app.vjbe.net {
+	import laravel_app "timeline.app.vjbe.net"
+}

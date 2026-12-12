@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\DateFields;
+use App\Support\PartialDate;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\Rule;
+
+class Subject extends Model
+{
+    /** Entry types, in the order their tracks appear. */
+    public const TYPES = [
+        'locations' => Location::class,
+        'letters' => Letter::class,
+        'publications' => Publication::class,
+        'quotes' => Quote::class,
+    ];
+
+    /** Slugs that would clash with the app's own URLs. */
+    public const RESERVED = ['login', 'logout', 'subjects', 'up', 'css', 'js', 'favicon.ico', 'robots.txt', 'storage', 'build'];
+
+    public const BASEMAPS = ['osm', 'topo', 'esri-gray', 'esri-relief', 'none'];
+
+    protected $fillable = ['slug', 'name', 'subtitle', 'description', 'born_year', 'born_month', 'born_day',
+        'died_year', 'died_month', 'died_day', 'basemap'];
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public static function rules(?Subject $subject = null): array
+    {
+        return [
+            'slug' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9][a-z0-9-]*$/', Rule::notIn(self::RESERVED),
+                Rule::unique('subjects', 'slug')->ignore($subject?->id)],
+            'name' => ['required', 'string', 'max:255'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:10000'],
+            'basemap' => ['required', Rule::in(self::BASEMAPS)],
+        ] + DateFields::rules('born_', required: false) + DateFields::rules('died_', required: false, notBefore: 'born_');
+    }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(Location::class)->chronological();
+    }
+
+    public function letters(): HasMany
+    {
+        return $this->hasMany(Letter::class)->chronological();
+    }
+
+    public function publications(): HasMany
+    {
+        return $this->hasMany(Publication::class)->chronological();
+    }
+
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class)->chronological();
+    }
+
+    public function born(): ?PartialDate
+    {
+        return $this->born_year === null ? null : new PartialDate($this->born_year, $this->born_month, $this->born_day);
+    }
+
+    public function died(): ?PartialDate
+    {
+        return $this->died_year === null ? null : new PartialDate($this->died_year, $this->died_month, $this->died_day);
+    }
+
+    public function lifespan(): string
+    {
+        $b = $this->born()?->year;
+        $d = $this->died()?->year;
+
+        if ($b && ! $d) {
+            return 'born '.$b;
+        }
+
+        return $b || $d ? ($b ?? '?').'–'.$d : '';
+    }
+
+    /** All entries of every type, oldest first. */
+    public function everything()
+    {
+        $this->loadMissing(array_keys(self::TYPES));
+
+        return collect(array_keys(self::TYPES))
+            ->flatMap(fn ($t) => $this->{$t})
+            ->sortBy(fn (Entry $e) => [$e->span()[0], array_search($e::type(), array_keys(self::TYPES)), $e->id])
+            ->values();
+    }
+
+    /** Everything the timeline page needs, as plain arrays. */
+    public function toTimeline(): array
+    {
+        $this->loadMissing(array_keys(self::TYPES));
+        $tracks = [];
+        foreach (array_keys(self::TYPES) as $t) {
+            $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();
+        }
+        $spans = collect($tracks)->flatten(1);
+        $t0 = $this->born()?->start() ?? $spans->min('a');
+        $t1 = $this->died()?->end() ?? $spans->max('b');
+        if ($t0 === null || $t1 === null) {
+            $t0 = $t1 = null;
+        }
+
+        return [
+            'name' => $this->name,
+            'born' => $this->born()?->start(),
+            't0' => $t0 === null ? null : min($t0, $spans->min('a') ?? $t0),
+            't1' => $t1 === null ? null : max($t1, $spans->max('b') ?? $t1),
+            'basemap' => $this->basemap,
+            'tracks' => $tracks,
+        ];
+    }
+}

@@ -1,0 +1,44 @@
+@extends('layouts.app', ['title' => $subject->name])
+@section('body-class', 'full')
+@section('nav') @include('subjects._nav') @endsection
+@push('head')
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
+@endpush
+@section('content')
+<div class="tl-head">
+  <h1>{{ $subject->name }} <span class="muted">{{ $subject->lifespan() }}</span></h1>
+  @if ($subject->subtitle)<p class="muted">{{ $subject->subtitle }}</p>@endif
+</div>
+@if ($data['t0'] === null)
+  <p class="narrow">Nothing on this timeline yet.
+    @auth <a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>. @endauth</p>
+@else
+<div id="tl">
+  <div id="mapbox"><div id="map"></div></div>
+  <aside id="card" aria-live="polite">
+    <div id="when"></div>
+    <h2 id="where"></h2>
+    <div id="status"></div>
+    <p id="modern" class="muted"></p>
+    <p id="note"></p>
+    <p id="source" class="src"></p>
+    <div id="around"></div>
+  </aside>
+  <div id="controls">
+    <div class="row1">
+      <button id="prev" aria-label="Previous place">←</button>
+      <button id="next" aria-label="Next place">→</button>
+      <span id="pos" class="muted"></span>
+      <input id="slider" type="range" step="any" aria-label="Date">
+    </div>
+    <div id="tracks"></div>
+    <div id="ticks"></div>
+  </div>
+</div>
+<script type="application/json" id="tl-data">@json($data)</script>
+@endif
+@endsection
+@push('scripts')
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ asset('js/timeline.js') }}?v={{ filemtime(public_path('js/timeline.js')) }}"></script>
+@endpush

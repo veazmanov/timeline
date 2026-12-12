@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\DateFields;
+use App\Support\PartialDate;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Something on a subject's timeline with one date (letters, publications, quotes).
+ * Locations extend this too but have a start and an end.
+ */
+abstract class Entry extends Model
+{
+    /** URL segment and track name, e.g. "letters". */
+    abstract public static function type(): string;
+
+    /** Singular label for headings, e.g. "letter". */
+    abstract public static function label(): string;
+
+    /** Validation rules for the fields this type adds on top of its date(s). */
+    abstract public static function fieldRules(): array;
+
+    /** One line describing the entry in lists and on the timeline. */
+    abstract public function summaryLine(): string;
+
+    public static function rules(): array
+    {
+        return DateFields::rules() + static::fieldRules();
+    }
+
+    /** Date fields that belong to this type (prefixes). */
+    public static function datePrefixes(): array
+    {
+        return [''];
+    }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(Subject::class);
+    }
+
+    public function date(): PartialDate
+    {
+        return new PartialDate($this->year, $this->month, $this->day);
+    }
+
+    /** Period covered on the timeline, as decimal years. */
+    public function span(): array
+    {
+        return [$this->date()->start(), $this->date()->end()];
+    }
+
+    public function dateLabel(): string
+    {
+        return $this->date()->label();
+    }
+
+    public function scopeChronological(Builder $q): Builder
+    {
+        $p = static::datePrefixes()[0];
+        $p = $p === '' ? '' : $p.'_';
+
+        return $q->orderBy($p.'year')->orderByRaw("coalesce({$p}month, 0)")->orderByRaw("coalesce({$p}day, 0)")->orderBy('id');
+    }
+
+    /** Data for the public timeline page. */
+    public function toTimeline(): array
+    {
+        [$a, $b] = $this->span();
+
+        return ['id' => $this->id, 'type' => static::type(), 'a' => $a, 'b' => $b, 'when' => $this->dateLabel(), 'title' => $this->summaryLine()];
+    }
+}

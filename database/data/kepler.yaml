@@ -1,0 +1,137 @@
+# Where was Kepler? One entry per stay. This file is the only thing you need to edit.
+#
+#   place   name shown on the map
+#   modern  where it is today (optional)
+#   lat/lon decimal degrees, where the marker goes (not in source text)
+#   from/to dates: YYYY, YYYY-MM or YYYY-MM-DD (quote them), as given in the source.
+#           End date omitted for Leonberg because no end date is stated in the pasted text.
+#   visit   true for a short trip away from his home base; it takes priority
+#           over the home base while it lasts
+#   note    what happened there
+#   label   which side of the dot the name goes: right (default), left, top, bottom
+#   source  page reference in Knobloch, Nova Stereometria.
+#
+# Between two stays the X travels in a straight line from one to the next.
+
+title: Kepler, place by place
+subtitle: "after Knobloch, Eberhard. Nova Stereometria Dolorium Vinariorum / New Solid Geometry of Wine Barrels: Suivi de Accessit Stereometriae Archimedeae Svpplementvm / A Supplement to ... Et Savoirs). Les Belles Lettres, 2018. Introduction"
+subject: ""                # label on the X marker
+source_name: ""            # left empty since each stage includes the full source reference
+start: "1571-12-27"
+end: "1630-11-15"
+born: "1571-12-27"
+basemap: osm               # osm | topo | esri-gray | esri-relief | none, or {url, attribution}
+overlays:                  # extra GeoJSON line layers, drawn under the markers
+  - layers/rivers-central-europe.geojson
+
+stages:
+  - place: Weil der Stadt
+    label: left
+    lat: 48.7506
+    lon: 8.8711
+    from: "1571-12-27"
+    to: "1575"
+    note: Born in the small town Weil der Stadt near Stuttgart in the southern part of Germany. His parents' marriage was unhappy.
+    source: Knobloch, *Nova Stereometria* p. 17
+
+  - place: Leonberg
+    label: bottom
+    lat: 48.8000
+    lon: 9.0143
+    from: "1575"
+    to: "1589"
+    note: Moved here in 1575, and some years later to Ellmendingen. Attended school in Leonberg.
+    source: Knobloch, *Nova Stereometria* p. 17
+
+  - place: Ellmendingen
+    label: left
+    lat: 48.8981
+    lon: 8.5919
+    from: "1575"
+    to: "1589"
+    source: Knobloch, *Nova Stereometria* p. 17
+
+  - place: Adelberg
+    label: right
+    lat: 48.7634
+    lon: 9.6001
+    from: "1575"
+    to: "1589"
+    note: Attended school in Adelberg.
+    source: Knobloch, *Nova Stereometria* p. 17
+
+  - place: Maulbronn
+    label: left
+    lat: 49.0006
+    lon: 8.8109
+    from: "1575"
+    to: "1589"
+    note: Attended school in Maulbronn.
+    source: Knobloch, *Nova Stereometria* p. 17
+
+  - place: Tübingen
+    label: left
+    lat: 48.5216
+    lon: 9.0576
+    from: "1589"
+    to: "1594"
+    note: Studied at the university of Tübingen on a scholarship granted by the duke of Württemberg. Hoped to become a theologian, but the university senate decided he should become a mathematics teacher.
+    source: Knobloch, *Nova Stereometria* p. 17
+
+  - place: Graz
+    lat: 47.0707
+    lon: 15.4395
+    from: "1594"
+    to: "1600"
+    note: Mathematics teacher at the Protestant monastery school in Graz; obliged to elaborate astrological calendars. Married Barbara Müller on April 27, 1597. Published Cosmographical mystery (Mysterium cosmographicum) in 1598. Forced to leave Graz in 1600 by the Counter-Reformation.
+    source: Knobloch, *Nova Stereometria* p. 17-18
+
+  - place: Prague
+    lat: 50.0880
+    lon: 14.4208
+    from: "1600"
+    to: "1612"
+    note: Official assistant to Tycho de Brahe to calculate the orbit of Mars; appointed imperial mathematician by German emperor Rudolph II after Tycho died in 1601. Published Astronomiae pars optica (1604), discovered his first two planetary laws (1605) and published Astronomia nova (1609), and published Dissertatio cum nuncio sidereo (1610). His wife died on July 3, 1611.
+    source: Knobloch, *Nova Stereometria* p. 18
+
+  - place: Linz
+    lat: 48.3059
+    lon: 14.2862
+    from: "1612"
+    to: "1626"
+    note: Provincial mathematician in Linz while remaining imperial mathematician. Married Susanna Reuttinger on October 30, 1613. Stocking up with wine barrels and observing the seller's gauging rod led to Nova stereometria doliorum vinariorum (printed in Linz by Hans Blanck/Plank, available autumn 1615). Published Epitome astronomiae Copernicanae (1617-1620) and Harmonice mundi (1619) with the third planetary law.
+    source: Knobloch, *Nova Stereometria* p. 18-19, 21
+
+  - place: Württemberg
+    label: top
+    lat: 49.0661
+    lon: 9.0007
+    from: "1620-09"
+    to: "1621-11"
+    visit: true
+    note: Travelled to Württemberg to successfully defend his mother in a witch trial.
+    source: Knobloch, *Nova Stereometria* p. 19
+
+  - place: Ulm
+    lat: 48.3984
+    lon: 9.9916
+    from: "1627"
+    to: "1627"
+    note: Supervised the printing of the Rudolphine tables (Tabulae Rudolphinae) in Ulm.
+    source: Knobloch, *Nova Stereometria* p. 19
+
+  - place: Sagan
+    lat: 51.6170
+    lon: 15.3200
+    from: "1628-07-26"
+    to: "1630-10-08"
+    note: Lived in Sagan, regularly paid by general Albrecht Wallenstein. His Ephemerides for 1621 to 1636 appeared here in 1630.
+    source: Knobloch, *Nova Stereometria* p. 19
+
+  - place: Regensburg
+    lat: 49.0170
+    lon: 12.0960
+    to: "1630-11-15"
+    note: Travelled from Sagan on October 8, 1630 to demand payment of his salary at the meeting of the German rulers; arrived dangerously ill and died on November 15, 1630. Buried outside the city as a Protestant.
+    source: Knobloch, *Nova Stereometria* p. 19
+

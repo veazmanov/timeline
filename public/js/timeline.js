@@ -1,0 +1,184 @@
+// The map timeline. Data comes from the page as decimal years:
+// every entry has a (start) and b (end of the period its date names).
+(() => {
+  const el = document.getElementById('tl-data');
+  if (!el) return;
+  const D = JSON.parse(el.textContent), $ = id => document.getElementById(id);
+  const TRACKS = { locations: 'Places', letters: 'Letters', publications: 'Publications', quotes: 'Quotes' };
+  const L_ = D.tracks.locations, EPS = 1e-6;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const rich = s => esc(s).replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>'); // *italics*
+  const yr = t => String(Math.floor(t));
+  let t = D.t0;
+
+  // ---------- where is the subject at time t ----------
+  // A visit wins over a home base; otherwise the stay that started most recently.
+  // Between stays the X moves in a straight line from the end of one to the start of the next.
+  function locate(t) {
+    const here = L_.filter(s => t >= s.a && t < s.b);
+    if (here.length) {
+      const s = here.find(s => s.visit) || here.reduce((x, y) => (y.a > x.a ? y : x));
+      return { kind: 'at', s, group: here.filter(x => x.visit === s.visit && x.a === s.a && x.b === s.b), lat: s.lat, lon: s.lon };
+    }
+    const prev = L_.filter(s => s.b <= t).sort((x, y) => y.b - x.b)[0];
+    const next = L_.filter(s => s.a > t).sort((x, y) => x.a - y.a)[0];
+    if (!prev && !next) return null;
+    if (!prev) return { kind: 'before', s: next, group: [next], lat: next.lat, lon: next.lon };
+    if (!next) return { kind: 'after', s: prev, group: [prev], lat: prev.lat, lon: prev.lon };
+    const f = (t - prev.b) / (next.a - prev.b);
+    return { kind: 'travel', from: prev, to: next, lat: prev.lat + (next.lat - prev.lat) * f, lon: prev.lon + (next.lon - prev.lon) * f };
+  }
+
+  // ---------- map ----------
+  const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const BASE = {
+    osm: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', OSM, 19],
+    topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', OSM + ', SRTM | © OpenTopoMap (CC-BY-SA)', 17],
+    'esri-gray': ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', 'Tiles © Esri', 16],
+    'esri-relief': ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', 'Tiles © Esri', 13],
+  };
+  const map = L.map('map', { zoomSnap: 0.25 });
+  if (BASE[D.basemap]) L.tileLayer(BASE[D.basemap][0], { attribution: BASE[D.basemap][1], maxZoom: BASE[D.basemap][2] }).addTo(map);
+  const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
+  const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
+    .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
+    .on('click', () => setT(s.a + EPS, true)).addTo(map));
+  const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
+  const X = L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: 1000,
+    icon: L.divIcon({ className: 'xmark', html: `<span class="x">✕</span><span class="xl">${esc(D.name)}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) });
+  if (L_.length) {
+    map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15));
+    X.addTo(map);
+  } else map.setView([49, 11], 4);
+  const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);
+  map.on('zoomend', labels); labels();
+
+  // ---------- tracks ----------
+  const span = D.t1 - D.t0, pc = x => ((x - D.t0) / span * 100).toFixed(3) + '%';
+  const byKey = {};
+  $('tracks').innerHTML = Object.entries(TRACKS).map(([type, name]) => {
+    const items = D.tracks[type];
+    const marks = items.map(e => {
+      byKey[type + e.id] = e;
+      const w = Math.max(0, (Math.min(e.b, D.t1) - Math.max(e.a, D.t0)) / span * 100);
+      return `<button class="m ${type === 'locations' && e.visit ? 'v' : ''}" data-k="${type}${e.id}" title="${esc(e.when + ': ' + e.title)}"
+        style="left:${pc(Math.max(e.a, D.t0))};width:max(${type === 'locations' ? 4 : 3}px,${w.toFixed(3)}%)"></button>`;
+    }).join('');
+    return `<div class="track t-${type}"><span class="tname">${name} <span class="muted">${items.length}</span></span><div class="lane">${marks}</div></div>`;
+  }).join('');
+  function ticks() {
+    const room = Math.max(2, $('ticks').clientWidth / 52);
+    const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => span / s <= room) || 1000;
+    let h = '';
+    for (let y = Math.ceil(D.t0 / step) * step; y <= D.t1; y += step) h += `<span style="left:${pc(y)}">${y}</span>`;
+    $('ticks').innerHTML = h;
+  }
+  new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
+  Object.assign($('slider'), { min: D.t0, max: D.t1 - EPS });
+
+  $('tracks').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    const it = byKey[b.dataset.k]; setT(it.a + EPS, true, b.dataset.k);
+  });
+
+  // ---------- card ----------
+  const age = (a, b) => {
+    if (D.born == null || b < D.born) return '';
+    const g = x => Math.max(0, Math.floor(x - D.born + 1e-9)), g1 = g(a), g2 = g(b);
+    return ` · age ${g1 === g2 ? g1 : g1 + '–' + g2}`;
+  };
+  const edit = (type, id) => D.editUrls ? ` <a class="edit" href="${D.editUrls[type].replace(/\/0\/edit$/, '/' + id + '/edit')}">edit</a>` : '';
+  const ITEM = {
+    letters: e => `<b>${esc(e.title)}</b>${e.summary ? ` — ${rich(e.summary)}` : ''}${e.reference ? ` <span class="src">${esc(e.reference)}</span>` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
+    publications: e => `<cite>${esc(e.full)}</cite>${e.note ? ` — ${rich(e.note)}` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
+    quotes: e => `<blockquote>${rich(e.text)}</blockquote><span class="src" title="${esc(e.source_full)}">${esc(e.source_short)}</span>`,
+  };
+  function around(t, focus) {
+    // Letters, publications and quotes in the calendar year of t.
+    const y0 = Math.floor(t), y1 = y0 + 1;
+    let h = '';
+    for (const type of ['letters', 'publications', 'quotes']) {
+      const hits = D.tracks[type].filter(e => e.a < y1 && e.b > y0);
+      if (!hits.length) continue;
+      h += `<h3>${TRACKS[type]} in ${y0}</h3><ul class="t-${type}">` + hits.map(e =>
+        `<li class="${focus === type + e.id ? 'focus' : ''}"><span class="d">${esc(e.when)}</span> ${ITEM[type](e)}${edit(type, e.id)}</li>`).join('') + '</ul>';
+    }
+    $('around').innerHTML = h;
+    $('around').querySelector('.focus')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ---------- stepping through places ----------
+  const stops = (() => { const seen = new Set();
+    return [...L_].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
+  const stopOf = s => stops.findIndex(x => x.a === s.a && x.b === s.b && x.visit === s.visit);
+  function step(dir) {
+    const loc = locate(t);
+    let j;
+    if (!loc) return;
+    if (loc.kind === 'travel') j = stopOf(dir > 0 ? loc.to : loc.from);
+    else if (loc.kind === 'at') j = stopOf(loc.s) + dir;
+    else j = dir > 0 ? stops.findIndex(s => s.a > t) : stops.map(s => s.a < t).lastIndexOf(true);
+    if (j >= 0 && j < stops.length) setT(stops[j].a + EPS, true);
+  }
+  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input:not([type=range]),textarea,select') || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
+  });
+  $('slider').addEventListener('input', e => setT(+e.target.value, true));
+
+  // ---------- render ----------
+  function setT(x, pan, focus) {
+    t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
+    $('slider').value = t;
+    const loc = locate(t);
+    let active = new Set();
+    if (!loc) {
+      $('when').textContent = yr(t) + age(t, t); $('where').textContent = ''; $('status').innerHTML = '';
+      $('modern').textContent = $('note').textContent = $('source').textContent = '';
+      route.setLatLngs([]);
+    } else if (loc.kind === 'travel') {
+      $('when').textContent = (yr(loc.from.b - EPS) === yr(loc.to.a) ? yr(loc.to.a) : `${yr(loc.from.b - EPS)}–${yr(loc.to.a)}`) + age(loc.from.b - EPS, loc.to.a);
+      $('where').textContent = `${loc.from.place} → ${loc.to.place}`;
+      $('status').innerHTML = '<span class="pill">Between stays</span>';
+      $('modern').textContent = ''; $('source').textContent = '';
+      $('note').textContent = `Left ${loc.from.place} (${loc.from.when}); next known at ${loc.to.place} (${loc.to.when}).`;
+      route.setLatLngs([[loc.from.lat, loc.from.lon], [loc.to.lat, loc.to.lon]]);
+    } else {
+      const g = loc.group, s = loc.s;
+      $('when').textContent = s.when + age(s.a, s.b - EPS);
+      $('where').innerHTML = g.map(x => esc(x.place) + edit('locations', x.id)).join(', ');
+      const srcs = [...new Set(g.map(x => (x.source || '').trim()).filter(Boolean))];
+      $('status').innerHTML = (srcs.length ? '<span class="pill ok">Sourced</span>' : '<span class="pill prov">Provisional</span>')
+        + (s.visit ? '<span class="pill">Visit</span>' : '')
+        + (loc.kind === 'before' ? '<span class="pill">Not here yet</span>' : loc.kind === 'after' ? '<span class="pill">Last known place</span>' : '');
+      const mods = [...new Set(g.map(x => x.modern).filter(Boolean))];
+      $('modern').textContent = mods.length ? 'Today: ' + mods.join('; ') : '';
+      $('note').innerHTML = rich(g.map(x => x.note).filter(Boolean).join(' '));
+      $('source').innerHTML = srcs.length ? 'Source: ' + rich(srcs.join('; ')) : '';
+      if (loc.kind === 'at') active = new Set(g.map(x => 'locations' + x.id));
+      route.setLatLngs([]);
+    }
+    if (loc) {
+      X.setLatLng([loc.lat, loc.lon]);
+      if (pan && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
+      const k = loc.kind === 'travel' ? -1 : stopOf(loc.s);
+      $('pos').textContent = k >= 0 ? `${k + 1} of ${stops.length}` : 'travelling';
+      $('prev').disabled = !stops.length || t <= stops[0].a + 1e-5;
+      $('next').disabled = !stops.length || t >= stops[stops.length - 1].a;
+    } else { $('pos').textContent = ''; $('prev').disabled = $('next').disabled = true; }
+    L_.forEach((s, i) => dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id)));
+    const y0 = Math.floor(t);
+    for (const b of $('tracks').querySelectorAll('button[data-k]')) {
+      const e = byKey[b.dataset.k];
+      b.classList.toggle('on', b.dataset.k.startsWith('locations') ? active.has(b.dataset.k) : e.a < y0 + 1 && e.b > y0);
+    }
+    $('tracks').style.setProperty('--now', pc(t));
+    around(t, focus);
+    history.replaceState(null, '', '#' + t.toFixed(3));
+  }
+
+  // Start at the date in the URL (#1613.5), else the first place.
+  const fromHash = parseFloat(location.hash.slice(1));
+  setT(Number.isFinite(fromHash) ? fromHash : (stops[0] ? stops[0].a + EPS : D.t0), false);
+})();
