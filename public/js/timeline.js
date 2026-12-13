@@ -61,26 +61,33 @@
       return layer;
     };
     const land = geo('land', { className: 'ne-land', stroke: false, fillOpacity: 1 }, pane('ne-land', 201));
-    const lakes = geo('lakes', { className: 'ne-water', stroke: false, fillOpacity: 1 }, pane('ne-lakes', 202));
-    const rivers = geo('rivers', f => ({ className: 'ne-river', weight: f.properties.scalerank <= 4 ? 1.4 : f.properties.scalerank <= 7 ? 1 : 0.6 }), pane('ne-rivers', 203));
-    const borders = geo('borders', { className: 'ne-border', weight: 0.8, dashArray: '3 3' }, pane('ne-borders', 204));
+    const lakes = geo('lakes', { className: 'ne-water', stroke: false, fillOpacity: 1 }, pane('ne-lakes', 203));
+    const rivers = geo('rivers', f => ({ className: 'ne-river', weight: f.properties.scalerank <= 4 ? 1.4 : f.properties.scalerank <= 7 ? 1 : 0.6 }), pane('ne-rivers', 204));
+    const borders = geo('borders', { className: 'ne-border', weight: 0.8, dashArray: '3 3' }, pane('ne-borders', 205));
     for (const l of [land, lakes, rivers]) l.load().then(() => l.addTo(map));
+    // Relief: transparent shading tiles (bin/build-relief) between the land and the water. Whole world to
+    // zoom 5; Europe and the Mediterranean to zoom 7, enlarged beyond that.
+    const reliefPane = pane('ne-relief', 202);
+    const tiles = `${D.tilesBase}/relief/{z}/{x}/{y}.webp?v=${D.reliefVersion}`;
+    const relief = L.layerGroup(D.reliefVersion ? [
+      L.tileLayer(tiles, { pane: reliefPane, maxNativeZoom: 5, maxZoom: 5.49, className: 'ne-relief' }),
+      L.tileLayer(tiles, { pane: reliefPane, minNativeZoom: 6, maxNativeZoom: 7, minZoom: 5.5, maxZoom: 12,
+        bounds: [[27, -25], [72, 50]], className: 'ne-relief' }),
+    ] : []);
+    if (D.reliefVersion) relief.addTo(map);
     borders.on('add', () => borders.load());
     const names = L.layerGroup(); // a stand-in: switching it toggles the place labels
     names.on('add', () => map.getContainer().classList.remove('hidenames')).on('remove', () => map.getContainer().classList.add('hidenames'));
     names.addTo(map);
-    L.control.layers(null, { 'Place names': names, 'Rivers': rivers, 'Lakes': lakes, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
+    L.control.layers(null, { 'Place names': names, ...(D.reliefVersion ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
   }
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
     .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
     .on('click', () => setT(s.a + EPS, 'frame')).addTo(map));
   const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
-  const X = L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: 1000,
-    icon: L.divIcon({ className: 'xmark', html: `<span class="x">✕</span><span class="xl">${esc(D.name)}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) });
   if (L_.length) {
     map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15)); // start with the whole life
-    X.addTo(map);
   } else map.setView([49, 11], 4);
   // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
   // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
@@ -219,7 +226,6 @@
       route.setLatLngs([]);
     }
     if (loc) {
-      X.setLatLng([loc.lat, loc.lon]);
       if (mode === 'frame') frame(loc);
       else if (mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
       const k = loc.kind === 'travel' ? -1 : stopOf(loc.s);

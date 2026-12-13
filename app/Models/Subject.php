@@ -168,6 +168,9 @@ class Subject extends Model
             'basemap' => $this->basemap,
             'geoBase' => asset('geo'),
             'geoVersion' => @filemtime(public_path('geo/land.json')) ?: 0,
+            'tilesBase' => asset('tiles'),
+            // 0 until bin/build-relief has made the relief tiles; then the map shows them.
+            'reliefVersion' => @filemtime(public_path('tiles/relief/0/0/0.webp')) ?: 0,
             'tracks' => $tracks,
         ];
     }

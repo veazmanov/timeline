@@ -74,6 +74,19 @@ No node is needed: there is no Vite build, and Leaflet comes from cdnjs.
    ```
 4. After that, deploy from your Mac with `bin/deploy`: it pushes, then runs `deploy.sh` on the server over `ssh -t`.
 
+## The map
+
+The default base map is drawn from files on this server, with no outside map service and no place names:
+
+- `public/geo/*.json`: Natural Earth 1:10m land, lakes, rivers and modern borders, simplified by
+  `bin/build-basemap` (committed to git).
+- `public/tiles/relief/`: hill shading from Natural Earth's shaded-relief image, built by `bin/build-relief`
+  (needs Python 3; fetches Pillow and numpy itself). Whole world to zoom 5, Europe and the Mediterranean to
+  zoom 7. Not in git: run `bin/build-relief --upload` once to put the tiles on the server. Until they exist,
+  the map simply has no relief.
+
+The switch at the top right of the map turns place names, relief, rivers, lakes and borders on and off.
+
 ## Layout
 
 - `app/Support/PartialDate.php` – year/month/day dates and their decimal-year span

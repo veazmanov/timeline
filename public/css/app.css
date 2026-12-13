@@ -1,16 +1,21 @@
 /* Timeline: plain CSS, no build step. Light and dark follow the system setting. */
+
+/* ET Book (MIT, from tufte-css), served from here: Firefox won't let pages use uncommon installed fonts. */
+@font-face { font-family: "et-book"; src: url("../fonts/et-book/et-book-roman-line-figures.woff") format("woff"); font-weight: normal; font-style: normal; font-display: swap; }
+@font-face { font-family: "et-book"; src: url("../fonts/et-book/et-book-display-italic-old-style-figures.woff") format("woff"); font-weight: normal; font-style: italic; font-display: swap; }
+@font-face { font-family: "et-book"; src: url("../fonts/et-book/et-book-bold-line-figures.woff") format("woff"); font-weight: bold; font-style: normal; font-display: swap; }
 :root {
   --bg: #fffff8; --ink: #111; --soft: #6b6b63; --line: #dcdcd2; --panel: #f6f5ec;
-  --link: #1f4e8c; --bad: #a3271f; --ok: #2f6b3a;
+  --link: #1f4e8c; --bad: #a3271f; --ok: #2f6b3a; --here: #c0392b;
   --locations: #2b5c9e; --letters: #3f7d3c; --publications: #a2552a; --quotes: #7a4a94;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+  --serif: "et-book", Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #151513; --ink: #e8e6dc; --soft: #9c9a90; --line: #34332e; --panel: #1e1d1a;
-    --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95;
+    --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95; --here: #ff6b5b;
     --locations: #7aa7e6; --letters: #8cc488; --publications: #e09a6e; --quotes: #c09ad6;
   }
 }
@@ -163,8 +168,7 @@ body.full main { padding: 0; }
 .ne-water { fill: var(--sea); }
 .ne-river { stroke: var(--river); fill: none; }
 .ne-border { stroke: var(--border); fill: none; }
-.hidenames .lbl, .hidenames .xmark .xl { display: none; }
-.leaflet-control-layers { font: 0.8rem var(--sans); color: #222; }
+.hidenames .lbl, .hidenames .leaflet-control-layers { font: 0.8rem var(--sans); color: #222; }
 .leaflet-control-layers label { display: flex; align-items: center; gap: 0.4rem; margin: 0.15rem 0; }
 .leaflet-control-layers input { width: auto; padding: 0; margin: 0; border: 0; }
 .leaflet-control-layers-separator { display: none; }
@@ -173,18 +177,13 @@ body.full main { padding: 0; }
 .leaflet-container { font-family: var(--sans); }
 .stg { fill: var(--locations); fill-opacity: 0.35; stroke: var(--locations); stroke-width: 1.5; }
 .stg.v { fill: none; stroke-dasharray: 3 2; }
-.stg.on { fill-opacity: 1; stroke-width: 2.5; }
+.stg.on { fill: var(--here); stroke: var(--here); fill-opacity: 1; stroke-width: 2.5; }
 .lbl { background: none; border: 0; box-shadow: none; padding: 0; font: 600 11px var(--sans); color: #222; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
 .lbl::before { display: none; }
 .nolabels .lbl { display: none; }
-.route { stroke: var(--ink); stroke-dasharray: 4 5; stroke-width: 1.5; fill: none; opacity: 0.6; }
-.xmark { position: relative; pointer-events: none; }
-.xmark .x { display: grid; place-items: center; width: 24px; height: 24px; flex: none; font: 700 20px/1 var(--sans); color: #b3261e;
-  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; transition: none; }
-.xmark .xl { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 12px var(--sans); color: #b3261e; text-shadow: 0 0 2px #fff, 0 0 3px #fff; }
+.route { stroke: var(--here); stroke-dasharray: 4 5; stroke-width: 1.5; fill: none; opacity: 0.6; }
 @media (prefers-color-scheme: dark) {
   .lbl { color: #e8e6dc; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
-  .xmark .x, .xmark .xl { color: #ff7b6e; text-shadow: 0 0 3px #000, 0 0 3px #000; }
   .leaflet-control-layers { background: var(--panel); color: var(--ink); }
 }
 @media print {
