@@ -52,7 +52,7 @@ it('downloads the whole timeline as a .txt file', function () {
     $p->extracts()->create(['text' => 'Quid mundus', 'translation' => 'What the world', 'locator' => 'p. 3']);
     $s->quotes()->create(['year' => 1600, 'text' => 'He left <Graz>.'] + $this->cites($s, 'Author, Book, 3.', 'Author, Book (Place, 2000).'));
 
-    $this->get($this->at($s, '/edit'))->assertSee($this->at($s, '/download.txt'), false);
+    $this->get($this->at($s, '/settings'))->assertSee($this->at($s, '/download.txt'), false);
 
     $r = $this->get($this->at($s, '/download.txt'))->assertOk()
         ->assertHeader('Content-Type', 'text/plain; charset=utf-8')

@@ -8,10 +8,21 @@ use App\Support\PartialDate;
 class Location extends Entry
 {
     use HasSource;
-    protected $fillable = ['place', 'modern', 'lat', 'lon', 'start_year', 'start_month', 'start_day',
+    protected $fillable = ['place_id', 'place', 'modern', 'lat', 'lon', 'start_year', 'start_month', 'start_day',
         'end_year', 'end_month', 'end_day', 'visit', 'label', 'note', 'source_id', 'source_locator', 'caption'];
 
     protected $casts = ['lat' => 'float', 'lon' => 'float', 'visit' => 'boolean'];
+
+    protected static function booted(): void
+    {
+        parent::booted();
+        // However a stay is made (form, import, code), its place is one of the timeline's Places.
+        static::saving(function (Location $l) {
+            if (! $l->place_id && filled($l->place) && $l->subject_id) {
+                $l->place_id = Place::findOrAdd(Subject::find($l->subject_id), $l->place, $l->lat, $l->lon, $l->modern)->id;
+            }
+        });
+    }
 
     public const LABEL_SIDES = ['right', 'left', 'top', 'bottom'];
 
@@ -38,15 +49,21 @@ class Location extends Entry
     public static function fieldRules(): array
     {
         return [
-            'place' => ['required', 'string', 'max:255'],
+            // the place comes from the timeline's Places (place_id), or is added from these when new
+            'place' => ['nullable', 'string', 'max:255'],
             'modern' => ['nullable', 'string', 'max:255'],
-            'lat' => ['required', 'numeric', 'between:-90,90'],
-            'lon' => ['required', 'numeric', 'between:-180,180'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lon' => ['nullable', 'numeric', 'between:-180,180'],
             'visit' => ['boolean'],
             'label' => ['required', 'in:'.implode(',', self::LABEL_SIDES)],
             'note' => ['nullable', 'string', 'max:10000'],
             'caption' => ['nullable', 'string', 'max:500'],
         ];
+    }
+
+    public function placeRecord(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Place::class, 'place_id');
     }
 
     public function startDate(): PartialDate

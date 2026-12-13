@@ -11,7 +11,9 @@
   const inShow = e => e.present !== false; // the entry's "in the presentation" tick box
   if (!D.editing) for (const type of ['events', 'letters', 'publications', 'quotes']) D.tracks[type] = D.tracks[type].filter(inShow);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const rich = s => esc(s).replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>'); // *italics*
+  const rich = s => esc(s).replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>') // *italics*
+    .replace(/==([^=\n](?:[^=]*?[^=\n])?)==/g, '<mark>$1</mark>'); // ==highlight==
+  const hl = s => /==[^=\n][^=]*?==/.test(s || '') ? ' has-hl' : ''; // a text with highlights fades the rest
   const yr = t => String(Math.floor(t));
   let t = D.t0;
 
@@ -326,9 +328,9 @@
     return `<p class="sh-date">${from ? esc(from) + ', ' : ''}${esc(l.when)}</p>
       <p class="sh-addr"><span class="to">To</span><span class="name">${esc(to)}</span>${sent && l.place ? `<span class="where">${esc(l.place)}</span>` : ''}</p>
       ${l.caption ? `<p class="sh-cap">${rich(l.caption)}</p>` : ''}
-      ${l.body ? `<p class="sh-body">${rich(l.body.trim())}</p>` : ''}
+      ${l.body ? `<p class="sh-body${hl(l.body)}">${rich(l.body.trim())}</p>` : ''}
       ${signed ? `<p class="sh-sign">[${esc(signed)}]</p>` : ''}
-      ${l.bodyTranslation ? `<p class="sh-body sh-trans">${rich(l.bodyTranslation.trim())}</p>` : ''}
+      ${l.bodyTranslation ? `<p class="sh-body sh-trans${hl(l.bodyTranslation)}">${rich(l.bodyTranslation.trim())}</p>` : ''}
       ${imgs.length ? `<div class="sh-thumbs">${imgs.map((im, i) => `<button data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
       ${D.editing && l.summary ? `<p class="ov-note">${rich(l.summary)}</p>` : ''}
       ${l.reference ? `<p class="src">${rich(l.reference)}</p>` : ''}

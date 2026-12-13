@@ -1,10 +1,10 @@
 // Form helpers: ← → / ↑ ↓ buttons move a [data-movable] item among its siblings (the order is saved
 // as the order of the inputs), and [data-add] buttons add another copy of a <template>.
-// The reference picker: "New reference…" shows the fields for a new work.
+// Pickers: choosing "New …" in a list shows the fields for a new reference, place or person.
 document.addEventListener('change', e => {
-  const sel = e.target.closest('[data-source-select]');
+  const sel = e.target.closest('[data-source-select], [data-pick]');
   if (!sel) return;
-  const box = sel.closest('fieldset').querySelector('[data-source-new]');
+  const box = sel.closest('fieldset').querySelector('[data-source-new], [data-pick-new]');
   box.hidden = sel.value !== 'new';
   if (!box.hidden) box.querySelector('input').focus();
 });

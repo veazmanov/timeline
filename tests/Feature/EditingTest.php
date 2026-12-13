@@ -133,12 +133,15 @@ it('suggests what the timeline already has', function () {
     $this->s->quotes()->create(['year' => 1613, 'text' => 'x'] + $this->cites($this->s, 'Knobloch, Nova Stereometria, 18.', 'Knobloch, Eberhard. Nova Stereometria. Paris, 2018.'));
     $this->s->locations()->create(['place' => 'Linz', 'modern' => 'Upper Austria', 'lat' => 48.3059, 'lon' => 14.2862, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right'] + $this->cites($this->s, 'Knobloch, p. 18'));
 
-    $this->get(($this->u)('/letters/new'))->assertSee('<option value="Matthias Bernegger">', false);
+    $bernegger = App\Models\Person::where('name', 'Matthias Bernegger')->sole();
+    $this->get(($this->u)('/letters/new'))->assertSee('<option value="'.$bernegger->id.'" >Matthias Bernegger</option>', false);
     // one shared list of references: the quote's work and the place's work both appear in every form
     foreach (['/quotes/new', '/locations/new', '/letters/new', '/events/new', '/publications/new'] as $form) {
         $this->get(($this->u)($form))->assertSeeInOrder(['name="source_id"', 'Knobloch</option>', 'Knobloch, Nova Stereometria</option>', 'New reference'], false);
     }
-    $this->get(($this->u)('/locations/new'))->assertSee('<option value="Linz">', false)->assertSee('48.3059')->assertSee('More options');
+    $linz = App\Models\Place::where('name', 'Linz')->sole();
+    expect($linz->lat)->toBe(48.3059)->and($linz->modern)->toBe('Upper Austria');
+    $this->get(($this->u)('/locations/new'))->assertSee('>Linz — Upper Austria</option>', false)->assertSee('More options');
 });
 
 it('picks the month from a list', function () {
@@ -373,7 +376,10 @@ it('records where the correspondent was, and suggests it next time', function ()
     expect($l->correspondent_place)->toBe('Strasbourg')->and($l->correspondent_lat)->toBe(48.58);
     $d = $this->s->fresh()->toTimeline()['tracks']['letters'][0];
     expect($d['place'])->toBe('Strasbourg')->and($d['correspondent'])->toBe('Bernegger')->and($d['direction'])->toBe('sent');
-    $this->get(($this->u)('/letters/new'))->assertSee('"Bernegger":{"place":"Strasbourg"', false)->assertSee('<option value="Strasbourg">', false);
+    // Bernegger is now one of the People, usually at Strasbourg, which is one of the Places
+    $person = App\Models\Person::sole();
+    expect($person->name)->toBe('Bernegger')->and($l->person_id)->toBe($person->id)->and($l->correspondent_place_id)->toBe(App\Models\Place::where('name', 'Strasbourg')->value('id'));
+    $this->get(($this->u)('/letters/new'))->assertSee('>Bernegger</option>', false)->assertSee('>Strasbourg</option>', false);
     $this->get(($this->u)('/edit'))->assertSee('To Bernegger')->assertSee('· Strasbourg', false);
     $this->get(($this->u)('/download.txt'))->assertSee('Letter: To Bernegger (Strasbourg)');
     // half a pair of coordinates is refused
@@ -400,12 +406,14 @@ it('puts a letter about a publication inside that book', function () {
 it('records where a letter was sent from, picked from the places the timeline knows', function () {
     $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
     $this->s->letters()->create(['year' => 1610, 'direction' => 'received', 'correspondent' => 'Galileo', 'correspondent_place' => 'Padua']);
-    $this->get(($this->u)('/letters/new'))->assertSee('name="sent_from"', false)->assertSeeInOrder(['>Linz</option>', '>Padua</option>'], false);
+    $this->get(($this->u)('/letters/new'))->assertSee('name="sent_from_id"', false)->assertSeeInOrder(['>Linz</option>', '>Padua</option>'], false);
 
     $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'Bernegger', 'sent_from' => 'Linz'])->assertSessionHasNoErrors();
     $l = Letter::where('correspondent', 'Bernegger')->sole();
     expect($l->sent_from)->toBe('Linz');
-    $this->get(($this->u)("/letters/{$l->id}/edit"))->assertSee('<option selected>Linz</option>', false);
+    $linz = App\Models\Place::where('name', 'Linz')->value('id');
+    expect($l->sent_from_id)->toBe($linz);
+    $this->get(($this->u)("/letters/{$l->id}/edit"))->assertSee('<option value="'.$linz.'" selected>Linz</option>', false);
     expect(collect($this->s->fresh()->toTimeline()['tracks']['letters'])->firstWhere('id', $l->id)['sentFrom'])->toBe('Linz');
     $this->get(($this->u)('/download.txt'))->assertSee('Sent from: Linz');
 });

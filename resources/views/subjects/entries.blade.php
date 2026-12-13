@@ -18,6 +18,35 @@
     @endforeach
   </p>
 
+  @if ($suggestions->isNotEmpty())
+    <section class="suggestions" id="suggestions">
+      <h2>Suggestions <span class="muted">{{ $suggestions->count() }}</span></h2>
+      <p class="muted">Prepared for you to check. They stay off the map and out of Present until you confirm them; rejecting deletes them.</p>
+      <ol class="entries">
+        @foreach ($suggestions as $e)
+          <li class="entry t-{{ $e::type() }}" id="{{ $e::type() }}-{{ $e->id }}">
+            <div class="when">{{ $e->dateLabel() }}</div>
+            <div class="what">
+              <span class="kind">{{ $e::label() }}</span>
+              @include('entries.show.'.$e::type(), ['e' => $e])
+              @if ($e->caption)<p class="cap" title="Caption, shown in Present mode">“{{ $e->caption }}”</p>@endif
+              <div class="sugg-actions">
+                <form method="post" action="{{ route('entries.confirm', [$subject, $e::type(), $e->id]) }}">@csrf <button>Confirm</button></form>
+                <a class="edit" href="{{ route('entries.edit', [$subject, $e::type(), $e->id]) }}">edit first</a>
+                <form method="post" action="{{ route('entries.destroy', [$subject, $e::type(), $e->id]) }}">@csrf @method('delete') <button class="secondary">Reject</button></form>
+              </div>
+            </div>
+          </li>
+        @endforeach
+      </ol>
+      @if ($suggestions->count() > 1)
+        <form method="post" action="{{ route('suggestions.all', $subject) }}" class="sugg-all">@csrf
+          <button name="do" value="confirm">Confirm all {{ $suggestions->count() }}</button>
+          <button name="do" value="reject" class="secondary" onclick="return confirm('Reject all {{ $suggestions->count() }} suggestions?')">Reject all</button>
+        </form>
+      @endif
+    </section>
+  @endif
   <ol class="entries">
   @php($year = null)
   @foreach ($groups as $g)

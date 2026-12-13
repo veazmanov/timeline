@@ -55,7 +55,7 @@ class SubjectController extends Controller
     /** Everything in date order, as a readable page. */
     public function list(Subject $subject)
     {
-        return view('subjects.entries', ['subject' => $subject, 'groups' => $subject->listing()]);
+        return view('subjects.entries', ['subject' => $subject, 'groups' => $subject->listing(), 'suggestions' => $subject->suggestions()]);
     }
 
     /** The whole timeline as a .txt file. */

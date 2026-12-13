@@ -31,3 +31,8 @@ it('accepts 29 February in leap years', function () {
 it('round-trips the ISO-ish form', function () {
     expect(PartialDate::parse('1613-1-3')->iso())->toBe('1613-01-03');
 });
+
+it('marks ==highlights== and *italics* in text', function () {
+    expect(App\Support\Rich::html('Dear sir, ==the wedding is on the 30th==, *Deo volente*. a == b'))
+        ->toBe('Dear sir, <mark>the wedding is on the 30th</mark>, <em>Deo volente</em>. a == b');
+});

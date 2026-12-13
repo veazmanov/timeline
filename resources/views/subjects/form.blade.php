@@ -15,6 +15,21 @@
     <button type="button" class="secondary" onclick="navigator.clipboard?.writeText(document.getElementById('privlink').value).then(() => this.textContent = 'Copied')">Copy</button>
     <small>The only way back to editing this timeline. Anyone with it can change or delete everything.</small>
   </div>
+  <p class="download"><a href="{{ route('subjects.text', $subject) }}" download>Download everything as a .txt file</a>
+    <small class="muted">Every entry in date order, with notes and sources: for reading, printing or keeping.</small></p>
+  <details class="form-part" @if ($errors->has('json')) open @endif>
+    <summary>Add suggestions</summary>
+    <form method="POST" action="{{ route('suggestions.store', $subject) }}" enctype="multipart/form-data" class="stack">
+      @csrf
+      <label class="field"><span>Paste a suggestions file</span>
+        <textarea name="json" rows="5" placeholder='[ { "type": "event", "date": "1613-10-30", "title": "Marries Susanna Reuttinger" } ]'>{{ old('json') }}</textarea>
+        <small>Or upload it: <input type="file" name="file" accept=".json,application/json"></small>
+        @error('json')<span class="err">{{ $message }}</span>@enderror
+      </label>
+      <button>Add as suggestions</button>
+      <small class="muted">They appear at the top of the Entries page, to confirm or reject one by one.</small>
+    </form>
+  </details>
   <form method="POST" action="{{ route('subjects.update', $subject) }}" class="stack">
     @csrf
     @method('PUT')

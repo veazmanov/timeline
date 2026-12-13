@@ -7,6 +7,8 @@ class Rich
 {
     public static function html(?string $s): string
     {
-        return preg_replace('/\*([^\s*](?:[^*]*[^\s*])?)\*/', '<em>$1</em>', e((string) $s));
+        $h = preg_replace('/\*([^\s*](?:[^*]*[^\s*])?)\*/', '<em>$1</em>', e((string) $s));
+
+        return preg_replace('/==([^=\n](?:[^=]*?[^=\n])?)==/', '<mark>$1</mark>', $h); // ==highlight==
     }
 }

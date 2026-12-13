@@ -106,6 +106,16 @@ class Subject extends Model
         return $this->hasMany(Publication::class)->chronological();
     }
 
+    public function places(): HasMany
+    {
+        return $this->hasMany(Place::class)->orderBy('name');
+    }
+
+    public function people(): HasMany
+    {
+        return $this->hasMany(Person::class)->orderBy('name');
+    }
+
     public function sources(): HasMany
     {
         return $this->hasMany(Source::class)->orderBy('short');
@@ -114,6 +124,13 @@ class Subject extends Model
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class)->chronological();
+    }
+
+    /** Entries waiting for you to confirm or reject them, in date order. */
+    public function suggestions()
+    {
+        return collect(self::TYPES)->flatMap(fn ($class) => $class::withSuggestions()->where('subject_id', $this->id)->where('suggested', true)->get())
+            ->sortBy(fn (Entry $e) => [$e->span()[0], $e->id])->values();
     }
 
     public function born(): ?PartialDate
@@ -141,7 +158,7 @@ class Subject extends Model
     /** All entries of every type, oldest first. */
     public function everything()
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
@@ -169,7 +186,7 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
             $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();

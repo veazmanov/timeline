@@ -19,7 +19,7 @@ class EntryController extends Controller
 
     private function find(Subject $subject, string $type, int $id): Entry
     {
-        return $this->model($type)::where('subject_id', $subject->id)->findOrFail($id);
+        return $this->model($type)::withSuggestions()->where('subject_id', $subject->id)->findOrFail($id);
     }
 
     /** Checkboxes send nothing when unticked; blank strings become null. */
@@ -93,7 +93,76 @@ class EntryController extends Controller
         }
         unset($photos['publication_id']); // keep it: it's a field of the letter
 
-        return array_diff_key($data, $photos);
+        $data = array_diff_key($data, $photos);
+
+        return match ($class::type()) {
+            'locations' => $this->placeOfStay($request, $data),
+            'letters' => $this->peopleAndPlacesOfLetter($request, $data),
+            default => $data,
+        };
+    }
+
+    /** A place picked from the timeline's list (an id), or "new" / nothing with its name, coordinates and today's name. */
+    private function pickPlace(Request $request, string $idField, string $nameField, ?string $latField = null, ?string $lonField = null, ?string $modernField = null): ?\App\Models\Place
+    {
+        $subject = $request->route('subject');
+        $id = $request->input($idField);
+        if (filled($id) && $id !== 'new') {
+            $place = $subject->places()->whereKey((int) $id)->first();
+            if (! $place) {
+                throw \Illuminate\Validation\ValidationException::withMessages([$idField => 'Pick a place from the list.']);
+            }
+
+            return $place;
+        }
+        // "None" chosen in the list (for a letter's places): the hidden new-place fields don't count
+        if ($id === '' && $request->has($idField) && $idField !== 'place_id') {
+            return null;
+        }
+        $name = trim((string) $request->input($nameField));
+
+        return $name === '' ? null : \App\Models\Place::findOrAdd($subject, $name,
+            $latField ? $request->input($latField) : null, $lonField ? $request->input($lonField) : null,
+            $modernField ? $request->input($modernField) : null);
+    }
+
+    /** A stay needs a place with coordinates; its copies of name and coordinates come from the place. */
+    private function placeOfStay(Request $request, array $data): array
+    {
+        if (blank($request->input('place_id')) || $request->input('place_id') === 'new') {
+            $request->validate(['place' => ['required'], 'lat' => ['required'], 'lon' => ['required']],
+                ['place.required' => 'Pick a place, or give a new one its name.', 'lat.required' => 'A new place needs its latitude: click the map.', 'lon.required' => 'A new place needs its longitude: click the map.']);
+        }
+        $place = $this->pickPlace($request, 'place_id', 'place', 'lat', 'lon', 'modern');
+        if (! $place->located()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['place_id' => "{$place->name} has no coordinates yet: add them on the Places page."]);
+        }
+
+        return ['place_id' => $place->id, 'place' => $place->name, 'modern' => $place->modern, 'lat' => $place->lat, 'lon' => $place->lon] + $data;
+    }
+
+    /** The correspondent from People (or a new one), where they were, and where the letter was sent from, from Places. */
+    private function peopleAndPlacesOfLetter(Request $request, array $data): array
+    {
+        $subject = $request->route('subject');
+        $pid = $request->input('person_id');
+        if (filled($pid) && $pid !== 'new') {
+            // picked from People
+            $person = $subject->people()->whereKey((int) $pid)->first()
+                ?? throw \Illuminate\Validation\ValidationException::withMessages(['person_id' => 'Pick someone from the list.']);
+        } else {
+            $request->validate(['correspondent' => ['required', 'string', 'max:255']], ['correspondent.required' => 'Pick the correspondent, or give a new one their name.']);
+            $person = \App\Models\Person::findOrAdd($subject, $request->input('correspondent'));
+        }
+        $there = $this->pickPlace($request, 'correspondent_place_id', 'correspondent_place', 'correspondent_lat', 'correspondent_lon');
+        $from = $this->pickPlace($request, 'sent_from_id', 'sent_from');
+
+        return array_merge($data, [
+            'person_id' => $person->id, 'correspondent' => $person->name,
+            'correspondent_place_id' => $there?->id, 'correspondent_place' => $there?->name,
+            'correspondent_lat' => $there?->lat, 'correspondent_lon' => $there?->lon,
+            'sent_from_id' => $from?->id, 'sent_from' => $from?->name,
+        ]);
     }
 
     /** "https://… optional caption" per line → [url, caption] pairs. */
@@ -201,25 +270,12 @@ class EntryController extends Controller
     {
         return match ($type) {
             'letters' => [
-                'correspondents' => $subject->letters()->reorder()->distinct()->orderBy('correspondent')->pluck('correspondent'),
-                // where each correspondent last wrote from or to, and every place the timeline knows, with coordinates
-                'whereabouts' => $subject->letters()->reorder()->whereNotNull('correspondent_place')->latest('id')
-                    ->get(['correspondent', 'correspondent_place', 'correspondent_lat', 'correspondent_lon'])->unique('correspondent')
-                    ->mapWithKeys(fn ($l) => [$l->correspondent => ['place' => $l->correspondent_place, 'lat' => $l->correspondent_lat, 'lon' => $l->correspondent_lon]]),
-                'places' => $subject->locations()->reorder()->latest('id')->get(['place', 'lat', 'lon'])
-                    ->concat($subject->letters()->reorder()->whereNotNull('correspondent_lat')->latest('id')->get(['correspondent_place as place', 'correspondent_lat as lat', 'correspondent_lon as lon']))
-                    ->unique('place')->sortBy('place')->keyBy('place')->map(fn ($p) => ['lat' => (float) $p->lat, 'lon' => (float) $p->lon]),
+                'people' => $subject->people()->with('place')->get(),
+                'places' => $subject->places()->get(),
                 'publications' => $subject->publications()->get(['id', 'year', 'title', 'short_title']),
-                // every place the timeline knows: its stays, and where letters went to or came from
-                'sentFrom' => $subject->locations()->reorder()->pluck('place')
-                    ->concat($subject->letters()->reorder()->whereNotNull('correspondent_place')->pluck('correspondent_place'))
-                    ->concat($subject->letters()->reorder()->whereNotNull('sent_from')->pluck('sent_from'))
-                    ->map(fn ($p) => trim($p))->filter()->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
             ],
-            'locations' => [
-                'places' => $subject->locations()->reorder()->latest('id')->get(['place', 'lat', 'lon', 'modern'])
-                    ->unique('place')->sortBy('place')->keyBy('place')->map->only(['lat', 'lon', 'modern']),
-            ],
+            'quotes' => [],
+            'locations' => ['places' => $subject->places()->get()],
             default => [],
         };
     }
@@ -280,6 +336,8 @@ class EntryController extends Controller
         $entry = $this->find($subject, $type, $id);
         $entry->delete();
 
-        return redirect()->route('subjects.entries', $subject)->with('status', 'Deleted '.$entry::label().' ('.$entry->summaryLine().').');
+        return $entry->suggested
+            ? redirect()->to(route('subjects.entries', $subject).'#suggestions')->with('status', 'Rejected: '.$entry->summaryLine().'.')
+            : redirect()->route('subjects.entries', $subject)->with('status', 'Deleted '.$entry::label().' ('.$entry->summaryLine().').');
     }
 }

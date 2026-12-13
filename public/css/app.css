@@ -467,3 +467,32 @@ body.fs .lit-q { font-size: 2.2rem; } body.fs .lit-cite { font-size: 1.35rem; } 
 :root[data-theme="dark"] .leaflet-bar a { background: var(--panel); color: var(--ink); border-bottom-color: var(--line); }
 :root[data-theme="dark"] .leaflet-bar a:hover { background: var(--line); }
 :root[data-theme="dark"] .leaflet-control-attribution { background: rgba(21, 21, 19, 0.7); color: var(--soft); }
+/* pickers for places and people, and the parts of a form */
+.pick select { width: 100%; }
+.pick > small { display: block; margin-top: 0.35rem; }
+.pick-new { margin-top: 0.5rem; padding-left: 0.8rem; border-left: 3px solid var(--line); }
+h2.form-part { margin: 1.6rem 0 0.4rem; font: 600 0.75rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); }
+details.form-part { margin: 1.4rem 0 0.6rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+details.form-part > summary { cursor: pointer; font: 600 0.75rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); }
+
+.place-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.place-row .field { flex: 2 1 10rem; margin: 0; }
+.place-row .field.num { flex: 1 1 6rem; }
+p.download { margin: 1rem 0; } p.download small { display: block; }
+
+/* suggestions waiting on the Entries page */
+.suggestions { margin: 1.2rem 0 2rem; padding: 0.4rem 1rem 1rem; border: 1px dashed var(--soft); border-radius: 6px; }
+.suggestions h2 { margin-top: 0.4rem; }
+.suggestions .entry { opacity: 0.92; }
+.sugg-actions { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.4rem; }
+.sugg-actions form { margin: 0; }
+.sugg-actions button { padding: 0.2rem 0.8rem; font-size: 0.8rem; }
+.sugg-all { display: flex; gap: 0.6rem; margin-top: 0.8rem; }
+
+/* ==highlights== in a letter: the marked passages in full ink, the rest of the letter faded back */
+mark { background: none; color: inherit; font-weight: inherit; }
+.entries mark { background: rgba(255, 214, 102, .35); }
+.sh-body.has-hl { color: color-mix(in srgb, var(--lk) 32%, var(--lp)); }
+.sh-body.has-hl mark { color: var(--lk); }
+.sh-trans.has-hl { color: color-mix(in srgb, var(--ls) 45%, var(--lp)); }
+.sh-trans.has-hl mark { color: var(--ls); }

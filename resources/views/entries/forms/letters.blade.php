@@ -1,3 +1,8 @@
+@php
+  $people = $suggest['people'];
+  $who = (string) old('person_id', $entry->person_id ?? ($people->isEmpty() ? 'new' : ''));
+  $notesOpen = filled(old('summary', $entry->summary)) || filled(old('url', $entry->url)) || $entry->source_id || $errors->hasAny(['summary', 'url', 'source_id']);
+@endphp
 <x-date-input label="Date" :model="$entry" />
 <fieldset class="radios">
   <legend>Direction</legend>
@@ -5,27 +10,21 @@
   <label><input type="radio" name="direction" value="received" @checked(old('direction', $entry->direction) === 'received')> Received by {{ $subject->name }}</label>
   @error('direction')<p class="err">{{ $message }}</p>@enderror
 </fieldset>
-@php($from = old('sent_from', $entry->sent_from))
-<label class="field"><span>Sent from <span class="opt">optional</span></span>
-  <select name="sent_from">
-    <option value="">— where the writer was (from the timeline) —</option>
-    @foreach ($suggest['sentFrom'] as $place)<option @selected($from === $place)>{{ $place }}</option>@endforeach
-    @if (filled($from) && ! $suggest['sentFrom']->contains($from))<option selected>{{ $from }}</option>@endif
+<fieldset class="pick">
+  <legend>Correspondent</legend>
+  <select name="person_id" data-pick aria-label="Correspondent">
+    @if ($people->isNotEmpty())<option value="">— choose —</option>@endif
+    @foreach ($people as $p)<option value="{{ $p->id }}" @selected($who === (string) $p->id)>{{ $p->name }}{{ $p->place ? ' — '.$p->place->name : '' }}</option>@endforeach
+    <option value="new" @selected($who === 'new')>＋ New person…</option>
   </select>
-  <small>Heads the letter in Present mode. Left empty: where {{ $subject->name }} was at the time for a letter he sent, the correspondent's place for one he received.</small>
-</label>
-<x-field name="correspondent" label="Correspondent" :model="$entry" required hint="Who it was to, or from" list="correspondents" autocomplete="off" />
-<datalist id="correspondents">@foreach ($suggest['correspondents'] as $c)<option value="{{ $c }}">@endforeach</datalist>
-<x-field name="correspondent_place" label="Where the correspondent was" :model="$entry" list="letter-places" autocomplete="off"
-  hint="e.g. Strasbourg. A place this timeline already has fills in its coordinates; a known correspondent fills in where they last were." />
-<datalist id="letter-places">@foreach ($suggest['places'] as $name => $p)<option value="{{ $name }}">@endforeach</datalist>
-<details class="more" @if ($errors->has('correspondent_lat') || $errors->has('correspondent_lon')) open @endif>
-  <summary>Coordinates of that place</summary>
-  <div class="latlon">
-    <x-field name="correspondent_lat" label="Latitude" :model="$entry" type="number" step="any" min="-90" max="90" />
-    <x-field name="correspondent_lon" label="Longitude" :model="$entry" type="number" step="any" min="-180" max="180" />
+  @error('person_id')<p class="err">{{ $message }}</p>@enderror
+  <div class="pick-new" data-pick-new @if ($who !== 'new') hidden @endif>
+    <x-field name="correspondent" label="Name" :model="new App\Models\Letter" autocomplete="off" hint="Who it was to, or from" />
   </div>
-</details>
+  <small>People are kept once, on the <a href="{{ route('people.index', $subject) }}">People</a> page, with where each usually was.</small>
+</fieldset>
+@include('entries.forms._pick-place', ['field' => 'correspondent_place', 'label' => 'Where the correspondent was', 'none' => '— where they usually were (from People) —', 'coords' => true])
+@include('entries.forms._pick-place', ['field' => 'sent_from', 'label' => 'Sent from', 'none' => '— where the writer was (from the timeline) —'])
 @if ($suggest['publications']->isNotEmpty())
   <label class="field"><span>About a publication <span class="opt">optional</span></span>
     <select name="publication_id">
@@ -38,27 +37,17 @@
     @error('publication_id')<p class="err">{{ $message }}</p>@enderror
   </label>
 @endif
-<x-field name="summary" label="Summary" :model="$entry" rows="3" hint="Your own notes on it: private, shown in Edit mode only." />
-<x-field name="body" label="Text" :model="$entry" rows="12" hint="The letter itself, in full. Shown in Present mode; a blank line starts a new paragraph." />
+
+<h2 class="form-part">For the presentation</h2>
+<x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Under the address, e.g. Invites Bernegger to the wedding." />
+<x-field name="body" label="Text" :model="$entry" rows="12" hint="The letter itself, in full, as written. Put ==two equals signs== around the passages that matter: in Present they stand out and the rest fades." />
 <x-field name="body_translation" label="Translation" :model="$entry" rows="8" />
-@include('entries.forms._source', ['label' => 'Edition', 'placeholder' => 'no. 669', 'hint' => 'The edition and the letter’s number in it, e.g. KGW 17, no. 669.'])
-<x-field name="url" label="Link" :model="$entry" type="url" />
-<x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode, e.g. Invites Bernegger to the wedding. The summary stays private." />
 <label class="check"><input type="hidden" name="present" value="0"><input type="checkbox" name="present" value="1" @checked(old('present', $entry->present ?? true))> In the presentation: a step of ← → in Present mode</label>
 @include('entries.forms._images', ['hint' => 'The letter itself, or a page of an edition.'])
-@push('scripts')
-<script>
-{
-  // A known place fills in its coordinates; a known correspondent fills in where they last were.
-  const places = @json($suggest['places']), whereabouts = @json($suggest['whereabouts']);
-  const who = document.querySelector('[name=correspondent]'), where = document.querySelector('[name=correspondent_place]');
-  const lat = document.querySelector('[name=correspondent_lat]'), lon = document.querySelector('[name=correspondent_lon]');
-  const fill = p => { if (p && p.lat != null) { lat.value = p.lat; lon.value = p.lon; } };
-  where.addEventListener('change', () => fill(places[where.value.trim()]));
-  who.addEventListener('change', () => {
-    const w = whereabouts[who.value.trim()];
-    if (w && !where.value.trim()) { where.value = w.place; fill(w); }
-  });
-}
-</script>
-@endpush
+
+<details class="form-part" @if ($notesOpen) open @endif>
+  <summary>Notes and sources <span class="opt">private</span></summary>
+  <x-field name="summary" label="Summary" :model="$entry" rows="3" hint="Your own notes on it: shown in Edit mode only." />
+  @include('entries.forms._source', ['label' => 'Edition', 'placeholder' => 'no. 669', 'hint' => 'The edition and the letter’s number in it, e.g. KGW 17, no. 669.'])
+  <x-field name="url" label="Link" :model="$entry" type="url" />
+</details>

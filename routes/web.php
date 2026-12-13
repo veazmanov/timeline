@@ -28,6 +28,16 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::post('/references', [App\Http\Controllers\SourceController::class, 'store'])->name('sources.store');
     Route::put('/references/{source}', [App\Http\Controllers\SourceController::class, 'update'])->whereNumber('source')->name('sources.update');
     Route::delete('/references/{source}', [App\Http\Controllers\SourceController::class, 'destroy'])->whereNumber('source')->name('sources.destroy');
+    Route::post('/suggestions', [App\Http\Controllers\SuggestionController::class, 'store'])->middleware('throttle:30,1')->name('suggestions.store');
+    Route::post('/suggestions/all', [App\Http\Controllers\SuggestionController::class, 'all'])->name('suggestions.all');
+    Route::get('/places', [App\Http\Controllers\PlaceController::class, 'index'])->name('places.index');
+    Route::post('/places', [App\Http\Controllers\PlaceController::class, 'store'])->name('places.store');
+    Route::put('/places/{place}', [App\Http\Controllers\PlaceController::class, 'update'])->whereNumber('place')->name('places.update');
+    Route::delete('/places/{place}', [App\Http\Controllers\PlaceController::class, 'destroy'])->whereNumber('place')->name('places.destroy');
+    Route::get('/people', [App\Http\Controllers\PersonController::class, 'index'])->name('people.index');
+    Route::post('/people', [App\Http\Controllers\PersonController::class, 'store'])->name('people.store');
+    Route::put('/people/{person}', [App\Http\Controllers\PersonController::class, 'update'])->whereNumber('person')->name('people.update');
+    Route::delete('/people/{person}', [App\Http\Controllers\PersonController::class, 'destroy'])->whereNumber('person')->name('people.destroy');
     Route::get('/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.show');
 
     Route::pattern('type', 'locations|events|letters|publications|quotes');
@@ -36,5 +46,6 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/{type}/{id}/edit', [EntryController::class, 'edit'])->whereNumber('id')->name('entries.edit');
     Route::put('/{type}/{id}', [EntryController::class, 'update'])->whereNumber('id')->name('entries.update');
     Route::delete('/{type}/{id}', [EntryController::class, 'destroy'])->whereNumber('id')->name('entries.destroy');
+    Route::post('/{type}/{id}/confirm', [App\Http\Controllers\SuggestionController::class, 'confirm'])->whereNumber('id')->name('entries.confirm');
     Route::post('/{type}/{id}/present', [EntryController::class, 'togglePresent'])->whereNumber('id')->name('entries.present');
 });

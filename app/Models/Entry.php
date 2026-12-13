@@ -14,6 +14,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 abstract class Entry extends Model
 {
+    protected static function booted(): void
+    {
+        // Suggestions stay out of everything (map, Present, lists, download) until confirmed.
+        static::addGlobalScope('confirmed', fn (Builder $q) => $q->where($q->getModel()->getTable().'.suggested', false));
+    }
+
+    /** Every entry, suggestions included. */
+    public static function withSuggestions(): Builder
+    {
+        return static::withoutGlobalScope('confirmed');
+    }
+
     /** URL segment and track name, e.g. "letters". */
     abstract public static function type(): string;
 
@@ -84,6 +96,6 @@ abstract class Entry extends Model
         [$a, $b] = $this->span();
 
         return ['id' => $this->id, 'type' => static::type(), 'a' => $a, 'b' => $b, 'when' => $this->dateLabel(), 'title' => $this->summaryLine(),
-            'caption' => $this->caption, 'present' => $this->present ?? true];
+            'caption' => $this->caption, 'present' => $this->present ?? true, 'suggested' => (bool) $this->suggested];
     }
 }
