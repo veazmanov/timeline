@@ -91,16 +91,21 @@
   if (L_.length) {
     map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15)); // start with the whole life
   } else map.setView([49, 11], 4);
-  // Zoom to a step: close in on the place (or group of places) he is in, at zoom 8, where the neighbouring
-  // towns and rivers are still visible. Between stays: both ends of the journey.
+  // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
+  // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const allBounds = L_.length ? L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15) : null;
-  const CLOSE = 8;
   function frame(loc) {
     if (!loc) return;
-    const pts = loc.kind === 'travel' ? [loc.from, loc.to] : loc.group;
+    let pts;
+    if (loc.kind === 'travel') pts = [loc.from, loc.to];
+    else {
+      // the last home base before this one (a visit counts from the home it left)
+      const from = loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
+      pts = [...loc.group, ...(from ? [from] : [])];
+    }
     const b = L.latLngBounds(pts.map(p => [p.lat, p.lon]));
-    const opts = { padding: [80, 80], maxZoom: CLOSE };
+    const opts = { padding: [70, 70], maxZoom: 8 };
     reduce ? map.fitBounds(b, opts) : map.flyToBounds(b, { ...opts, duration: 0.7 });
   }
   const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);
@@ -280,7 +285,7 @@
       if (!D.editing) { // Present: just the date and the place
         $('status').innerHTML = $('modern').textContent = $('note').textContent = $('source').textContent = '';
       } else {
-      $('status').innerHTML = (srcs.length ? '<span class="pill ok">Sourced</span>' : '<span class="pill prov">Provisional</span>')
+      $('status').innerHTML = (srcs.length ? '' : '<span class="pill prov">Provisional</span>')
         + (s.visit ? '<span class="pill">Visit</span>' : '')
         + (loc.kind === 'before' ? '<span class="pill">Not here yet</span>' : loc.kind === 'after' ? '<span class="pill">Last known place</span>' : '');
       const mods = [...new Set(g.map(x => x.modern).filter(Boolean))];
