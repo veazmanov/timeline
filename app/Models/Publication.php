@@ -33,6 +33,11 @@ class Publication extends Entry
         ];
     }
 
+    public function extracts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Extract::class)->orderBy('position')->orderBy('id');
+    }
+
     public function summaryLine(): string
     {
         return $this->short_title ?: $this->title;
@@ -40,6 +45,6 @@ class Publication extends Entry
 
     public function toTimeline(): array
     {
-        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all()] + ['full' => $this->title, 'translated' => $this->title_translated, 'note' => $this->note, 'url' => $this->url];
+        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all(), 'extracts' => $this->extracts->map->toTimeline()->all()] + ['full' => $this->title, 'translated' => $this->title_translated, 'note' => $this->note, 'url' => $this->url];
     }
 }

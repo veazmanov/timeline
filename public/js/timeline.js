@@ -286,6 +286,7 @@
       ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
       ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
+      ${(e.extracts || []).length ? `<div class="ov-extracts">${e.extracts.map(x => `<blockquote><p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}</blockquote>`).join('')}</div>` : ''}
       ${notes ? `<p class="ov-note">${rich(notes)}</p>` : ''}
       ${!pub && !ev && e.reference ? `<p class="src">${esc(e.reference)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}</div>`;

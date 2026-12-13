@@ -5,13 +5,16 @@
   @if ($entry->exists && $entry->images->isNotEmpty())
     <div class="photo-list" data-gallery>
       @foreach ($entry->images as $img)
-        <div class="photo">
+        <div class="photo" data-movable>
+          <input type="hidden" name="order[]" value="{{ $img->id }}">
           <img src="{{ $img->url() }}" alt="{{ $img->caption }}" data-zoom data-caption="{{ $img->caption }}">
+          <span class="move"><button type="button" data-move="-1" aria-label="Earlier in the slideshow" title="Earlier">←</button><button type="button" data-move="1" aria-label="Later in the slideshow" title="Later">→</button></span>
           <input name="captions[{{ $img->id }}]" value="{{ old('captions.'.$img->id, $img->caption) }}" placeholder="Caption" aria-label="Caption">
           <label class="check"><input type="checkbox" name="remove[]" value="{{ $img->id }}"> Remove</label>
         </div>
       @endforeach
     </div>
+    @if ($entry->images->count() > 1)<small>← → change the order they appear in the slideshow.</small>@endif
   @endif
   <label class="field links"><span>Add by link <span class="opt">one per line, caption after a space</span></span>
     <textarea name="image_links" rows="3" placeholder="https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page&#10;https://drive.vjbe.net/2026-12-13-kepler-solids.webp The nested solids">{{ old('image_links') }}</textarea>

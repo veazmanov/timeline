@@ -282,3 +282,49 @@ it('has public captions and an "in the presentation" tick box; new letters start
     $loc = $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
     $this->postJson(($this->u)("/locations/{$loc->id}/present"), ['on' => false])->assertNotFound(); // places are always in
 });
+
+it('reorders pictures for the slideshow', function () {
+    $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'Mysterium',
+        'image_links' => "https://drive.vjbe.net/a.webp A\nhttps://drive.vjbe.net/b.webp B\nhttps://drive.vjbe.net/c.webp C"])->assertSessionHasNoErrors();
+    $p = Publication::firstOrFail();
+    [$a, $b, $c] = $p->images->pluck('id')->all();
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('name="order[]"', false)->assertSee('data-move="-1"', false);
+
+    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'title' => 'Mysterium', 'order' => [$c, $a, $b],
+        'image_links' => 'https://drive.vjbe.net/d.webp D'])->assertSessionHasNoErrors();
+    expect($p->fresh()->images->pluck('caption')->all())->toBe(['C', 'A', 'B', 'D'])
+        ->and(collect($this->s->fresh()->toTimeline()['tracks']['publications'][0]['images'])->pluck('caption')->all())->toBe(['C', 'A', 'B', 'D']);
+});
+
+it('keeps extracts from a publication, in order, and shows them in Present mode', function () {
+    $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'Mysterium cosmographicum', 'extracts' => [
+        ['text' => 'Terra est circulus mensor omnium', 'translation' => 'The earth is the circle that measures all', 'locator' => 'ch. 2'],
+        ['text' => '  '], // the empty one the form always has
+    ]])->assertSessionHasNoErrors();
+    $p = Publication::firstOrFail();
+    expect($p->extracts)->toHaveCount(1);
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('Terra est circulus mensor omnium')->assertSee('ch. 2');
+    $this->get(($this->u)('/edit'))->assertSee('Terra est circulus mensor omnium');
+    $first = $p->extracts->first();
+
+    // add one, put it first, then remove the original
+    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'title' => 'Mysterium cosmographicum', 'extracts' => [
+        ['text' => 'Ad maiorem Dei gloriam'],
+        ['id' => $first->id, 'text' => 'Terra est circulus mensor omnium', 'locator' => 'ch. 2'],
+    ]])->assertSessionHasNoErrors();
+    expect($p->fresh()->extracts->pluck('text')->all())->toBe(['Ad maiorem Dei gloriam', 'Terra est circulus mensor omnium'])
+        ->and($p->fresh()->extracts->last()->id)->toBe($first->id);
+    $this->get(($this->u)())->assertSee('"extracts":[{"text":"Ad maiorem Dei gloriam"', false);
+
+    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'title' => 'Mysterium cosmographicum', 'extracts' => [
+        ['id' => $first->id, 'text' => 'Terra…', 'remove' => '1'],
+        ['id' => $p->fresh()->extracts->first()->id, 'text' => 'Ad maiorem Dei gloriam'],
+    ]])->assertSessionHasNoErrors();
+    expect($p->fresh()->extracts->pluck('text')->all())->toBe(['Ad maiorem Dei gloriam']);
+
+    // saving without the extracts part of the form leaves them alone; deleting the publication takes them with it
+    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1597, 'title' => 'Mysterium cosmographicum'])->assertSessionHasNoErrors();
+    expect($p->fresh()->extracts)->toHaveCount(1);
+    $p->delete();
+    expect(App\Models\Extract::count())->toBe(0);
+});

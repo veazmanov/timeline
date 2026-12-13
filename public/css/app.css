@@ -100,6 +100,19 @@ img[data-zoom], .ov-main img { cursor: zoom-in; }
 .photo { width: 9rem; display: flex; flex-direction: column; gap: 0.25rem; }
 .photo img { width: 100%; height: 7rem; object-fit: cover; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
 .photo input { font-size: 0.8rem; padding: 0.25rem 0.4rem; }
+.move { display: inline-flex; gap: 0.25rem; }
+.move button { padding: 0.1rem 0.5rem; font-size: 0.85rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+.move button:hover { border-color: var(--ink); }
+.extracts .extract { border-left: 3px solid var(--line); padding: 0.2rem 0 0.4rem 0.8rem; margin: 0.6rem 0; }
+.extract-foot { display: flex; align-items: end; gap: 0.8rem; flex-wrap: wrap; }
+.extract-foot .field { flex: 1 1 10rem; margin: 0; }
+.extract-foot .move, .extract-foot .check { padding-bottom: 0.4rem; }
+.ov-extracts { margin: 0.8rem 0 0; }
+.ov-extracts blockquote { margin: 0.7rem 0 0; padding-left: 0.9rem; border-left: 3px solid var(--c, var(--line)); }
+.ov-extracts .orig { margin: 0; }
+.ov-extracts .trans { margin: 0.25rem 0 0; color: var(--soft); }
+.ov-extracts .loc { font: 0.75rem var(--sans); color: var(--soft); }
+body.fs .ov-extracts { font-size: 1.15rem; }
 .thumbs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.4rem 0; }
 .thumbs img { height: 4.5rem; border: 1px solid var(--line); border-radius: 2px; }
 
@@ -292,3 +305,4 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 @media print {
   .top nav, #controls .row1, .filters, .adders, .edit { display: none; }
 }
+.extracts > small { display: block; margin-top: 0.4rem; }

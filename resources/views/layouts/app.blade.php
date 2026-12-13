@@ -39,6 +39,7 @@ try {
 @endif
 @endisset
 <script src="{{ asset('js/lightbox.js') }}?v={{ filemtime(public_path('js/lightbox.js')) }}"></script>
+<script src="{{ asset('js/forms.js') }}?v={{ filemtime(public_path('js/forms.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

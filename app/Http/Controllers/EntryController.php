@@ -36,6 +36,7 @@ class EntryController extends Controller
             'captions' => ['nullable', 'array'],
             'captions.*' => ['nullable', 'string', 'max:1000'],
             'remove' => ['nullable', 'array'],
+            'order' => ['nullable', 'array'],
             'image_links' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
                 foreach (self::imageLinks($value) as [$url]) {
                     if (! filter_var($url, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $url)) {
@@ -44,6 +45,16 @@ class EntryController extends Controller
                 }
             }],
         ] : [];
+        if (method_exists($class, 'extracts')) {
+            $photos += [
+                'extracts' => ['nullable', 'array', 'max:200'],
+                'extracts.*.id' => ['nullable', 'integer'],
+                'extracts.*.text' => ['nullable', 'string', 'max:20000'],
+                'extracts.*.translation' => ['nullable', 'string', 'max:20000'],
+                'extracts.*.locator' => ['nullable', 'string', 'max:255'],
+                'extracts.*.remove' => ['nullable', 'boolean'],
+            ];
+        }
 
         return array_diff_key($request->validate($class::rules() + $photos), $photos);
     }
@@ -77,9 +88,36 @@ class EntryController extends Controller
         foreach ((array) $request->input('captions', []) as $id => $caption) {
             $mine->get((int) $id)?->update(['caption' => $caption]);
         }
-        $position = (int) $entry->images()->max('position');
+        // The order they were put in on the form (the ← → buttons), new links after them.
+        $position = 0;
+        foreach (array_values((array) $request->input('order', [])) as $id) {
+            $mine->get((int) $id)?->update(['position' => ++$position]);
+        }
+        $position = max($position, (int) $entry->images()->max('position'));
         foreach (self::imageLinks($request->input('image_links')) as [$url, $caption]) {
             $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position]);
+        }
+    }
+
+    /** Extracts come as a list in the order shown on the form: blank or ticked "remove" ones go. */
+    private function saveExtracts(Request $request, Entry $entry): void
+    {
+        if (! method_exists($entry, 'extracts') || ! $request->has('extracts')) {
+            return;
+        }
+        $mine = $entry->extracts()->get()->keyBy('id');
+        $position = 0;
+        foreach (array_values((array) $request->input('extracts')) as $row) {
+            $existing = isset($row['id']) ? $mine->get((int) $row['id']) : null;
+            $text = trim((string) ($row['text'] ?? ''));
+            if (! empty($row['remove']) || $text === '') {
+                $existing?->delete();
+
+                continue;
+            }
+            $fields = ['text' => $text, 'translation' => trim((string) ($row['translation'] ?? '')) ?: null,
+                'locator' => trim((string) ($row['locator'] ?? '')) ?: null, 'position' => ++$position];
+            $existing ? $existing->update($fields) : $entry->extracts()->create($fields);
         }
     }
 
@@ -135,6 +173,7 @@ class EntryController extends Controller
         $entry = new $class($this->input($request, $class));
         $entry->subject()->associate($subject)->save();
         $this->savePhotos($request, $entry);
+        $this->saveExtracts($request, $entry);
 
         return $request->boolean('another')
             ? redirect()->route('entries.create', [$subject, $type, 'year' => $entry->date()->year, 'from' => $request->input('from')])
@@ -154,6 +193,7 @@ class EntryController extends Controller
         $entry = $this->find($subject, $type, $id);
         $entry->update($this->input($request, $entry::class));
         $this->savePhotos($request, $entry);
+        $this->saveExtracts($request, $entry);
 
         return $this->done($request, $subject, $entry, 'Saved.');
     }
