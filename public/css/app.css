@@ -409,46 +409,43 @@ body.fs .ov-letter { font-size: 1.25rem; } body.fs .ov-letter.ov-trans { font-si
 .source-foot .merge { font: 0.85rem var(--sans); color: var(--soft); }
 .source-del { margin: -0.4rem 0 0.6rem; font-size: 0.85rem; }
 
-/* ---------- a letter: a sheet of paper, folded in three ---------- */
-.sheet { position: relative; width: min(40rem, 100%); max-height: 100%; overflow-y: auto; font-family: var(--serif); color: var(--ink);
-  padding: 2.4rem clamp(1.4rem, 5%, 3rem) 2rem; border-radius: 1px; box-shadow: 0 20px 60px rgba(0,0,0,.4);
-  background-color: #fbf8ee;
-  /* the two folds: a faint crease a third and two thirds of the way down the first screenful */
-  background-image: linear-gradient(180deg, transparent calc(33.3% - 1px), rgba(60,50,30,.07) 33.3%, rgba(255,255,255,.5) calc(33.3% + 1px), transparent calc(33.3% + 3px),
-    transparent calc(66.6% - 1px), rgba(60,50,30,.07) 66.6%, rgba(255,255,255,.5) calc(66.6% + 1px), transparent calc(66.6% + 3px));
-  background-size: 100% min(42rem, 100%); background-repeat: no-repeat; }
-@media (prefers-color-scheme: dark) { .sheet { background-color: #2a2822; } }
-.sheet .ov-close { top: 0.5rem; right: 0.6rem; }
-.sh-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
-.sh-kind { font: 600 0.68rem var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--letters); }
-.sh-date { font-style: italic; font-size: 1.02rem; margin-left: auto; text-align: right; }
-.sh-addr { margin: 1.1rem 0 0; font-size: 1.35rem; line-height: 1.25; }
-.sh-addr span { color: var(--soft); }
-.sh-cap { margin: 0.4rem 0 0; font-style: italic; color: var(--soft); }
-.sh-body { margin-top: 1.3rem; font-size: 1.06rem; line-height: 1.55; hyphens: auto; }
-.sh-body p { margin: 0 0 0.75rem; text-indent: 0; }
-.sh-body p:last-child { text-align: right; } /* the close and signature sit to the right, as written */
-.sh-body p:only-child { text-align: left; }
-.sh-trans { margin-top: 0.4rem; padding-top: 0.8rem; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.98rem; }
-.sh-thumbs { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
-.sh-thumbs button { padding: 0; background: none; border: 1px solid var(--line); cursor: zoom-in; }
+/* ---------- a letter, laid out like a Penny Post letter: tan paper, dark ink, whatever the page's colours ---------- */
+.sheet { --lp: #d8c5a3; --lk: #161411; --ls: #5b564c; --ll: #bfae8c;
+  position: relative; width: min(46rem, 100%); max-height: 100%; overflow-y: auto; font-family: var(--serif);
+  background: var(--lp); color: var(--lk); padding: 3rem; box-shadow: 0 20px 60px rgba(0,0,0,.4); hyphens: auto; }
+.sheet .ov-close { top: 0.5rem; right: 0.6rem; color: var(--ls); }
+.sheet .ov-close:hover { color: var(--lk); background: none; }
+.sh-date { margin: 0; text-align: right; color: var(--ls); font-size: 1.05rem; }
+.sh-addr { margin: 1.5rem 0 0; text-align: center; font-size: 1.25rem; line-height: 1.75; }
+.sh-addr .to { font-style: italic; }
+.sh-addr .name { text-transform: uppercase; margin-left: 0.75rem; }
+.sh-addr .where { color: var(--ls); }
+.sh-addr .where::before { content: ', '; }
+.sh-cap { margin: 0.2rem 0 0; text-align: center; font-style: italic; color: var(--ls); }
+.sh-body { margin: 2rem 0 0; white-space: pre-wrap; font-size: 1.25rem; line-height: 1.75; }
+.sh-sign { margin: 2rem 0 0; text-align: right; font-size: 1.25rem; line-height: 1.75; }
+.sh-trans { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--ll); color: var(--ls); font-size: 1.1rem; }
+.sh-thumbs { display: flex; gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap; justify-content: flex-end; }
+.sh-thumbs button { padding: 0; background: none; border: 1px solid var(--ll); cursor: zoom-in; }
 .sh-thumbs img { display: block; height: 3.4rem; }
-.sheet .src { margin-top: 1rem; }
-body.fs .sheet { width: min(54rem, 100%); padding: 3.2rem 4rem 2.6rem; }
-body.fs .sh-addr { font-size: 1.8rem; } body.fs .sh-body { font-size: 1.3rem; } body.fs .sh-date { font-size: 1.2rem; }
+.sheet .src, .sheet .ov-note, .sheet .ov-edit { color: var(--ls); }
+.sheet .src { margin-top: 1.5rem; }
+.sheet a { color: var(--lk); }
+body.fs .sheet { width: min(60rem, 100%); padding: 4rem; }
+body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.55rem; } body.fs .sh-trans { font-size: 1.3rem; } body.fs .sh-date { font-size: 1.25rem; }
+@media (max-width: 700px) { .sheet { padding: 2rem 1rem; } }
 /* letters inside a book: folded shut until opened */
 .bk-letters h2 { margin: 1.8rem 0 0.6rem; font-weight: 400; font-size: .95rem; font-variant: all-small-caps; letter-spacing: .08em; color: var(--soft); }
 .bk-letter { margin: 0 0 0.6rem; }
-.bk-letter > summary { cursor: pointer; list-style: none; padding: 0.55rem 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 1px; box-shadow: 0 1px 2px rgba(60,50,30,.1); }
+.bk-letter > summary { cursor: pointer; list-style: none; padding: 0.55rem 0.8rem; background: #d8c5a3; color: #161411; border: 1px solid #bfae8c; border-radius: 1px; box-shadow: 0 1px 2px rgba(60,50,30,.1); }
 .bk-letter > summary::-webkit-details-marker { display: none; }
-.bk-letter > summary .when { color: var(--soft); font-size: .9rem; }
-.bk-letter > summary .cap { display: block; font-style: italic; color: var(--soft); font-size: .92rem; }
+.bk-letter > summary .when { color: #5b564c; font-size: .9rem; }
+.bk-letter > summary .cap { display: block; font-style: italic; color: #5b564c; font-size: .92rem; }
 .bk-letter[open] > summary { border-bottom-color: transparent; box-shadow: none; }
-.sheet.in-book { width: 100%; max-height: none; overflow: visible; box-shadow: 0 1px 3px rgba(60,50,30,.15); padding: 1.4rem 1.4rem 1rem; background-size: 100% 30rem; }
-.sheet.in-book .sh-addr { font-size: 1.15rem; }
+.sheet.in-book { width: 100%; max-height: none; overflow: visible; box-shadow: none; padding: 1.4rem 1.4rem 1.2rem; }
+.sheet.in-book .sh-body, .sheet.in-book .sh-sign { font-size: 1.05rem; margin-top: 1rem; }
+.sheet.in-book .sh-trans { font-size: 0.98rem; }
 .sheet.in-book .sh-addr, .sheet.in-book .sh-cap { display: none; } /* already on the folded letter above it */
-.sheet.in-book .sh-body { margin-top: 0.8rem; }
-.sheet.in-book { background-image: none; }
 .source-foot .merge { display: inline-flex; align-items: center; gap: 0.4rem; }
 .source-foot .merge select { width: auto; max-width: 16rem; }
 .source-foot button { margin-left: auto; }

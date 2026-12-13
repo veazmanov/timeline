@@ -314,17 +314,19 @@
   // Dateline as the writer would put it: where it was written and when. A sent letter was written where he was;
   // a received one where the correspondent was.
   function letterSheet(l, inBook) {
+    // Laid out like a Penny Post letter: dateline on the right, "To NAME" centred, the text, the sender in brackets.
     const sent = l.direction !== 'received';
     const here = locate(l.a), hisPlace = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
     const from = sent ? hisPlace : l.place;
-    const addr = sent ? `To ${esc(l.correspondent)}${l.place ? `<span>, ${esc(l.place)}</span>` : ''}`
-      : `From ${esc(l.correspondent)}${D.name ? `<span> to ${esc(D.name)}</span>` : ''}`;
+    const to = sent ? l.correspondent : (D.name || '');
+    const signed = sent ? (D.name || '') : l.correspondent;
     const imgs = l.images || [];
-    return `<div class="sh-head"><span class="sh-kind">${sent ? 'Letter' : 'Letter received'}</span><span class="sh-date">${from ? esc(from) + ', ' : ''}${esc(l.when)}</span></div>
-      <p class="sh-addr">${addr}</p>
+    return `<p class="sh-date">${from ? esc(from) + ', ' : ''}${esc(l.when)}</p>
+      <p class="sh-addr"><span class="to">To</span><span class="name">${esc(to)}</span>${sent && l.place ? `<span class="where">${esc(l.place)}</span>` : ''}</p>
       ${l.caption ? `<p class="sh-cap">${rich(l.caption)}</p>` : ''}
-      ${l.body ? `<div class="sh-body">${paras(l.body)}</div>` : ''}
-      ${l.bodyTranslation ? `<div class="sh-body sh-trans">${paras(l.bodyTranslation)}</div>` : ''}
+      ${l.body ? `<p class="sh-body">${rich(l.body.trim())}</p>` : ''}
+      ${signed ? `<p class="sh-sign">[${esc(signed)}]</p>` : ''}
+      ${l.bodyTranslation ? `<p class="sh-body sh-trans">${rich(l.bodyTranslation.trim())}</p>` : ''}
       ${imgs.length ? `<div class="sh-thumbs">${imgs.map((im, i) => `<button data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
       ${D.editing && l.summary ? `<p class="ov-note">${rich(l.summary)}</p>` : ''}
       ${l.reference ? `<p class="src">${rich(l.reference)}</p>` : ''}
