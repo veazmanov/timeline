@@ -10,7 +10,8 @@ Route::post('/t', [SubjectController::class, 'store'])->middleware('throttle:10,
 
 Route::prefix('/t/{subject}')->group(function () {
     Route::get('/', [SubjectController::class, 'show'])->name('subjects.show');
-    Route::get('/list', [SubjectController::class, 'list'])->name('subjects.list');
+    Route::get('/edit', [SubjectController::class, 'list'])->name('subjects.entries');
+    Route::get('/list', fn (App\Models\Subject $subject) => redirect()->route('subjects.entries', $subject, 301)); // its old name
     Route::get('/settings', [SubjectController::class, 'edit'])->name('subjects.edit');
     Route::put('/', [SubjectController::class, 'update'])->name('subjects.update');
     Route::delete('/', [SubjectController::class, 'destroy'])->name('subjects.destroy');

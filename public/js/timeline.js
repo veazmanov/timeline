@@ -143,7 +143,7 @@
     const g = x => Math.max(0, Math.floor(x - D.born + 1e-9)), g1 = g(a), g2 = g(b);
     return ` · age ${g1 === g2 ? g1 : g1 + '–' + g2}`;
   };
-  const editHref = (type, id) => D.editUrls[type].replace(/\/0\/edit$/, '/' + id + '/edit');
+  const editHref = (type, id) => D.editUrls[type].replace('/0/edit', '/' + id + '/edit');
   const edit = (type, id) => D.editUrls ? ` <a class="edit" href="${editHref(type, id)}">edit</a>` : '';
   // A single line of edit links at the bottom of the card, not one after every name.
   const editLine = g => !D.editUrls ? '' : '<span class="edits">' + (g.length === 1
@@ -164,6 +164,8 @@
       h += `<h3>${TRACKS[type]} in ${y0}</h3><ul class="t-${type}">` + hits.map(e =>
         `<li class="${focus === type + e.id ? 'focus' : ''}"><span class="d">${esc(e.when)}</span> ${ITEM[type](e)}${edit(type, e.id)}</li>`).join('') + '</ul>';
     }
+    if (D.createUrls) h += `<p class="adds">Add in ${y0}: ` + [['letters', 'letter'], ['publications', 'publication'], ['quotes', 'quote'], ['locations', 'location']]
+      .map(([type, label]) => `<a href="${D.createUrls[type].replace('year=9999', 'year=' + y0)}">${label}</a>`).join(' · ') + '</p>';
     $('around').innerHTML = h;
     $('around').querySelector('.focus')?.scrollIntoView({ block: 'nearest' });
   }

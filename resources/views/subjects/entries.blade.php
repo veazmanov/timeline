@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => $subject->name])
+@extends('layouts.app', ['title' => 'Edit · '.$subject->name])
 @section('nav') @include('subjects._nav') @endsection
 @section('content')
 <div class="narrow wide">
@@ -6,11 +6,11 @@
   @if ($subject->subtitle)<p class="muted">{{ $subject->subtitle }}</p>@endif
   @if ($subject->description)<p>{{ $subject->description }}</p>@endif
 
-  <p class="adders">Add:
+  <div class="adders">
     @foreach (App\Models\Subject::TYPES as $type => $class)
-      <a class="tag t-{{ $type }}" href="{{ route('entries.create', [$subject, $type]) }}">{{ $class::label() }}</a>
+      <a class="addbtn t-{{ $type }}" href="{{ route('entries.create', [$subject, $type]) }}">+ {{ ucfirst($class::label()) }}</a>
     @endforeach
-  </p>
+  </div>
 
   <p class="filters" data-filters>Show:
     @foreach (App\Models\Subject::TYPES as $type => $class)

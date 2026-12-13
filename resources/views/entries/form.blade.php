@@ -3,12 +3,13 @@
 @section('nav') @include('subjects._nav') @endsection
 @section('content')
 <div class="narrow">
-  <p class="muted"><a href="{{ route('subjects.list', $subject) }}">{{ $subject->name }}</a></p>
+  <p class="muted"><a href="{{ ($from ?? old('from')) === 'map' ? route('subjects.show', $subject) : route('subjects.entries', $subject) }}">← {{ $subject->name }}</a></p>
   <h1>{{ $entry->exists ? 'Edit '.$label : 'New '.$label }}</h1>
   <form method="POST" class="stack"
         action="{{ $entry->exists ? route('entries.update', [$subject, $type, $entry->id]) : route('entries.store', [$subject, $type]) }}">
     @csrf
     @if ($entry->exists) @method('PUT') @endif
+    @if (($from ?? old('from')) === 'map')<input type="hidden" name="from" value="map">@endif
     @include('entries.forms.'.$type)
     <div class="buttons">
       <button>{{ $entry->exists ? 'Save' : 'Add '.$label }}</button>
@@ -18,7 +19,8 @@
     </div>
   </form>
   @if ($entry->exists)
-    <form method="POST" action="{{ route('entries.destroy', [$subject, $type, $entry->id]) }}" class="delete">
+    <form method="POST" action="{{ route('entries.destroy', [$subject, $type, $entry->id]) }}" class="delete"
+          onsubmit="return confirm('Delete this {{ $label }} for good? This can\'t be undone.')">
       @csrf @method('DELETE')
       <button class="bad link">Delete this {{ $label }}</button>
     </form>

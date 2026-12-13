@@ -55,7 +55,7 @@ it('edits and deletes entries', function () {
     $this->get(($this->u)("/publications/{$p->id}/edit"))->assertOk()->assertSee('Mysterium');
     $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1597, 'month' => 3, 'title' => 'Mysterium cosmographicum'])->assertSessionHasNoErrors();
     expect($p->fresh()->dateLabel())->toBe('Mar 1597');
-    $this->delete(($this->u)("/publications/{$p->id}"))->assertRedirect(($this->u)('/list'));
+    $this->delete(($this->u)("/publications/{$p->id}"))->assertRedirect(($this->u)('/edit'));
     expect(Publication::count())->toBe(0);
 });
 
@@ -80,7 +80,7 @@ it('renames and deletes timelines', function () {
 
 it('shows edit links on the list and map pages', function () {
     $l = $this->s->letters()->create(['year' => 1600, 'direction' => 'sent', 'correspondent' => 'Brahe']);
-    $this->get(($this->u)('/list'))->assertSee(($this->u)("/letters/{$l->id}/edit"), false);
+    $this->get(($this->u)('/edit'))->assertSee(($this->u)("/letters/{$l->id}/edit"), false);
     $this->get(($this->u)())->assertSee('editUrls', false);
 });
 
@@ -96,4 +96,49 @@ it('sends you back to the form, with your input, when something is wrong', funct
     $form = ($this->u)('/letters/new');
     $this->from($form)->post(($this->u)('/letters'), ['year' => 1613, 'day' => 30, 'correspondent' => 'Bernegger'])
         ->assertRedirect($form)->assertSessionHasErrors('year')->assertSessionHasInput('correspondent', 'Bernegger');
+});
+
+it('calls the editing page Edit, and still answers at its old address', function () {
+    $this->get(($this->u)('/edit'))->assertOk()->assertSee('>Edit</a>', false)->assertDontSee('>List</a>', false)
+        ->assertSee('+ Letter')->assertSee('+ Location');
+    $this->get(($this->u)('/list'))->assertRedirect(($this->u)('/edit'))->assertStatus(301);
+});
+
+it('asks before deleting an entry', function () {
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium']);
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee("return confirm('Delete this publication for good?", false);
+});
+
+it('adds from the map with the year filled in, and goes back to the map at that date', function () {
+    $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
+    $html = $this->get(($this->u)())->getContent();
+    expect($html)->toContain('createUrls')->toContain('year=9999');
+
+    $this->get(($this->u)('/letters/new?year=1613&from=map'))->assertOk()
+        ->assertSee('value="1613"', false)->assertSee('name="from" value="map"', false);
+    $this->post(($this->u)('/letters'), ['year' => 1613, 'month' => 10, 'direction' => 'sent', 'correspondent' => 'Bernegger', 'from' => 'map'])
+        ->assertRedirectContains(($this->u)().'#1613.');
+
+    $l = Letter::firstOrFail();
+    $this->put(($this->u)("/letters/{$l->id}"), ['year' => 1613, 'month' => '', 'direction' => 'sent', 'correspondent' => 'M. Bernegger', 'from' => 'map'])
+        ->assertRedirect(($this->u)().'#1613.001');
+    $this->put(($this->u)("/letters/{$l->id}"), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'M. Bernegger'])
+        ->assertRedirect(($this->u)("/edit#letters-{$l->id}"));
+});
+
+it('suggests what the timeline already has', function () {
+    $this->s->letters()->create(['year' => 1613, 'direction' => 'sent', 'correspondent' => 'Matthias Bernegger']);
+    $this->s->quotes()->create(['year' => 1613, 'text' => 'x', 'source_short' => 'Knobloch, Nova Stereometria, 18.', 'source_full' => 'Knobloch, Eberhard. Nova Stereometria. Paris, 2018.']);
+    $this->s->locations()->create(['place' => 'Linz', 'modern' => 'Upper Austria', 'lat' => 48.3059, 'lon' => 14.2862, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right', 'source' => 'Knobloch, p. 18']);
+
+    $this->get(($this->u)('/letters/new'))->assertSee('<option value="Matthias Bernegger">', false);
+    $this->get(($this->u)('/quotes/new'))->assertSee('<option value="Knobloch, Nova Stereometria, 18.">', false)
+        ->assertSee('Knobloch, Eberhard. Nova Stereometria. Paris, 2018.');
+    $this->get(($this->u)('/locations/new'))->assertSee('<option value="Linz">', false)->assertSee('48.3059')
+        ->assertSee('<option value="Knobloch, p. 18">', false)->assertSee('More options');
+});
+
+it('picks the month from a list', function () {
+    $p = $this->s->publications()->create(['year' => 1609, 'month' => 9, 'title' => 'Astronomia nova']);
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('<option value="9" selected>September</option>', false);
 });

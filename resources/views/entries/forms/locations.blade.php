@@ -1,4 +1,6 @@
-<x-field name="place" label="Place" :model="$entry" required hint="As the source names it, e.g. Graz" />
+<x-field name="place" label="Place" :model="$entry" required list="places" autocomplete="off"
+  hint="As the source names it, e.g. Graz. A place already in this timeline fills in its coordinates." />
+<datalist id="places">@foreach ($suggest['places'] as $name => $p)<option value="{{ $name }}">@endforeach</datalist>
 <x-field name="modern" label="Where it is today" :model="$entry" hint="e.g. Styria, Austria" />
 <div class="dates">
   <x-date-input prefix="start" label="From" :model="$entry" />
@@ -12,15 +14,20 @@
 <div id="pick" class="pickmap" data-lat="{{ old('lat', $entry->lat) }}" data-lon="{{ old('lon', $entry->lon) }}"></div>
 <p class="hint">Click the map to set the coordinates.</p>
 <label class="check"><input type="checkbox" name="visit" value="1" @checked(old('visit', $entry->visit))> A visit: a trip away that takes over from the home base while it lasts</label>
-<label class="field"><span>Name label goes</span>
-  <select name="label">
-    @foreach (App\Models\Location::LABEL_SIDES as $side)
-      <option @selected(old('label', $entry->label) === $side)>{{ $side }}</option>
-    @endforeach
-  </select>
-</label>
 <x-field name="note" label="What happened there" :model="$entry" rows="5" />
-<x-field name="source" label="Source" :model="$entry" hint="Leave empty to mark the stay as provisional" />
+<x-field name="source" label="Source" :model="$entry" hint="Leave empty to mark the stay as provisional" list="loc-sources" autocomplete="off" />
+<datalist id="loc-sources">@foreach ($suggest['sources'] as $src)<option value="{{ $src }}">@endforeach</datalist>
+<details class="more" @if ($errors->has('label')) open @endif>
+  <summary>More options</summary>
+  <label class="field"><span>Side of the dot for the place name</span>
+    <select name="label">
+      @foreach (App\Models\Location::LABEL_SIDES as $side)
+        <option @selected(old('label', $entry->label) === $side)>{{ $side }}</option>
+      @endforeach
+    </select>
+    <small>Change it if the name overlaps a neighbour's on the map.</small>
+  </label>
+</details>
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 @endpush
@@ -36,6 +43,15 @@
   if (has) pin.addTo(map);
   const move = () => { if (lat.value !== '' && lon.value !== '') pin.setLatLng([+lat.value, +lon.value]).addTo(map); };
   lat.addEventListener('change', move); lon.addEventListener('change', move);
+  // Picking a place this timeline already has fills in its coordinates (and today's name, if empty).
+  const known = @json($suggest['places']), placeEl = document.querySelector('[name=place]'), modernEl = document.querySelector('[name=modern]');
+  placeEl.addEventListener('change', () => {
+    const k = known[placeEl.value.trim()];
+    if (!k) return;
+    lat.value = k.lat; lon.value = k.lon; move();
+    if (!modernEl.value && k.modern) modernEl.value = k.modern;
+    map.setView([k.lat, k.lon], 8);
+  });
   map.on('click', e => {
     lat.value = e.latlng.lat.toFixed(4);
     lon.value = L.Util.wrapNum(e.latlng.lng, [-180, 180], true).toFixed(4);

@@ -12,7 +12,7 @@ class SubjectController extends Controller
     {
         $subject = Subject::start($request->validate(['name' => ['required', 'string', 'max:255']]));
 
-        return redirect()->route('subjects.list', $subject)->with('status',
+        return redirect()->route('subjects.entries', $subject)->with('status',
             'Your timeline is ready. Its link is the only way back to it, so bookmark this page. Anyone with the link can view and edit it.');
     }
 
@@ -21,7 +21,9 @@ class SubjectController extends Controller
     {
         $data = $subject->toTimeline();
         // Edit links on the card (the 0 is swapped for each entry's id).
-        $data['editUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0]));
+        $data['editUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'map']));
+        // "Add in 1613": the 9999 is swapped for the year in view; saving comes back to the map.
+        $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
 
         return view('subjects.show', compact('subject', 'data'));
     }
@@ -29,7 +31,7 @@ class SubjectController extends Controller
     /** Everything in date order, as a readable page. */
     public function list(Subject $subject)
     {
-        return view('subjects.list', ['subject' => $subject, 'groups' => $subject->listing()]);
+        return view('subjects.entries', ['subject' => $subject, 'groups' => $subject->listing()]);
     }
 
     public function edit(Subject $subject)
@@ -41,7 +43,7 @@ class SubjectController extends Controller
     {
         $subject->update($request->validate(Subject::rules()));
 
-        return redirect()->route('subjects.list', $subject)->with('status', 'Saved.');
+        return redirect()->route('subjects.entries', $subject)->with('status', 'Saved.');
     }
 
     public function destroy(Request $request, Subject $subject)

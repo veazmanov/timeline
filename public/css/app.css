@@ -61,6 +61,10 @@ fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.
 .date label { display: flex; flex-direction: column; gap: 0.15rem; }
 .date input.y { width: 6.5rem; }
 .date input.md { width: 4.5rem; }
+.date select.mon { width: 9rem; }
+details.more { border-top: 1px solid var(--line); padding-top: 0.6rem; }
+details.more summary { font: 0.85rem var(--sans); color: var(--soft); cursor: pointer; }
+details.more[open] summary { margin-bottom: 0.8rem; }
 .date .err { flex-basis: 100%; }
 .dates, .latlon { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 @media (max-width: 560px) { .dates, .latlon { grid-template-columns: 1fr; } }
@@ -100,7 +104,10 @@ button:disabled { opacity: 0.35; cursor: default; }
 .tag { display: inline-flex; gap: 0.3em; align-items: center; font: 0.78rem var(--sans); padding: 0.1rem 0.5rem;
   border: 1px solid var(--c); color: var(--c); border-radius: 999px; text-decoration: none; margin: 0 0.15rem; cursor: pointer; }
 .tag input { width: auto; margin: 0; accent-color: var(--c); }
-.adders, .filters { font: 0.8rem var(--sans); color: var(--soft); }
+.filters { font: 0.8rem var(--sans); color: var(--soft); }
+.adders { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.2rem 0 0.4rem; }
+.addbtn { font: 600 0.85rem var(--sans); text-decoration: none; color: var(--bg); background: var(--c); border-radius: 4px; padding: 0.4rem 0.8rem; }
+.addbtn:hover { filter: brightness(1.1); }
 
 /* list */
 .entries { list-style: none; padding: 0; margin: 1rem 0; }
@@ -141,6 +148,7 @@ body.full main { padding: 0; }
 #around ul { list-style: none; padding: 0; margin: 0; }
 #around li { border-left: 3px solid var(--c); padding: 0.2rem 0 0.2rem 0.6rem; margin: 0.4rem 0; font-size: 0.92rem; }
 #around li.focus { background: var(--panel); }
+#around .adds { font: 0.78rem var(--sans); color: var(--soft); margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
 #around .d { font: 0.75rem var(--sans); color: var(--soft); display: block; }
 
 .row1 { display: flex; gap: 0.5rem; align-items: center; }

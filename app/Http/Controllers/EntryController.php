@@ -46,7 +46,33 @@ class EntryController extends Controller
             $entry->fill($type === 'locations' ? ['start_year' => $y, 'end_year' => $y] : ['year' => $y]);
         }
 
-        return view('entries.form', compact('subject', 'type', 'entry'));
+        return view('entries.form', compact('subject', 'type', 'entry') + ['from' => $request->query('from'), 'suggest' => $this->suggestions($subject, $type)]);
+    }
+
+    /** What this timeline already has, so a form can suggest it instead of making you retype it. */
+    private function suggestions(Subject $subject, string $type): array
+    {
+        return match ($type) {
+            'letters' => ['correspondents' => $subject->letters()->reorder()->distinct()->orderBy('correspondent')->pluck('correspondent')],
+            'quotes' => ['sources' => $subject->quotes()->reorder()->latest('id')->get(['source_short', 'source_full'])
+                ->unique('source_short')->sortBy('source_short')->pluck('source_full', 'source_short')],
+            'locations' => [
+                'places' => $subject->locations()->reorder()->latest('id')->get(['place', 'lat', 'lon', 'modern'])
+                    ->unique('place')->sortBy('place')->keyBy('place')->map->only(['lat', 'lon', 'modern']),
+                'sources' => $subject->locations()->reorder()->whereNotNull('source')->distinct()->orderBy('source')->pluck('source'),
+            ],
+            default => [],
+        };
+    }
+
+    /** Where to go after saving: back to the map at the entry's date if that's where you came from, else the Edit page. */
+    private function done(Request $request, Subject $subject, Entry $entry, string $status)
+    {
+        $url = $request->input('from') === 'map'
+            ? route('subjects.show', $subject).'#'.number_format($entry->span()[0] + 0.001, 3, '.', '')
+            : route('subjects.entries', $subject).'#'.$entry::type().'-'.$entry->id;
+
+        return redirect()->to($url)->with('status', $status);
     }
 
     public function store(Request $request, Subject $subject, string $type)
@@ -56,15 +82,16 @@ class EntryController extends Controller
         $entry->subject()->associate($subject)->save();
 
         return $request->boolean('another')
-            ? redirect()->route('entries.create', [$subject, $type, 'year' => $entry->date()->year])->with('status', 'Added '.$class::label().'. Add another:')
-            : redirect()->to(route('subjects.list', $subject).'#'.$type.'-'.$entry->id)->with('status', 'Added '.$class::label().'.');
+            ? redirect()->route('entries.create', [$subject, $type, 'year' => $entry->date()->year, 'from' => $request->input('from')])
+                ->with('status', 'Added '.$class::label().'. Add another:')
+            : $this->done($request, $subject, $entry, 'Added '.$class::label().'.');
     }
 
-    public function edit(Subject $subject, string $type, int $id)
+    public function edit(Request $request, Subject $subject, string $type, int $id)
     {
         $entry = $this->find($subject, $type, $id);
 
-        return view('entries.form', compact('subject', 'type', 'entry'));
+        return view('entries.form', compact('subject', 'type', 'entry') + ['from' => $request->query('from'), 'suggest' => $this->suggestions($subject, $type)]);
     }
 
     public function update(Request $request, Subject $subject, string $type, int $id)
@@ -72,7 +99,7 @@ class EntryController extends Controller
         $entry = $this->find($subject, $type, $id);
         $entry->update($this->input($request, $entry::class));
 
-        return redirect()->to(route('subjects.list', $subject).'#'.$type.'-'.$entry->id)->with('status', 'Saved.');
+        return $this->done($request, $subject, $entry, 'Saved.');
     }
 
     public function destroy(Subject $subject, string $type, int $id)
@@ -80,6 +107,6 @@ class EntryController extends Controller
         $entry = $this->find($subject, $type, $id);
         $entry->delete();
 
-        return redirect()->route('subjects.list', $subject)->with('status', 'Deleted '.$entry::label().' ('.$entry->summaryLine().').');
+        return redirect()->route('subjects.entries', $subject)->with('status', 'Deleted '.$entry::label().' ('.$entry->summaryLine().').');
     }
 }

@@ -6,7 +6,7 @@ it('starts a timeline at a fresh private link, without signing in', function () 
     $this->get('/')->assertOk()->assertSee('Start a timeline')->assertDontSee('Sign in');
     $r = $this->post('/t', ['name' => 'Tycho Brahe']);
     $s = Subject::firstOrFail();
-    $r->assertRedirect("/t/{$s->code}/list")->assertSessionHas('status');
+    $r->assertRedirect("/t/{$s->code}/edit")->assertSessionHas('status');
 
     expect($s->code)->toMatch('/^[a-km-np-z2-9]{10}$/')
         ->and($s->basemap)->toBe('natural');
@@ -48,7 +48,7 @@ it('ignores sign-in cookies and sessions left over from when the app had account
     $guard = \Illuminate\Support\Facades\Auth::guard();
 
     $this->withCookie($guard->getRecallerName(), '1|oldtoken|oldhash')->get($this->at($s))->assertOk();
-    $this->withSession([$guard->getName() => 1])->get($this->at($s, '/list'))->assertOk();
+    $this->withSession([$guard->getName() => 1])->get($this->at($s, '/edit'))->assertOk();
 });
 
 it('serves its own base map, so the default needs no outside map service', function () {

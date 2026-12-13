@@ -7,7 +7,7 @@ it('shows a timeline to anyone with the link', function () {
     $s->quotes()->create(['year' => 1600, 'text' => 'He left Graz.', 'source_full' => 'Author, Book (Place, 2000).', 'source_short' => 'Author, Book, 3.']);
 
     $this->get($this->at($s))->assertOk()->assertSee('tl-data', false)->assertSee('Graz')->assertSee('editUrls', false);
-    $this->get($this->at($s, '/list'))->assertOk()->assertSee('Apr 1599')->assertSee('To Mästlin')->assertSee('Author, Book, 3.')
+    $this->get($this->at($s, '/edit'))->assertOk()->assertSee('Apr 1599')->assertSee('To Mästlin')->assertSee('Author, Book, 3.')
         ->assertSee($this->at($s, '/letters/'), false);
 });
 
@@ -36,7 +36,7 @@ it('shows stays with the same dates as one entry, names in a row, with one line 
     }
     $s->locations()->create(['place' => 'Tübingen', 'lat' => 48.5, 'lon' => 9.05, 'start_year' => 1589, 'end_year' => 1594, 'label' => 'right']);
 
-    $html = $this->get($this->at($s, '/list'))->assertOk()
+    $html = $this->get($this->at($s, '/edit'))->assertOk()
         ->assertSeeInOrder(['Leonberg, Adelberg, Maulbronn', 'Leonberg.', 'Moved here.', 'Adelberg.', 'School.', 'Edit:', 'Tübingen'])
         ->getContent();
     expect(substr_count($html, '1575 – 1589'))->toBe(1)

@@ -29,7 +29,9 @@ lists every timeline with its link. The app sends no email.
   The card shows the stay, then the letters, publications and quotes from that year. The URL
   keeps the date (`/t/{code}#1613.832`), so you can link to a moment. Each step zooms to the place
   and the home he came from; **Whole map** zooms back out.
-- `/t/{code}/list` shows everything in date order, filterable by type, with add and edit links.
+- `/t/{code}/edit` is where you add and change things: everything in date order, filterable by type. Forms suggest
+  sources, correspondents and places already in the timeline (a known place fills in its coordinates).
+  The map card also has "Add in 1613" links, which come back to the map after saving.
 - `/t/{code}/settings` has the name, dates, base map, the private link and deletion.
 
 Where stays overlap, a visit wins, otherwise the stay that started most recently.
