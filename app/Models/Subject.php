@@ -128,6 +128,23 @@ class Subject extends Model
             ->values();
     }
 
+    /**
+     * Everything for the list page, with stays that share their dates (and visit flag) folded into one group,
+     * e.g. Leonberg, Ellmendingen, Adelberg and Maulbronn, 1575–1589. Each item is a collection of entries.
+     */
+    public function listing()
+    {
+        $groups = [];
+        foreach ($this->everything() as $e) {
+            $key = $e instanceof Location
+                ? 'loc:'.$e->startDate()->iso().':'.$e->endDate()->iso().':'.(int) $e->visit
+                : $e::type().':'.$e->id;
+            ($groups[$key] ??= collect())->push($e);
+        }
+
+        return collect(array_values($groups));
+    }
+
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {

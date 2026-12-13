@@ -27,3 +27,19 @@ it('404s for unknown types', function () {
     $s = $this->subject();
     $this->get($this->at($s, '/diaries/new'))->assertNotFound();
 });
+
+it('shows stays with the same dates as one entry, names in a row, with one line of edit links', function () {
+    $s = $this->subject();
+    foreach (['Leonberg' => 'Moved here.', 'Adelberg' => 'School.', 'Maulbronn' => null] as $place => $note) {
+        $s->locations()->create(['place' => $place, 'lat' => 48.8, 'lon' => 9.0, 'start_year' => 1575, 'end_year' => 1589,
+            'label' => 'right', 'note' => $note, 'source' => 'Knobloch, p. 17']);
+    }
+    $s->locations()->create(['place' => 'Tübingen', 'lat' => 48.5, 'lon' => 9.05, 'start_year' => 1589, 'end_year' => 1594, 'label' => 'right']);
+
+    $html = $this->get($this->at($s, '/list'))->assertOk()
+        ->assertSeeInOrder(['Leonberg, Adelberg, Maulbronn', 'Leonberg.', 'Moved here.', 'Adelberg.', 'School.', 'Edit:', 'Tübingen'])
+        ->getContent();
+    expect(substr_count($html, '1575 – 1589'))->toBe(1)
+        ->and(substr_count($html, 'Knobloch, p. 17'))->toBe(1)
+        ->and(substr_count($html, 'class="entry '))->toBe(2);
+});

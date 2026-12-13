@@ -136,7 +136,12 @@
     const g = x => Math.max(0, Math.floor(x - D.born + 1e-9)), g1 = g(a), g2 = g(b);
     return ` · age ${g1 === g2 ? g1 : g1 + '–' + g2}`;
   };
-  const edit = (type, id) => D.editUrls ? ` <a class="edit" href="${D.editUrls[type].replace(/\/0\/edit$/, '/' + id + '/edit')}">edit</a>` : '';
+  const editHref = (type, id) => D.editUrls[type].replace(/\/0\/edit$/, '/' + id + '/edit');
+  const edit = (type, id) => D.editUrls ? ` <a class="edit" href="${editHref(type, id)}">edit</a>` : '';
+  // A single line of edit links at the bottom of the card, not one after every name.
+  const editLine = g => !D.editUrls ? '' : '<span class="edits">' + (g.length === 1
+    ? `<a href="${editHref('locations', g[0].id)}">edit</a>`
+    : 'Edit: ' + g.map(x => `<a href="${editHref('locations', x.id)}">${esc(x.place)}</a>`).join(' · ')) + '</span>';
   const ITEM = {
     letters: e => `<b>${esc(e.title)}</b>${e.summary ? ` — ${rich(e.summary)}` : ''}${e.reference ? ` <span class="src">${esc(e.reference)}</span>` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
     publications: e => `<cite>${esc(e.full)}</cite>${e.note ? ` — ${rich(e.note)}` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
@@ -199,15 +204,17 @@
     } else {
       const g = loc.group, s = loc.s;
       $('when').textContent = s.when + age(s.a, s.b - EPS);
-      $('where').innerHTML = g.map(x => esc(x.place) + edit('locations', x.id)).join(', ');
+      $('where').textContent = g.map(x => x.place).join(', ');
       const srcs = [...new Set(g.map(x => (x.source || '').trim()).filter(Boolean))];
       $('status').innerHTML = (srcs.length ? '<span class="pill ok">Sourced</span>' : '<span class="pill prov">Provisional</span>')
         + (s.visit ? '<span class="pill">Visit</span>' : '')
         + (loc.kind === 'before' ? '<span class="pill">Not here yet</span>' : loc.kind === 'after' ? '<span class="pill">Last known place</span>' : '');
       const mods = [...new Set(g.map(x => x.modern).filter(Boolean))];
       $('modern').textContent = mods.length ? 'Today: ' + mods.join('; ') : '';
-      $('note').innerHTML = rich(g.map(x => x.note).filter(Boolean).join(' '));
-      $('source').innerHTML = srcs.length ? 'Source: ' + rich(srcs.join('; ')) : '';
+      // One place: its note. Several (same dates): each note led by its place.
+      $('note').innerHTML = g.length === 1 ? rich(s.note || '')
+        : g.filter(x => x.note).map(x => `<span class="sc">${esc(x.place)}.</span> ${rich(x.note)}`).join('<br>');
+      $('source').innerHTML = (srcs.length ? 'Source: ' + rich(srcs.join('; ')) : '') + editLine(g);
       if (loc.kind === 'at') active = new Set(g.map(x => 'locations' + x.id));
       route.setLatLngs([]);
     }

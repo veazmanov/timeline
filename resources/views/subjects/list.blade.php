@@ -20,7 +20,8 @@
 
   <ol class="entries">
   @php($year = null)
-  @foreach ($entries as $e)
+  @foreach ($groups as $g)
+    @php($e = $g->first())
     @php($y = (int) floor($e->span()[0]))
     @if ($y !== $year)
       <li class="year" data-year>{{ $y }}</li>
@@ -29,14 +30,20 @@
     <li class="entry t-{{ $e::type() }}" id="{{ $e::type() }}-{{ $e->id }}" data-type="{{ $e::type() }}">
       <div class="when">{{ $e->dateLabel() }}</div>
       <div class="what">
+        {{-- anchors for the other places in a group, so links to them land here --}}
+        @foreach ($g->skip(1) as $other)<span id="{{ $other::type() }}-{{ $other->id }}"></span>@endforeach
         <span class="kind">{{ $e::label() }}</span>
-        @include('entries.show.'.$e::type(), ['e' => $e])
-        <a class="edit" href="{{ route('entries.edit', [$subject, $e::type(), $e->id]) }}">edit</a>
+        @if ($g->count() > 1)
+          @include('entries.show.location-group', ['g' => $g])
+        @else
+          @include('entries.show.'.$e::type(), ['e' => $e])
+          <a class="edit" href="{{ route('entries.edit', [$subject, $e::type(), $e->id]) }}">edit</a>
+        @endif
       </div>
     </li>
   @endforeach
   </ol>
-  @if ($entries->isEmpty())<p>Nothing here yet.</p>@endif
+  @if ($groups->isEmpty())<p>Nothing here yet.</p>@endif
 </div>
 @endsection
 @push('scripts')

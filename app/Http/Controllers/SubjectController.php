@@ -29,7 +29,7 @@ class SubjectController extends Controller
     /** Everything in date order, as a readable page. */
     public function list(Subject $subject)
     {
-        return view('subjects.list', ['subject' => $subject, 'entries' => $subject->everything()]);
+        return view('subjects.list', ['subject' => $subject, 'groups' => $subject->listing()]);
     }
 
     public function edit(Subject $subject)

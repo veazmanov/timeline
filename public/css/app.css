@@ -106,6 +106,8 @@ button:disabled { opacity: 0.35; cursor: default; }
 .entry .kind { font: 600 0.66rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c); margin-right: 0.4em; }
 .entry p { margin: 0.25rem 0; }
 .edit { font: 0.75rem var(--sans); margin-left: 0.4em; }
+.edits { display: block; font: 0.75rem var(--sans); color: var(--soft); margin-top: 0.4rem; }
+.sc { font-variant: small-caps; letter-spacing: 0.03em; font-weight: 600; }
 @media (max-width: 560px) { .entry { grid-template-columns: 1fr; gap: 0.1rem; } }
 
 /* ---------- the map timeline ---------- */
