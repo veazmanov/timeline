@@ -229,10 +229,11 @@
 
   function go(j) {
     if (j < 0 || j >= steps.length) return;
+    const fwd = si + 1;
     si = j;
     const st = steps[j];
     if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
-    else { setT(st.a + EPS, 'frame', st.key); openOverlay(st); }
+    else { setT(st.a + EPS, 'frame', st.key); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd }); }
     showPos();
   }
   // After the slider or a click on the map: the current step is the last one at or before the date.
@@ -245,12 +246,14 @@
     $('prev').disabled = si <= 0;
     $('next').disabled = si >= steps.length - 1;
   }
-  $('prev').onclick = () => go(si - 1); $('next').onclick = () => go(si + 1);
+  // A closed book opens on the next click before the presentation moves on.
+  function next() { const b = document.querySelector('#overlay:not([hidden]) .book.closed'); b ? openCover(b) : go(si + 1); }
+  $('prev').onclick = () => go(si - 1); $('next').onclick = next;
   document.addEventListener('keydown', e => {
     if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,select') || e.metaKey || e.ctrlKey) return;
     // ← → and a presentation clicker's PageDown / PageUp step; F toggles fullscreen.
     const NEXT = ['ArrowRight', 'PageDown'], PREV = ['ArrowLeft', 'PageUp'];
-    if (NEXT.includes(e.key) || PREV.includes(e.key)) { e.preventDefault(); go(si + (NEXT.includes(e.key) ? 1 : -1)); }
+    if (NEXT.includes(e.key) || PREV.includes(e.key)) { e.preventDefault(); NEXT.includes(e.key) ? next() : go(si - 1); }
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 'Escape') closeOverlay();
   });
@@ -271,7 +274,8 @@
   });
 
   // ---------- overlay: a letter or publication on top of the map ----------
-  function openOverlay(st) {
+  function openOverlay(st, opts = {}) {
+    if (st.kind === 'publications') return openBook(st, opts.closed);
     const e = st.e, o = $('overlay');
     const pub = st.kind === 'publications', ev = st.kind === 'events';
     const kind = pub ? 'Publication' : ev ? 'Life event' : (e.title.startsWith('From ') ? 'Letter received' : 'Letter');
@@ -303,6 +307,47 @@
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); }; // a click on the darkened map closes it
     o.hidden = false;
   }
+  // A publication opens like a book: the title page on the left (pictures), the text on the right.
+  function openBook(st, closed) {
+    const e = st.e, o = $('overlay'), imgs = e.images || [], xs = e.extracts || [];
+    const here = locate(e.a), place = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
+    const thumbs = imgs.length > 1 ? `<div class="bk-thumbs" aria-label="Pictures">${imgs.map((im, i) =>
+      `<button class="bk-thumb${i ? '' : ' on'}" data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : '';
+    o.innerHTML = `<article class="book${closed ? ' closed' : ''}${imgs.length ? '' : ' single'}" role="dialog" aria-modal="false" aria-label="${esc(e.title)}">
+      <button class="bk-close ov-close" aria-label="Close">×</button>
+      <div class="bk-cover" role="button" tabindex="0" aria-label="Open"><div class="ct">${esc(e.title)}</div><div class="ca">${esc(D.name || '')}</div><div class="cy">${esc(e.when)}</div></div>
+      ${imgs.length ? `<section class="bk-page bk-left"><figure class="bk-plate"><div class="frame"><img alt=""></div><figcaption></figcaption></figure>${thumbs}</section>` : ''}
+      <section class="bk-page bk-right">
+        <h1><cite>${esc(e.full)}</cite></h1>
+        ${e.translated ? `<p class="bk-tr">${esc(e.translated)}</p>` : ''}
+        <p class="bk-byline">${esc(D.name || '')} <span>· ${place ? esc(place) + ', ' : ''}${esc(e.when)}</span></p>
+        ${e.caption ? `<p class="bk-note">${rich(e.caption)}</p>` : ''}
+        ${D.editing && e.note ? `<p class="bk-private">${rich(e.note)}</p>` : ''}
+        ${xs.length ? `<div class="bk-extracts"><h2>Extracts</h2>${xs.map(x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}</blockquote>`).join('')}</div>` : ''}
+        ${D.editing ? `<p class="ov-edit">${e.url ? `<a href="${esc(e.url)}" rel="noopener">link</a> · ` : ''}<a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}
+      </section></article>`;
+    const book = o.querySelector('.book'), cover = book.querySelector('.bk-cover');
+    o.querySelector('.bk-close').onclick = closeOverlay;
+    cover.onclick = () => openCover(book);
+    cover.onkeydown = ev2 => { if (ev2.key === 'Enter' || ev2.key === ' ') { ev2.preventDefault(); ev2.stopPropagation(); openCover(book); } };
+    let at = 0;
+    const show = i => {
+      at = i; const im = imgs[i];
+      book.querySelector('.bk-plate img').src = im.url;
+      book.querySelector('.bk-plate img').alt = im.caption || '';
+      book.querySelector('.bk-plate figcaption').innerHTML = (imgs.length > 1 ? `<span class="n">Fig. ${i + 1}</span>` : '') + esc(im.caption || '');
+      book.querySelectorAll('.bk-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    };
+    if (imgs.length) {
+      show(0);
+      book.querySelector('.bk-plate img').onclick = () => window.Lightbox?.open(imgs, at); // full screen, from the one showing
+      book.querySelectorAll('.bk-thumb').forEach(b => b.onclick = () => show(+b.dataset.i));
+    }
+    o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
+    o.hidden = false;
+    if (closed) cover.focus({ preventScroll: true });
+  }
+  function openCover(book) { book.classList.remove('closed'); }
   function closeOverlay() { $('overlay').hidden = true; }
 
   // ---------- render ----------
