@@ -31,6 +31,12 @@
           <input type="checkbox" id="quotes-on" @checked($subject->present_quotes ?? true) data-url="{{ route('subjects.present-quotes', $subject) }}"> Secondary lit in Present</label>
       @endif
       <div class="slidewrap"></div>
+      @if (! $editing && ! ($viewOnly ?? false) && ! ($slides ?? null))
+        {{-- in the bar rather than below it, so the page never scrolls; gone in the browser's own fullscreen --}}
+        <span class="present-links"><a href="{{ route('subjects.entries', $subject) }}">Edit</a> ·
+          <a href="{{ route('subjects.slides', $subject) }}" title="Every step as a 16:9 page, without the secondary lit">Slides PDF</a> ·
+          <a href="{{ route('subjects.script', $subject) }}" title="The secondary lit to read out, under the slide each comes after">Reading script</a></span>
+      @endif
       <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>
     </div>
@@ -38,11 +44,6 @@
     <div id="ticks"></div>
   </div>
 </div>
-@if (! $editing && ! ($viewOnly ?? false) && ! ($slides ?? null))
-  {{-- below the timeline, out of sight in fullscreen --}}
-  <p class="present-downloads"><a href="{{ route('subjects.entries', $subject) }}">Edit</a> · For the talk: <a href="{{ route('subjects.slides', $subject) }}">slides as a PDF</a> ·
-    <a href="{{ route('subjects.script', $subject) }}">reading script</a> (the secondary lit, under the slide each comes after)</p>
-@endif
 @if ($slides ?? null)
   <div id="slides-bar" class="slides-bar">
     <a href="{{ route('subjects.edit', $subject) }}">← Settings</a>

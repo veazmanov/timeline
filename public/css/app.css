@@ -215,8 +215,10 @@ body.full main { padding: 0; }
 .lane .m.out { opacity: 0.15; }
 /* fullscreen: hide the page chrome, the map fills the screen above the step controls */
 body.fs .top, body.fs .tl-head, body.fs .flash { display: none; }
-body.fs #tl { grid-template-rows: calc(100vh - 150px) auto; border-top: 0; }
-body.fs #tl.folded { grid-template-rows: calc(100vh - 76px) auto; }
+/* the map takes whatever height the bar leaves, so the page itself never scrolls */
+body.fs #tl, body.fs #tl.folded { height: 100vh; height: 100dvh; grid-template-rows: minmax(0, 1fr) auto; border-top: 0; }
+body.fs #mapbox { min-height: 0; }
+body.fs { overflow: hidden; }
 /* fullscreen: overlays get room to breathe */
 body.fs .ov-panel { width: min(64rem, 92%); padding: 1.4rem 1.8rem; }
 body.fs .ov-panel h2 { font-size: 2rem; }
@@ -481,6 +483,7 @@ mark { background: none; color: inherit; font-weight: inherit; }
   padding: .6rem 1rem; background: var(--bg); border-bottom: 1px solid var(--line); font-size: .9rem; }
 .slides-bar small { flex-basis: 100%; }
 /* The live map is a fixed 1600×900 stage: each step is shown there, then copied into #slides. */
+body.slides { overflow: visible; }
 body.slides #tl { display: block; width: 1600px; height: 900px; overflow: hidden; border: 0; }
 body.slides #tl > #mapbox { width: 1600px; height: 900px; }
 body.slides #tl > #controls { display: none; }
@@ -515,4 +518,6 @@ body.slides-script #tl { display: none; }
   body.slides-slides .slide { margin: 0; box-shadow: none; break-after: page; }
   body.slides-script .script { margin: 0 auto; }
 }
-.present-downloads { margin: 0.6rem 1.2rem 1.2rem; font-size: .9rem; color: var(--muted); }
+.present-links { font: 0.78rem var(--sans); color: var(--soft); white-space: nowrap; }
+.present-links a { color: var(--soft); }
+:fullscreen .present-links { display: none; }
