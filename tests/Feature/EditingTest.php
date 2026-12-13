@@ -218,3 +218,29 @@ it('records major life events, with private notes', function () {
     expect($data['tracks']['events'][0])->toMatchArray(['title' => 'Barbara dies', 'when' => '3 Jul 1611', 'note' => 'Of typhus, brought by the soldiers.']);
     $this->post(($this->u)('/events'), ['year' => 1611])->assertSessionHasErrors('title');
 });
+
+it('adds images by link, with a caption after a space, and leaves the linked file alone when removed', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'Mysterium cosmographicum',
+        'image_links' => "https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page of the Mysterium\nhttps://drive.vjbe.net/solids.webp"])
+        ->assertSessionHasNoErrors();
+    $p = Publication::firstOrFail();
+    expect($p->images->map->only(['link', 'caption'])->all())->toBe([
+        ['link' => 'https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp', 'caption' => 'Title page of the Mysterium'],
+        ['link' => 'https://drive.vjbe.net/solids.webp', 'caption' => null],
+    ]);
+    expect($this->s->fresh()->toTimeline()['tracks']['publications'][0]['images'][0]['url'])
+        ->toBe('https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp');
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('https://drive.vjbe.net/solids.webp');
+
+    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'month' => '', 'title' => 'Mysterium cosmographicum', 'remove' => [$p->images->last()->id]])
+        ->assertSessionHasNoErrors();
+    expect($p->fresh()->images)->toHaveCount(1);
+
+    $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'X', 'image_links' => 'drive.vjbe.net/no-scheme.webp'])
+        ->assertSessionHasErrors('image_links');
+});
+
+it('renders every entry form', function (string $type) {
+    $this->get(($this->u)("/{$type}/new"))->assertOk();
+})->with(['locations', 'events', 'letters', 'publications', 'quotes']);

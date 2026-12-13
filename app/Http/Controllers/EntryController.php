@@ -36,9 +36,32 @@ class EntryController extends Controller
             'new_captions' => ['nullable', 'array'],
             'new_captions.*' => ['nullable', 'string', 'max:1000'],
             'remove' => ['nullable', 'array'],
+            'image_links' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
+                foreach (self::imageLinks($value) as [$url]) {
+                    if (! filter_var($url, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $url)) {
+                        $fail("\"{$url}\" isn't a web link (it should start with https://).");
+                    }
+                }
+            }],
         ] : [];
 
         return array_diff_key($request->validate($class::rules() + $photos), $photos);
+    }
+
+    /** "https://… optional caption" per line → [url, caption] pairs. */
+    private static function imageLinks(?string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/', (string) $text) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            $parts = preg_split('/\s+/', $line, 2);
+            $out[] = [$parts[0], isset($parts[1]) ? trim($parts[1]) : null];
+        }
+
+        return $out;
     }
 
     /** Store new photos, update captions, remove ticked ones. Files go to storage/app/private/images/{subject}/. */
@@ -56,6 +79,9 @@ class EntryController extends Controller
         }
         $position = (int) $entry->images()->max('position');
         $captions = (array) $request->input('new_captions', []);
+        foreach (self::imageLinks($request->input('image_links')) as [$url, $caption]) {
+            $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position]);
+        }
         foreach ((array) $request->file('images', []) as $i => $file) {
             $entry->images()->create([
                 'subject_id' => $entry->subject_id,

@@ -16,7 +16,11 @@
   @endif
   <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="photo-input">
   <div class="photo-new"></div>
-  <small>{{ $hint ?? 'Title pages, figures, the letter itself. JPEG, PNG or WebP.' }}</small>
+  <small>Upload: {{ $hint ?? 'title pages, figures, the letter itself. JPEG, PNG or WebP.' }}</small>
+  <label class="field links"><span>Or by link <span class="opt">one per line, caption after a space</span></span>
+    <textarea name="image_links" rows="2" placeholder="https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page">{{ old('image_links') }}</textarea>
+  </label>
+  @error('image_links')<p class="err">{{ $message }}</p>@enderror
   @error('images')<p class="err">{{ $message }}</p>@enderror
   @foreach ($errors->get('images.*') as $messages)<p class="err">{{ $messages[0] }}</p>@endforeach
 </fieldset>
