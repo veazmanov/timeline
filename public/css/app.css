@@ -183,6 +183,7 @@ body.fs .ov-extracts { font-size: 1.15rem; }
 .entry .cap { font-style: italic; color: var(--soft); }
 .ptoggle { display: inline-flex; align-items: center; gap: 0.3rem; font: 0.75rem var(--sans); color: var(--soft); margin-left: 0.8rem; }
 .ptoggle input { width: auto; }
+.lit.out .lit-q, .lit.out .lit-cite, .lit.out .lit-full { opacity: 0.4; }
 .entry .when { font: 0.82rem var(--sans); color: var(--soft); padding-top: 0.15rem; }
 .entry .kind { font: 600 0.66rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c); margin-right: 0.4em; }
 .entry p { margin: 0.25rem 0; }

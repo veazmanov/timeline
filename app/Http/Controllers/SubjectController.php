@@ -58,6 +58,7 @@ class SubjectController extends Controller
             // Edit links on the card (the 0 is swapped for each entry's id).
             $data['editUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'map']));
             // "Add in 1613": the 9999 is swapped for the year in view; saving comes back to this map.
+            $data['presentUrl'] = route('entries.present', [$subject, 'quotes', 0]); // the in-the-presentation switch on secondary lit
             $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
         }
 
@@ -68,6 +69,38 @@ class SubjectController extends Controller
     public function list(Subject $subject)
     {
         return view('subjects.entries', ['subject' => $subject, 'groups' => $subject->listing(), 'suggestions' => $subject->suggestions()]);
+    }
+
+    /** Just the secondary lit, in date order, as a .txt file: each passage with its date and citation, then the works cited. */
+    public function secondaryLit(Subject $subject)
+    {
+        $quotes = $subject->quotes()->with('source')->chronological()->get();
+        $out = [$subject->name.': secondary literature', str_repeat('=', mb_strlen($subject->name) + 23), ''];
+        foreach ($quotes as $q) {
+            $out[] = $q->dateLabel();
+            $out[] = trim($q->text);
+            if ($cite = $q->citation()) {
+                $out[] = '— '.$cite;
+            }
+            if (filled($q->note)) {
+                $out[] = 'Note: '.trim($q->note);
+            }
+            $out[] = '';
+        }
+        $works = $quotes->pluck('source')->filter()->unique('id')->sortBy('short');
+        if ($works->isNotEmpty()) {
+            $out[] = 'Works cited';
+            $out[] = '-----------';
+            foreach ($works as $w) {
+                $out[] = $w->full ?: $w->short;
+            }
+        }
+        $name = (\Illuminate\Support\Str::slug($subject->name) ?: 'timeline').'-secondary-lit';
+
+        return response(implode("\n", $out)."\n", 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$name.'.txt"',
+        ]);
     }
 
     /** The whole timeline as a .txt file. */

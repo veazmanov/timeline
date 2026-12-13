@@ -82,7 +82,7 @@
 @push('scripts')
 <script>
 // The quick "in the presentation" tick box saves straight away.
-document.querySelector('.entries').addEventListener('change', e => {
+document.addEventListener('change', e => { // (on the document: the suggestions list is an .entries too)
   const box = e.target.closest('.ptoggle input'); if (!box) return;
   fetch(box.dataset.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
     'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ on: box.checked }) })

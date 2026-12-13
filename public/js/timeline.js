@@ -200,7 +200,8 @@
     ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.a, e, key: 'events' + e.id })),
     ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
-    ...(quotesOn ? D.tracks.quotes.filter(inShow) : []).map(e => ({ kind: 'quotes', a: e.a, e, key: 'quotes' + e.id })),
+    // Edit: every passage is a step, so one left out can be switched back in from the map.
+    ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.a, e, key: 'quotes' + e.id })),
   ].sort((x, y) => x.a - y.a || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0));
   let si = -1; // the current step
 
@@ -325,7 +326,7 @@
   function openLit(st) {
     const e = st.e, o = $('overlay');
     o.innerHTML = `<article class="lit" role="dialog" aria-modal="false" aria-label="Secondary literature"><button class="ov-close" aria-label="Close">×</button>
-      <p class="lit-kind">Secondary literature · ${esc(e.when)}</p>
+      <p class="lit-kind">Secondary literature · ${esc(e.when)}${D.editing ? ` <label class="ptoggle" title="Shortcut: L"><input type="checkbox" class="lit-in" ${inShow(e) ? 'checked' : ''}> in the presentation</label>` : ''}</p>
       <blockquote class="lit-q">${rich(e.text)}</blockquote>
       ${e.source_short ? `<p class="lit-cite">${rich(e.source_short)}</p>` : ''}
       ${e.source_full ? `<p class="lit-full">${rich(e.source_full)}</p>` : ''}
@@ -333,8 +334,25 @@
       ${D.editing ? `<p class="ov-edit"><a href="${editHref('quotes', e.id)}">edit</a></p>` : ''}</article>`;
     o.querySelector('.ov-close').onclick = closeOverlay;
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
+    const lit = o.querySelector('.lit');
+    lit.classList.toggle('out', !inShow(e));
+    const box = o.querySelector('.lit-in');
+    if (box) box.onchange = () => setPresent(e, 'quotes', box.checked).then(() => lit.classList.toggle('out', !inShow(e))).catch(() => { box.checked = !box.checked; });
     o.hidden = false;
   }
+  // Edit: put an entry into the presentation or take it out, there and then.
+  function setPresent(e, type, on) {
+    return fetch(D.presentUrl.replace('/quotes/0/', `/${type}/${e.id}/`), { method: 'POST',
+      headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ on }) }).then(r => { if (!r.ok) throw r; return r.json(); })
+      .then(j => { e.present = j.present; document.querySelector(`#tracks [data-k="${type}${e.id}"]`)?.classList.toggle('out', !j.present); });
+  }
+  // L toggles the secondary lit on screen in or out of the presentation.
+  document.addEventListener('keydown', ev => {
+    if ((ev.key === 'l' || ev.key === 'L') && !ev.metaKey && !ev.ctrlKey && !ev.target.closest('input:not([type=checkbox]),textarea,select')) {
+      const box = document.querySelector('#overlay:not([hidden]) .lit-in'); if (box) { box.checked = !box.checked; box.onchange(); }
+    }
+  });
   const letterById = id => D.tracks.letters.find(l => l.id === id);
 
   // A publication opens like a book: the title page on the left (pictures), the text on the right.

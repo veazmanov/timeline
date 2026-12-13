@@ -86,3 +86,25 @@ it('links the slides and script from below the Present map, but not on the view-
     $this->get($this->at($s))->assertSee('present-links', false)->assertSee($this->at($s, '/slides'), false);
     $this->get('/v/'.$s->view_code)->assertDontSee('present-links', false)->assertDontSee('/slides', false);
 });
+
+it('downloads just the secondary lit as a .txt file', function () {
+    $s = $this->subject();
+    $s->quotes()->create(['year' => 1600, 'text' => 'He left Graz.'] + $this->cites($s, 'Author, Book, 3.', 'Author, Book (Place, 2000).'));
+    $s->quotes()->create(['year' => 1596, 'month' => 3, 'text' => 'The *Mysterium* appears.'] + $this->cites($s, 'Author, Book, 1.', 'Author, Book (Place, 2000).'));
+    $r = $this->get($this->at($s, '/secondary-lit.txt'))->assertOk()->assertHeader('Content-Type', 'text/plain; charset=utf-8');
+    expect($r->headers->get('Content-Disposition'))->toContain('-secondary-lit.txt');
+    $t = $r->getContent();
+    expect(strpos($t, 'Mysterium'))->toBeLessThan(strpos($t, 'He left Graz'))
+        ->and($t)->toContain('Mar 1596')->toContain('— Author, Book')->toContain("Works cited\n-----------\nAuthor, Book (Place, 2000).");
+    $this->get($this->at($s, '/settings'))->assertSee($this->at($s, '/secondary-lit.txt'), false);
+});
+
+it('gives the Edit map the switch for putting secondary lit in or out of the presentation', function () {
+    $s = $this->subject();
+    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
+    $q = $s->quotes()->create(['year' => 1600, 'text' => 'He left Graz.', 'present' => true] + $this->cites($s, 'Author, Book, 3.', 'Author, Book (Place, 2000).'));
+    $this->get($this->at($s, '/map'))->assertSee('presentUrl', false);
+    $this->get($this->at($s))->assertDontSee('presentUrl', false);
+    $this->postJson($this->at($s, '/quotes/'.$q->id.'/present'), ['on' => false])->assertOk()->assertJson(['present' => false]);
+    expect($q->fresh()->present)->toBeFalse();
+});

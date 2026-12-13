@@ -49,7 +49,7 @@
     <a href="{{ route('subjects.edit', $subject) }}">← Settings</a>
     <span id="slides-status">{{ $slides === 'script' ? 'Writing the script…' : 'Making slides…' }}</span>
     <button type="button" onclick="print()">Save as PDF</button>
-    @if ($slides === 'script')<a href="{{ route('subjects.slides', $subject) }}">The slides</a>@else<a href="{{ route('subjects.script', $subject) }}">The reading script</a>@endif
+    @if ($slides === 'script')<a href="{{ route('subjects.slides', $subject) }}">The slides</a> <a href="{{ route('subjects.secondary-lit', $subject) }}" download>As a .txt file</a>@else<a href="{{ route('subjects.script', $subject) }}">The reading script</a>@endif
     <small class="muted">In the print dialog: Save as PDF, margins None, background graphics on. Chrome gives the best result.</small>
   </div>
   <div id="slides"></div>
