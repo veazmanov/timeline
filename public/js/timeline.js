@@ -288,7 +288,7 @@
     const imgs = e.images || [];
     const notes = D.editing ? (pub || ev ? e.note : e.summary) : ''; // your notes stay out of Present mode
     o.innerHTML = `<div class="ov-panel t-${st.kind}" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
-      <div class="ov-kind">${kind} · ${esc(e.when)}</div>
+      <div class="ov-kind">${kind} · ${esc(e.when)}${ev ? esc(age(e.a, e.b - EPS)) : ''}</div>
       <h2>${title}</h2>
       ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
       ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
