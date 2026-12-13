@@ -6,7 +6,7 @@
   const el = document.getElementById('tl-data');
   if (!el) return;
   const D = JSON.parse(el.textContent), $ = id => document.getElementById(id);
-  const TRACKS = { locations: 'Places', letters: 'Letters', publications: 'Publications', quotes: 'Quotes' };
+  const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Quotes' };
   const L_ = D.tracks.locations, EPS = 1e-6;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const rich = s => esc(s).replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>'); // *italics*
@@ -168,6 +168,7 @@
     ? `<a href="${editHref('locations', g[0].id)}">edit</a>`
     : 'Edit: ' + g.map(x => `<a href="${editHref('locations', x.id)}">${esc(x.place)}</a>`).join(' · ')) + '</span>';
   const ITEM = {
+    events: e => `<b>${esc(e.title)}</b>${e.note ? ` — ${rich(e.note)}` : ''}`,
     letters: e => `<b>${esc(e.title)}</b>${e.summary ? ` — ${rich(e.summary)}` : ''}${e.reference ? ` <span class="src">${esc(e.reference)}</span>` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
     publications: e => `<cite>${esc(e.full)}</cite>${e.note ? ` — ${rich(e.note)}` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
     quotes: e => `<blockquote>${rich(e.text)}</blockquote><span class="src" title="${esc(e.source_full)}">${esc(e.source_short)}</span>`,
@@ -176,7 +177,7 @@
     // Letters, publications and quotes in the calendar year of t.
     const y0 = Math.floor(t), y1 = y0 + 1;
     let h = '';
-    const types = D.editing ? ['letters', 'publications', 'quotes'] : ['quotes'];
+    const types = D.editing ? ['events', 'letters', 'publications', 'quotes'] : ['quotes'];
     for (const type of types) {
       if (type === 'quotes' && !quotesOn) continue;
       const hits = D.tracks[type].filter(e => e.a < y1 && e.b > y0);
@@ -184,7 +185,7 @@
       h += `<h3>${TRACKS[type]} in ${y0}</h3><ul class="t-${type}">` + hits.map(e =>
         `<li class="${focus === type + e.id ? 'focus' : ''}"><span class="d">${esc(e.when)}</span> ${ITEM[type](e)}${edit(type, e.id)}</li>`).join('') + '</ul>';
     }
-    if (D.createUrls) h += `<p class="adds">Add in ${y0}: ` + [['letters', 'letter'], ['publications', 'publication'], ['quotes', 'quote'], ['locations', 'location']]
+    if (D.createUrls) h += `<p class="adds">Add in ${y0}: ` + [['events', 'event'], ['letters', 'letter'], ['publications', 'publication'], ['quotes', 'quote'], ['locations', 'location']]
       .map(([type, label]) => `<a href="${D.createUrls[type].replace('year=9999', 'year=' + y0)}">${label}</a>`).join(' · ') + '</p>';
     $('around').innerHTML = h;
     $('around').querySelector('.focus')?.scrollIntoView({ block: 'nearest' });
@@ -194,9 +195,10 @@
   const stops = (() => { const seen = new Set();
     return [...L_].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
   const stopOf = s => stops.findIndex(x => x.a === s.a && x.b === s.b && x.visit === s.visit);
-  const ORDER = { place: 0, letters: 1, publications: 2 };
+  const ORDER = { place: 0, events: 1, letters: 2, publications: 3 };
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
+    ...D.tracks.events.map(e => ({ kind: 'events', a: e.a, e, key: 'events' + e.id })),
     ...D.tracks.letters.map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
     ...D.tracks.publications.map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
   ].sort((x, y) => x.a - y.a || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0));
@@ -234,21 +236,21 @@
   // ---------- overlay: a letter or publication on top of the map ----------
   function openOverlay(st) {
     const e = st.e, o = $('overlay');
-    const pub = st.kind === 'publications';
-    const kind = pub ? 'Publication' : (e.title.startsWith('From ') ? 'Letter received' : 'Letter');
+    const pub = st.kind === 'publications', ev = st.kind === 'events';
+    const kind = pub ? 'Publication' : ev ? 'Life event' : (e.title.startsWith('From ') ? 'Letter received' : 'Letter');
     const title = pub
       ? `<cite>${esc(e.full)}</cite>${e.translated ? ` <span class="tr">[${esc(e.translated)}]</span>` : ''}`
       : esc(e.title);
     const imgs = e.images || [];
-    const notes = D.editing ? (pub ? e.note : e.summary) : ''; // your notes stay out of Present mode
-    o.innerHTML = `<button class="ov-close" aria-label="Close">×</button>
+    const notes = D.editing ? (pub || ev ? e.note : e.summary) : ''; // your notes stay out of Present mode
+    o.innerHTML = `<div class="ov-panel t-${st.kind}" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
       <div class="ov-kind">${kind} · ${esc(e.when)}</div>
       <h2>${title}</h2>
       ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
       ${notes ? `<p class="ov-note">${rich(notes)}</p>` : ''}
-      ${!pub && e.reference ? `<p class="src">${esc(e.reference)}</p>` : ''}
-      ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}`;
+      ${!pub && !ev && e.reference ? `<p class="src">${esc(e.reference)}</p>` : ''}
+      ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}</div>`;
     o.querySelector('.ov-close').onclick = closeOverlay;
     o.querySelectorAll('.ov-thumbs button').forEach(b => b.onclick = () => {
       const im = imgs[+b.dataset.i];
@@ -256,6 +258,7 @@
       o.querySelector('.ov-main figcaption').textContent = im.caption || '';
       o.querySelectorAll('.ov-thumbs button').forEach(x => x.classList.toggle('on', x === b));
     });
+    o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); }; // a click on the darkened map closes it
     o.hidden = false;
   }
   function closeOverlay() { $('overlay').hidden = true; }

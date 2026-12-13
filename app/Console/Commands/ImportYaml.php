@@ -66,6 +66,9 @@ class ImportYaml extends Command
                     $prevTo = $to;
                 }
             }
+            foreach ($y['events'] ?? [] as $ev) {
+                $subject->events()->create(array_intersect_key($ev, array_flip(['title', 'note'])) + $date($ev['date']));
+            }
             foreach ($y['letters'] ?? [] as $l) {
                 $subject->letters()->create(array_intersect_key($l, array_flip(['direction', 'correspondent', 'summary', 'reference', 'url'])) + $date($l['date']));
             }

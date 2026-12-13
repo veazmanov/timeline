@@ -7,7 +7,7 @@
 :root {
   --bg: #fffff8; --ink: #111; --soft: #6b6b63; --line: #dcdcd2; --panel: #f6f5ec;
   --link: #1f4e8c; --bad: #a3271f; --ok: #2f6b3a; --here: #c0392b;
-  --locations: #2b5c9e; --letters: #3f7d3c; --publications: #a2552a; --quotes: #7a4a94;
+  --locations: #2b5c9e; --events: #8a2f3c; --letters: #3f7d3c; --publications: #a2552a; --quotes: #7a4a94;
   --serif: "et-book", Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   color-scheme: light dark;
@@ -16,7 +16,7 @@
   :root {
     --bg: #151513; --ink: #e8e6dc; --soft: #9c9a90; --line: #34332e; --panel: #1e1d1a;
     --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95; --here: #ff6b5b;
-    --locations: #7aa7e6; --letters: #8cc488; --publications: #e09a6e; --quotes: #c09ad6;
+    --locations: #7aa7e6; --events: #e88a96; --letters: #8cc488; --publications: #e09a6e; --quotes: #c09ad6;
   }
 }
 * { box-sizing: border-box; }
@@ -112,16 +112,21 @@ button:disabled { opacity: 0.35; cursor: default; }
 .top .modes a { padding: 0.15rem 0.75rem; color: var(--soft); }
 .top .modes a.on { background: var(--ink); color: var(--bg); font-weight: 600; }
 
-/* overlay: a letter or publication on top of the map */
-.overlay { position: absolute; z-index: 1000; left: 50%; bottom: 1.2rem; transform: translateX(-50%);
-  width: min(34rem, calc(100% - 2.4rem)); max-height: calc(100% - 2.4rem); overflow-y: auto;
-  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.25); padding: 1rem 1.2rem; }
-.overlay h2 { font-size: 1.45rem; margin: 0.15rem 0 0.6rem; }
-.overlay .tr { color: var(--soft); font-style: normal; font-size: 1.1rem; }
-.ov-kind { font: 600 0.72rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); }
+/* overlay: a life event, letter or publication in the middle of the map, which darkens behind it */
+.overlay { position: absolute; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 1.2rem; background: rgba(20, 18, 14, 0.5); animation: ov-fade 0.2s ease-out; }
+.overlay[hidden] { display: none; }
+@keyframes ov-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }
+.ov-panel { position: relative; width: min(34rem, 100%); max-height: 100%; overflow-y: auto;
+  background: var(--bg); border: 1px solid var(--line); border-top: 4px solid var(--c, var(--line)); border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35); padding: 1rem 1.2rem; }
+.ov-panel h2 { font-size: 1.45rem; margin: 0.15rem 0 0.6rem; }
+.ov-panel .tr { color: var(--soft); font-style: normal; font-size: 1.1rem; }
+.ov-kind { font: 600 0.72rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c, var(--soft)); }
 .ov-close { position: absolute; top: 0.4rem; right: 0.5rem; background: none; color: var(--soft); font-size: 1.4rem; padding: 0 0.4rem; }
 .ov-main { margin: 0; }
-.ov-main img { display: block; max-width: 100%; max-height: min(38vh, 22rem); margin: 0 auto; border: 1px solid var(--line); background: var(--panel); }
+.ov-main img { display: block; max-width: 100%; max-height: min(30vh, 18rem); margin: 0 auto; border: 1px solid var(--line); background: var(--panel); }
 .ov-main figcaption { font: 0.8rem var(--sans); color: var(--soft); text-align: center; margin-top: 0.3rem; }
 .ov-thumbs { display: flex; gap: 0.4rem; margin-top: 0.5rem; overflow-x: auto; }
 .ov-thumbs button { padding: 0; background: none; border: 2px solid transparent; border-radius: 3px; }
@@ -133,7 +138,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 .qswitch input { width: auto; accent-color: var(--quotes); }
 
 /* type colours */
-.t-locations { --c: var(--locations); } .t-letters { --c: var(--letters); }
+.t-locations { --c: var(--locations); } .t-events { --c: var(--events); } .t-letters { --c: var(--letters); }
 .t-publications { --c: var(--publications); } .t-quotes { --c: var(--quotes); }
 .tag { display: inline-flex; gap: 0.3em; align-items: center; font: 0.78rem var(--sans); padding: 0.1rem 0.5rem;
   border: 1px solid var(--c); color: var(--c); border-radius: 999px; text-decoration: none; margin: 0 0.15rem; cursor: pointer; }

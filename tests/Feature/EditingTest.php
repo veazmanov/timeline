@@ -203,3 +203,18 @@ it('removes a timeline\'s photos when the timeline is deleted', function () {
     $this->delete(($this->u)(), ['confirm' => 'delete']);
     Illuminate\Support\Facades\Storage::disk('local')->assertMissing($path);
 });
+
+it('records major life events, with private notes', function () {
+    $this->s->locations()->create(['place' => 'Prague', 'lat' => 50.09, 'lon' => 14.42, 'start_year' => 1600, 'end_year' => 1612, 'label' => 'right']);
+    $this->get(($this->u)('/events/new?year=1611'))->assertOk()->assertSee('What happened');
+    $this->post(($this->u)('/events'), ['year' => 1611, 'month' => 7, 'day' => 3, 'title' => 'Barbara dies', 'note' => 'Of typhus, brought by the soldiers.'])
+        ->assertSessionHasNoErrors();
+
+    $e = App\Models\LifeEvent::firstOrFail();
+    expect($e->dateLabel())->toBe('3 Jul 1611')->and($e->subject_id)->toBe($this->s->id);
+    $this->get(($this->u)('/edit'))->assertSee('+ Event')->assertSee('Barbara dies')->assertSee('Of typhus');
+
+    $data = $this->s->fresh()->toTimeline();
+    expect($data['tracks']['events'][0])->toMatchArray(['title' => 'Barbara dies', 'when' => '3 Jul 1611', 'note' => 'Of typhus, brought by the soldiers.']);
+    $this->post(($this->u)('/events'), ['year' => 1611])->assertSessionHasErrors('title');
+});

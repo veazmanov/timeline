@@ -14,6 +14,7 @@ class Subject extends Model
     /** Entry types, in the order their tracks appear. */
     public const TYPES = [
         'locations' => Location::class,
+        'events' => LifeEvent::class,
         'letters' => Letter::class,
         'publications' => Publication::class,
         'quotes' => Quote::class,
@@ -86,6 +87,11 @@ class Subject extends Model
         return $this->hasMany(Location::class)->chronological();
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(LifeEvent::class)->chronological();
+    }
+
     public function letters(): HasMany
     {
         return $this->hasMany(Letter::class)->chronological();
@@ -126,7 +132,7 @@ class Subject extends Model
     /** All entries of every type, oldest first. */
     public function everything()
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['letters.images', 'publications.images']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
@@ -154,7 +160,7 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['letters.images', 'publications.images']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
             $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();

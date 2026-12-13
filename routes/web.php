@@ -20,7 +20,7 @@ Route::prefix('/t/{subject}')->group(function () {
 
     Route::get('/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.show');
 
-    Route::pattern('type', 'locations|letters|publications|quotes');
+    Route::pattern('type', 'locations|events|letters|publications|quotes');
     Route::get('/{type}/new', [EntryController::class, 'create'])->name('entries.create');
     Route::post('/{type}', [EntryController::class, 'store'])->middleware('throttle:120,1')->name('entries.store');
     Route::get('/{type}/{id}/edit', [EntryController::class, 'edit'])->whereNumber('id')->name('entries.edit');
