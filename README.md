@@ -24,15 +24,18 @@ lists every timeline with its link. The app sends no email.
 ## Pages
 
 - `/` starts a timeline and lists the ones opened in this browser
-- `/t/{code}` shows the map and timeline: drag the slider, use ← →, or click a mark on any of the
-  four tracks. The ✕ shows where he was, and moves in a straight line between stays (dashed).
-  The card shows the stay, then the letters, publications and quotes from that year. The URL
-  keeps the date (`/t/{code}#1613.832`), so you can link to a moment. Each step zooms to the place
-  and the home he came from; **Whole map** zooms back out.
-- `/t/{code}/edit` is where you add and change things: everything in date order, filterable by type. Forms suggest
-  sources, correspondents and places already in the timeline (a known place fills in its coordinates).
-  The map card also has "Add in 1613" links, which come back to the map after saving.
-- `/t/{code}/settings` has the name, dates, base map, the private link and deletion.
+- `/t/{code}` is Present: the map fills the window above the timeline bar. ← → (or a clicker) steps through
+  the presentation; a click on a mark on the tracks jumps there. Each step zooms to the place and the home he
+  came from; **Whole map** zooms back out. The URL keeps the date (`#1613.832`) or the step (`#letters12`).
+  On the edit link, **edit** (or E) opens what's on screen and saving comes back to it.
+- `/t/{code}/map` is the Edit map: the same, with notes, sources, edit links, **+ Letter**, and every piece of
+  secondary lit as a step (with its "in the presentation" switch, or L).
+- `/t/{code}/edit` (Entries) is where you add and change things: everything in date order, filterable by type.
+  Hover between two entries to add one there; drag ⠿ to order entries that share a date.
+- `/t/{code}/references`, `/places`, `/people`: kept once, picked from lists in the forms.
+- `/t/{code}/history`: every addition, edit and deletion, with Undo / Restore (kept six months).
+- `/t/{code}/settings` has the name, dates, base map, the secondary-lit default, the links, downloads
+  (everything, or just the secondary lit, as .txt), suggestions and deletion.
 
 Where stays overlap, a visit wins, otherwise the stay that started most recently.
 
@@ -45,9 +48,13 @@ Each timeline has two links, both in Settings:
   (not even photo addresses) reveals the edit link.
 
 In Present mode ← → or a presentation clicker (PageDown / PageUp) steps through places and through the life
-events, letters, publications and quotes ticked "in the presentation" (new letters start unticked; the
+events, letters, publications and secondary lit ticked "in the presentation" (new letters start unticked; the
 Entries page has a quick tick box). F, or the ⛶ button, goes fullscreen. Each entry can have a short public
 **caption** for Present mode; notes and summaries stay private.
+
+**Secondary lit** is a step only if it's switched on. Settings has the default; the "Secondary lit" switch in
+the Present bar changes that window only (for the tab). For a talk, run two windows: one with it, for you to
+read from, and one without, on the projector.
 
 ## Backups
 
@@ -100,9 +107,7 @@ No node is needed: there is no Vite build, and Leaflet comes from cdnjs.
    composer install --no-dev --optimize-autoloader && php artisan key:generate
    bash deploy.sh && sudo -u www-data php artisan db:seed --force
    ```
-4. After that, deploy from your Mac with `./deploy.sh` (or `bin/deploy`): it runs the tests, pushes, then runs the
-   server half over ssh (pull, then the freshly pulled script: install, migrate, cache) in maintenance mode.
-   No sudo: your user is in the www-data group, like Ibid.
+4. After that, deploy from your Mac with `bin/deploy`: it pushes, then runs `deploy.sh` on the server over `ssh -t`.
 
 ## The map
 
@@ -115,11 +120,17 @@ The default base map is drawn from files on this server, with no outside map ser
   zoom 7. Not in git: run `bin/build-relief --upload` once to put the tiles on the server. Until they exist,
   the map simply has no relief.
 
-The switch at the top right of the map turns place names, relief, rivers, lakes and borders on and off.
+- `public/geo/borders1600.json`: Europe's states around 1600, the Holy Roman Empire drawn firmly, built by
+  `bin/build-borders-1600` from Historical Basemaps (A. Ourednik, GPL-3.0, world-scale precision). Corsica is
+  moved from the Empire to Genoa, where it belonged.
+
+The switch at the top right of the map turns place names, relief, rivers, lakes, the 1600 borders and modern
+borders on and off.
 
 ## Layout
 
 - `app/Support/PartialDate.php` – year/month/day dates and their decimal-year span
-- `app/Models/` – `Subject` with `Location`, `Letter`, `Publication`, `Quote` (all extend `Entry`)
-- `app/Http/Controllers/EntryController.php` – one controller for all four types
-- `public/js/timeline.js` – the map, slider and tracks; `public/css/app.css` – all styles
+- `app/Models/` – `Subject` with `Location`, `LifeEvent`, `Letter`, `Publication`, `Quote` (all extend `Entry`);
+  `Place`, `Person`, `Source` kept once per timeline; `Change` (History) recorded by the `Recorded` trait
+- `app/Http/Controllers/EntryController.php` – one controller for all five types
+- `public/js/timeline.js` – the map, tracks, steps and what opens over the map; `public/css/app.css` – all styles

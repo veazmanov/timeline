@@ -78,12 +78,13 @@ it('renames and deletes timelines', function () {
     $this->get(($this->u)())->assertNotFound();
 });
 
-it('shows edit links in Edit mode only', function () {
+it('has edit links on the edit link (cards in Edit, the edit button in Present), never on the view-only link', function () {
     $this->s->locations()->create(['place' => 'Prague', 'lat' => 50.1, 'lon' => 14.4, 'start_year' => 1600, 'end_year' => 1612, 'label' => 'right']);
     $l = $this->s->letters()->create(['year' => 1600, 'direction' => 'sent', 'correspondent' => 'Brahe']);
     $this->get(($this->u)('/edit'))->assertSee(($this->u)("/letters/{$l->id}/edit"), false);
     expect($this->get(($this->u)('/map'))->getContent())->toContain('"editing":true')->toContain('letters\\/0\\/edit');
-    expect($this->get(($this->u)())->getContent())->toContain('"editing":false')->toContain('"editUrls":null');
+    expect($this->get(($this->u)())->getContent())->toContain('"editing":false')->toContain('letters\\/0\\/edit?from=present');
+    expect($this->get('/v/'.$this->s->view_code)->getContent())->toContain('"editUrls":null');
 });
 
 it('offers the label-free base maps and rejects unknown ones', function () {
@@ -153,7 +154,7 @@ it('has a Present | Edit switch, and Present hides the subtitle and the editing 
     $this->s->update(['subtitle' => 'after Knobloch']);
     $this->s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
     $this->get(($this->u)())->assertOk()->assertSeeInOrder(['>Present</a>', '>Edit</a>'], false)
-        ->assertDontSee('after Knobloch')->assertDontSee('>Entries</a>', false)->assertDontSee('id="quotes-on"', false);
+        ->assertDontSee('after Knobloch')->assertDontSee('>Entries</a>', false);
     $this->get(($this->u)('/map'))->assertOk()->assertSee('after Knobloch')->assertSee('>Entries</a>', false);
 });
 
@@ -254,13 +255,13 @@ it('renders every entry form', function (string $type) {
     $this->get(($this->u)("/{$type}/new"))->assertOk();
 })->with(['locations', 'events', 'letters', 'publications', 'quotes']);
 
-it('decides in Edit mode whether Present shows quotes, for everyone with the link', function () {
+it('lets each Present window decide on secondary lit, starting from the setting', function () {
     $this->s->locations()->create(['place' => 'Prague', 'lat' => 50.09, 'lon' => 14.42, 'start_year' => 1600, 'end_year' => 1612, 'label' => 'right']);
-    $this->get(($this->u)())->assertDontSee('id="quotes-on"', false)->assertSee('"presentQuotes":true', false)->assertSee('id="fold"', false);
-    $this->get(($this->u)('/map'))->assertSee('id="quotes-on"', false)->assertSee('Secondary lit in Present');
+    $this->get(($this->u)())->assertSee('id="quotes-on"', false)->assertSee('"presentQuotes":true', false)->assertSee('id="fold"', false);
+    $this->get(($this->u)('/map'))->assertDontSee('id="quotes-on"', false); // Edit always shows it
+    $this->postJson(($this->u)('/present-quotes'), ['on' => false])->assertNotFound(); // no longer saved for everyone from the bar
 
-    $this->postJson(($this->u)('/present-quotes'), ['on' => false])->assertOk()->assertJson(['present_quotes' => false]);
-    expect($this->s->fresh()->present_quotes)->toBeFalse();
+    $this->s->update(['present_quotes' => false]);
     $this->get(($this->u)())->assertSee('"presentQuotes":false', false);
 });
 

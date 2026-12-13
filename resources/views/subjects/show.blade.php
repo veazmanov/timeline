@@ -1,9 +1,8 @@
 @extends('layouts.app', ['title' => $subject->name])
-@section('body-class', 'full '.($editing ? 'editing' : 'presenting fs').(($slides ?? null) ? ' slides slides-'.$slides : ''))
-@section('nav') @unless (($viewOnly ?? false) || ($slides ?? null)) @include('subjects._nav') @endunless @endsection
+@section('body-class', 'full '.($editing ? 'editing' : 'presenting fs'))
+@section('nav') @unless ($viewOnly ?? false) @include('subjects._nav') @endunless @endsection
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
-@if (($slides ?? null) === 'slides')<style>@page { size: 1600px 900px; margin: 0; }</style>@endif
 @endpush
 @section('content')
 <div class="tl-head">
@@ -25,17 +24,14 @@
       <span id="pos" class="muted"></span>
       <button id="all" class="secondary" title="Zoom out to every place">Whole map</button>
       @if ($editing)<a id="add-letter" class="addbtn t-letters" href="{{ route('entries.create', [$subject, 'letters', 'from' => 'map']) }}" title="A new letter, dated in the year on the map">+ Letter</a>@endif
-      @if ($editing)
-        <label class="qswitch" title="Make each piece of secondary literature a step in Present mode, for everyone with the link">
-          <input type="checkbox" id="quotes-on" @checked($subject->present_quotes ?? true) data-url="{{ route('subjects.present-quotes', $subject) }}"> Secondary lit in Present</label>
-      @endif
       <div class="slidewrap"></div>
-      @if (! $editing && ! ($viewOnly ?? false) && ! ($slides ?? null))
-        {{-- in the bar rather than below it, so the page never scrolls; gone in the browser's own fullscreen --}}
-        <span class="present-links"><a href="{{ route('subjects.entries', $subject) }}">Edit</a> ·
-          <a href="{{ route('subjects.slides', $subject) }}" title="Every step as a 16:9 page, without the secondary lit">Slides PDF</a> ·
-          <a href="{{ route('subjects.presenter', $subject) }}" id="open-presenter" target="presenter" title="Your own screen: the next step, your notes, and the secondary lit to read out">Presenter view</a></span>
-      @endif
+      @unless ($editing)
+        {{-- in the bar, so the page never scrolls; gone in the browser's own fullscreen. The switch is for this window
+             only: one window with the secondary lit (yours), one without (the audience's). --}}
+        <span class="present-links"><label class="qswitch" title="Secondary lit as steps, in this window only">
+            <input type="checkbox" id="quotes-on"> Secondary lit</label>@unless ($viewOnly ?? false) ·
+          <a href="{{ route('subjects.entries', $subject) }}">Edit</a>@endunless</span>
+      @endunless
       <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>
     </div>
@@ -43,15 +39,6 @@
     <div id="ticks"></div>
   </div>
 </div>
-@if ($slides ?? null)
-  <div id="slides-bar" class="slides-bar">
-    <a href="{{ route('subjects.edit', $subject) }}">← Settings</a>
-    <span id="slides-status">Making slides…</span>
-    <button type="button" onclick="print()">Save as PDF</button>
-    <small class="muted">In the print dialog: Save as PDF, margins None, background graphics on. Chrome gives the best result.</small>
-  </div>
-  <div id="slides"></div>
-@endif
 <script type="application/json" id="tl-data">@json($data)</script>
 @endif
 @endsection

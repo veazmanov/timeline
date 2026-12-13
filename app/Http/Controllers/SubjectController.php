@@ -39,43 +39,24 @@ class SubjectController extends Controller
         return $this->map($subject, editing: true);
     }
 
-    /** Present mode as a deck of 16:9 slides, one per step, for printing to PDF. Secondary lit is left out. */
-    public function slides(Subject $subject)
-    {
-        return $this->map($subject, editing: false, slides: 'slides');
-    }
-
     /**
-     * The presenter view: a second window, on your own screen, that drives Present on the projector.
-     * It shows the step on screen, the next one, your notes, and the secondary lit to read out.
+     * The map page, in one of three ways: Edit (the Edit map), Present on the edit link, or Present on the view-only link.
+     * URL templates for the page's links have a 0 for the entry's id and 9999 for the year, swapped in by timeline.js.
      */
-    public function presenter(Subject $subject)
+    private function map(Subject $subject, bool $editing, bool $viewOnly = false)
     {
-        $data = $subject->toTimeline() + ['editing' => false, 'channel' => $subject->view_code,
-            'presentUrl' => route('subjects.show', $subject)];
+        $from = $editing ? 'map' : 'present'; // where saving an entry comes back to
+        $types = collect(Subject::TYPES)->keys();
+        $data = $subject->toTimeline() + [
+            'editing' => $editing,
+            // edit links: on the Edit map's cards, and Present's edit button (E); none on the view-only link
+            'editUrls' => $viewOnly ? null : $types->mapWithKeys(fn ($t) => [$t => route('entries.edit', [$subject, $t, 0, 'from' => $from])]),
+            // Edit map only: "+ Letter" in the year in view, and the in-the-presentation switch on secondary lit
+            'createUrls' => $editing ? $types->mapWithKeys(fn ($t) => [$t => route('entries.create', [$subject, $t, 'year' => 9999, 'from' => 'map'])]) : null,
+            'presentUrl' => $editing ? route('entries.present', [$subject, 'quotes', 0]) : null,
+        ];
 
-        return view('subjects.presenter', compact('subject', 'data'));
-    }
-
-    private function map(Subject $subject, bool $editing, bool $viewOnly = false, ?string $slides = null)
-    {
-        $data = $subject->toTimeline() + ['editing' => $editing, 'editUrls' => null, 'createUrls' => null, 'slides' => $slides];
-        if ($editing) {
-            // Edit links on the card (the 0 is swapped for each entry's id).
-            $data['editUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'map']));
-            // "Add in 1613": the 9999 is swapped for the year in view; saving comes back to this map.
-            $data['presentUrl'] = route('entries.present', [$subject, 'quotes', 0]); // the in-the-presentation switch on secondary lit
-            $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
-        }
-
-        if (! $editing && ! $viewOnly && ! $slides) {
-            // Present on the edit link: an edit button on each step, which comes back here afterwards.
-            $data['channel'] = $subject->view_code; // the presenter view talks to this window
-            $data['presenterUrl'] = route('subjects.presenter', $subject);
-            $data['quickEdit'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'present']));
-        }
-
-        return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly', 'slides'));
+        return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly'));
     }
 
     /** Everything in date order, as a readable page. */
@@ -154,17 +135,10 @@ class SubjectController extends Controller
 
     public function update(Request $request, Subject $subject)
     {
+        $request->merge(['present_quotes' => $request->boolean('present_quotes')]);
         $subject->update($request->validate(Subject::rules()));
 
         return redirect()->route('subjects.entries', $subject)->with('status', 'Saved.');
-    }
-
-    /** The "Quotes in Present" switch on the Edit map. */
-    public function presentQuotes(Request $request, Subject $subject)
-    {
-        $subject->update(['present_quotes' => $request->boolean('on')]);
-
-        return response()->json(['present_quotes' => $subject->present_quotes]);
     }
 
     public function destroy(Request $request, Subject $subject)

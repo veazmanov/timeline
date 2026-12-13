@@ -1,7 +1,7 @@
 // The map timeline. Data comes from the page as decimal years:
 // every entry has a (start) and b (end of the period its date names).
-// Two modes: Present (D.editing false) shows only the date and place, letters and publications as overlays,
-// and quotes if switched on. Edit (D.editing true) adds notes, sources, and edit and add links.
+// Two modes. Present (D.editing false) steps through places, life events, letters, books and, if switched on for
+// this window, secondary lit; each opens over the map. Edit (D.editing true) adds notes, sources, and edit and add links.
 (() => {
   const el = document.getElementById('tl-data');
   if (!el) return;
@@ -50,10 +50,8 @@
     'esri-gray': [esri('Canvas/World_Light_Gray_Base'), ESRI, 16],
     topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', OSM + ', SRTM | © OpenTopoMap (CC-BY-SA)', 17],
   };
-  // Building slides: no animations, so each snapshot is of a map at rest.
-  const map = L.map('map', { zoomSnap: 0.25, maxZoom: 12, ...(D.slides ? { fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false } : {}) });
-  let geoReady = Promise.resolve();
-  if (D.basemap === 'natural') geoReady = naturalEarth(map);
+  const map = L.map('map', { zoomSnap: 0.25, maxZoom: 12 });
+  if (D.basemap === 'natural') naturalEarth(map);
   else if (BASE[D.basemap]) {
     const [url, attribution, native] = BASE[D.basemap];
     L.tileLayer(url, { attribution, maxNativeZoom: native, maxZoom: 18, subdomains: 'abcd', detectRetina: false }).addTo(map);
@@ -65,14 +63,14 @@
     const pane = (name, z) => { map.createPane(name).style.zIndex = z; return name; };
     const geo = (file, style, paneName) => {
       const layer = L.geoJSON(null, { style, pane: paneName, interactive: false });
-      layer.load = () => layer.loaded ||= fetch(`${D.geoBase}/${file}.json?v=${D.geoVersion}`).then(r => r.json()).then(j => layer.addData(j));
+      layer.load = () => layer.loaded ||= fetch(`${D.geoBase}/${file}.json?v=${D.geoVersion}`).then(r => r.json()).then(j => (layer.addData(j), j));
       return layer;
     };
     const land = geo('land', { className: 'ne-land', stroke: false, fillOpacity: 1 }, pane('ne-land', 201));
     const lakes = geo('lakes', { className: 'ne-water', stroke: false, fillOpacity: 1 }, pane('ne-lakes', 203));
     const rivers = geo('rivers', f => ({ className: 'ne-river', weight: f.properties.scalerank <= 4 ? 1.4 : f.properties.scalerank <= 7 ? 1 : 0.6 }), pane('ne-rivers', 204));
     const borders = geo('borders', { className: 'ne-border', weight: 0.8, dashArray: '3 3' }, pane('ne-borders', 205));
-    const loads = [land, lakes, rivers].map(l => l.load().then(() => l.addTo(map)));
+    for (const l of [land, lakes, rivers]) l.load().then(() => l.addTo(map));
     // Relief: transparent shading tiles (bin/build-relief) between the land and the water. Whole world to
     // zoom 5; Europe and the Mediterranean to zoom 7, enlarged beyond that.
     const reliefPane = pane('ne-relief', 202);
@@ -84,11 +82,24 @@
     ] : []);
     if (D.reliefVersion) relief.addTo(map);
     borders.on('add', () => borders.load());
+    // Borders c. 1600 (bin/build-borders-1600, from Historical Basemaps): the Empire drawn firmly, its neighbours
+    // lightly, each with its name. On from the start; the switch is in the layers menu.
+    const p1600 = pane('ne-1600', 206);
+    const states = L.layerGroup();
+    const shapes1600 = geo('borders1600', f => f.properties.hre
+      ? { className: 'ne-hre', weight: 2, fillOpacity: 1 } : { className: 'ne-1600', weight: 0.9, fill: false }, p1600);
+    const borders1600 = L.layerGroup([shapes1600, states]).on('add', () => {
+      map.attributionControl.addAttribution(HB);
+      shapes1600.load().then(j => { if (!states.getLayers().length) for (const f of j.features) states.addLayer(
+        L.marker(f.properties.at, { pane: p1600, interactive: false, keyboard: false,
+          icon: L.divIcon({ className: 'ne-state' + (f.properties.hre ? ' hre' : ''), html: esc(f.properties.name), iconSize: null }) })); });
+    }).on('remove', () => map.attributionControl.removeAttribution(HB));
+    const HB = 'Borders c. 1600: <a href="https://github.com/aourednik/historical-basemaps">Historical Basemaps</a>';
+    borders1600.addTo(map);
     const names = L.layerGroup(); // a stand-in: switching it toggles the place labels
     names.on('add', () => map.getContainer().classList.remove('hidenames')).on('remove', () => map.getContainer().classList.add('hidenames'));
     names.addTo(map);
-    L.control.layers(null, { 'Place names': names, ...(D.reliefVersion ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
-    return Promise.all(loads).catch(() => {});
+    L.control.layers(null, { 'Place names': names, ...(D.reliefVersion ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Borders c. 1600': borders1600, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
   }
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
@@ -100,7 +111,7 @@
   } else map.setView([49, 11], 4);
   // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
   // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
-  const reduce = D.slides || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const allBounds = L_.length ? L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15) : null;
   function frame(loc) {
     if (!loc) return;
@@ -143,15 +154,21 @@
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
 
 
-  // ---------- quotes: Present shows them if the timeline's setting says so; Edit always does ----------
-  // The switch on the Edit map saves the setting for everyone with the link.
-  let quotesOn = !D.slides && (D.editing || D.presentQuotes); // the slides leave secondary lit out: you read it, from the presenter view
+  // ---------- secondary lit: always in Edit; in Present, per window ----------
+  // Settings gives the default. The switch in the Present bar changes this window only (kept for the tab),
+  // so you can run one window with the secondary lit for yourself and one without for the audience.
+  const LIT_KEY = 'timeline-lit-' + location.pathname;
+  let litChoice = null;
+  try { litChoice = sessionStorage.getItem(LIT_KEY); } catch (e) {}
+  const quotesOn = D.editing || (litChoice === null ? D.presentQuotes : litChoice === '1');
   const qs = $('quotes-on');
-  if (qs) qs.addEventListener('change', () => {
-    const token = document.querySelector('meta[name=csrf-token]').content;
-    fetch(qs.dataset.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ on: qs.checked }) }).catch(() => { qs.checked = !qs.checked; });
-  });
+  if (qs) {
+    qs.checked = quotesOn;
+    qs.addEventListener('change', () => { // the steps change, so start again at this date
+      try { sessionStorage.setItem(LIT_KEY, qs.checked ? '1' : '0'); } catch (e) {}
+      location.hash = t.toFixed(3); location.reload();
+    });
+  }
   if (!quotesOn) { const tq = document.querySelector('.track.t-quotes'); if (tq) tq.hidden = true; }
 
   // ---------- minimise the timeline bar (remembered in this browser) ----------
@@ -175,7 +192,7 @@
     const b = e.target.closest('button[data-k]'); if (!b) return;
     const j = steps.findIndex(st => st.key === b.dataset.k);
     if (j >= 0 && steps[j].kind !== 'place') return go(j);
-    const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame', b.dataset.k); syncStep();
+    const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame'); syncStep();
   });
 
   // ---------- caption ----------
@@ -186,14 +203,13 @@
   };
   const editHref = (type, id) => D.editUrls[type].replace('/0/edit', '/' + id + '/edit');
   // Edit mode: a link to each place in view, after the date in the caption.
-  const editLine = g => !D.editUrls ? '' : ' <span class="edits">' + (g.length === 1
+  const editLine = g => !D.editing ? '' : ' <span class="edits">' + (g.length === 1
     ? `<a href="${editHref('locations', g[0].id)}">edit</a>`
     : 'edit ' + g.map(x => `<a href="${editHref('locations', x.id)}">${esc(x.place)}</a>`).join(' · ')) + '</span>';
 
-  // ---------- stepping: places, letters and publications in date order ----------
+  // ---------- stepping: places, life events, letters, books and (if on) secondary lit, in date order ----------
   const stops = (() => { const seen = new Set();
     return [...L_].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
-  const stopOf = s => stops.findIndex(x => x.a === s.a && x.b === s.b && x.visit === s.visit);
   const ORDER = { place: 0, events: 1, letters: 2, publications: 3, quotes: 4 };
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
@@ -211,20 +227,20 @@
     si = j;
     const st = steps[j];
     if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
-    else { setT(st.a + EPS, 'frame', st.key); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd }); }
+    else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd }); }
     showPos(); quickEditLink();
   }
   // Present on the edit link: "edit" in the corner of the step on screen (E does the same), and back here afterwards.
   const quickHref = st => { const [type, id] = st.kind === 'place' ? ['locations', st.s.id] : [st.kind, st.e.id];
-    return D.quickEdit?.[type]?.replace('/0/edit', '/' + id + '/edit'); };
+    return D.editUrls ? editHref(type, id) : null; };
   function quickEditLink() {
-    if (!D.quickEdit) return;
+    if (D.editing || !D.editUrls) return; // Edit has its own links on each card
     const st = steps[si], href = st && quickHref(st);
     let a = $('quick-edit');
     if (!a) { a = document.createElement('a'); a.id = 'quick-edit'; a.className = 'quick-edit'; a.textContent = 'edit'; a.title = 'Edit this (E)'; $('mapbox').append(a); }
     a.hidden = !href; if (href) a.href = href;
   }
-  if (D.quickEdit) document.addEventListener('keydown', ev => {
+  if (!D.editing && D.editUrls) document.addEventListener('keydown', ev => {
     if ((ev.key === 'e' || ev.key === 'E') && !ev.metaKey && !ev.ctrlKey && !ev.target.closest('input:not([type=checkbox]),textarea,select')) {
       const href = steps[si] && quickHref(steps[si]); if (href) location.href = href;
     }
@@ -234,25 +250,7 @@
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
     closeOverlay(); showPos(); quickEditLink();
   }
-  // ---------- the presenter view (a second window, see presenter.js) drives this one, and follows it ----------
-  const bc = D.channel && !D.slides && 'BroadcastChannel' in window ? new BroadcastChannel('timeline-' + D.channel) : null;
-  function tell() {
-    if (!bc) return;
-    const book = document.querySelector('#overlay:not([hidden]) .book');
-    bc.postMessage({ type: 'state', si, closed: !!book?.classList.contains('closed'),
-      steps: steps.map(st => ({ key: st.key, kind: st.kind, a: st.a })) });
-  }
-  if (bc) bc.onmessage = ({ data: m }) => {
-    if (m.type === 'next') next();
-    else if (m.type === 'prev') go(si - 1);
-    else if (m.type === 'go') go(m.j);
-    else if (m.type === 'hello') tell();
-  };
-  if (D.presenterUrl && $('open-presenter')) $('open-presenter').onclick = ev => { // its own window, beside this one
-    ev.preventDefault(); window.open(D.presenterUrl, 'presenter', 'width=1200,height=800');
-  };
   function showPos() {
-    tell();
     $('pos').textContent = steps.length ? `${si + 1} of ${steps.length}` : '';
     $('prev').disabled = si <= 0;
     $('next').disabled = si >= steps.length - 1;
@@ -283,31 +281,25 @@
     setTimeout(() => map.invalidateSize(), 100);
   });
 
-  // ---------- overlay: a letter or publication on top of the map ----------
+  // ---------- what opens over the map: a book, a letter, secondary lit, or (below) a life event ----------
   function openOverlay(st, opts = {}) {
     if (st.kind === 'publications') return openBook(st, opts.closed);
     if (st.kind === 'letters') return openLetter(st);
     if (st.kind === 'quotes') return openLit(st);
-    const e = st.e, o = $('overlay');
-    const pub = st.kind === 'publications', ev = st.kind === 'events';
-    const kind = pub ? 'Publication' : ev ? 'Life event' : (e.title.startsWith('From ') ? 'Letter received' : 'Letter');
-    const title = pub
-      ? `<cite>${esc(e.full)}</cite>${e.translated ? ` <span class="tr">[${esc(e.translated)}]</span>` : ''}`
-      : esc(e.title);
-    const imgs = e.images || [];
-    const notes = D.editing ? (pub || ev ? e.note : e.summary) : ''; // your notes stay out of Present mode
-    o.innerHTML = `<div class="ov-panel t-${st.kind}" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
-      <div class="ov-kind">${kind} · ${esc(e.when)}${ev ? esc(age(e.a, e.b - EPS)) : ''}</div>
-      <h2>${title}</h2>
+    openEvent(st);
+  }
+  // A life event: a card with its age, caption and pictures.
+  function openEvent(st) {
+    const e = st.e, o = $('overlay'), imgs = e.images || [];
+    o.innerHTML = `<div class="ov-panel t-events" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
+      <div class="ov-kind">Life event · ${esc(e.when)}${esc(age(e.a, e.b - EPS))}</div>
+      <h2>${esc(e.title)}</h2>
       ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
       ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
-      ${(e.extracts || []).length ? `<div class="ov-extracts">${e.extracts.map(x => `<blockquote><p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}</blockquote>`).join('')}</div>` : ''}
-      ${e.body ? `<div class="ov-letter">${paras(e.body)}</div>` : ''}
-      ${e.bodyTranslation ? `<div class="ov-letter ov-trans">${paras(e.bodyTranslation)}</div>` : ''}
-      ${notes ? `<p class="ov-note">${rich(notes)}</p>` : ''}
-      ${e.reference && (!ev || D.editing) ? `<p class="src">${rich(e.reference)}</p>` : ''}
-      ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}</div>`;
+      ${D.editing && e.note ? `<p class="ov-note">${rich(e.note)}</p>` : ''}
+      ${D.editing && e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}
+      ${D.editing ? `<p class="ov-edit"><a href="${editHref('events', e.id)}">edit</a></p>` : ''}</div>`;
     o.querySelector('.ov-close').onclick = closeOverlay;
     // the big picture opens full screen, starting at whichever one is showing
     const main = o.querySelector('.ov-main img');
@@ -389,8 +381,6 @@
   const letterById = id => D.tracks.letters.find(l => l.id === id);
 
   // A publication opens like a book: the title page on the left (pictures), the text on the right.
-  // Text with blank lines between paragraphs; single line breaks kept (a letter's salutation, its close).
-  const paras = text => text.trim().split(/\n\s*\n/).map(p => `<p>${rich(p).replace(/\n/g, '<br>')}</p>`).join('');
   function openBook(st, closed) {
     const e = st.e, o = $('overlay'), imgs = e.images || [], xs = e.extracts || [];
     const inside = (e.letters || []).map(letterById).filter(Boolean); // letters about this book open inside it
@@ -442,7 +432,7 @@
     o.hidden = false;
     if (closed) cover.focus({ preventScroll: true });
   }
-  function openCover(book) { book.classList.remove('closed'); tell(); }
+  function openCover(book) { book.classList.remove('closed'); }
   function closeOverlay() { $('overlay').hidden = true; }
 
   // ---------- render ----------
@@ -493,76 +483,13 @@
     const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
     $('caption').innerHTML = `<b>${esc(where)}</b> <span>${esc(when)}</span>${links}`
       + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
-    if (!D.slides) history.replaceState(null, '', '#' + t.toFixed(3));
+    history.replaceState(null, '', '#' + t.toFixed(3));
   }
 
-  // ---------- slides: every Present step as a 16:9 page, for saving as a PDF ----------
-  // Each step is shown on the live map, then copied (map, caption and card) into a page of its own.
-  // A book is two slides, closed then open, and one more for each letter inside it.
-  // Secondary lit is left out: you read it out (the presenter view has it).
-  const insideOf = e => (e.letters || []).map(letterById).filter(Boolean);
-  function numbering() { // [step, first slide, last slide] for every step
-    let n = 0;
-    return steps.map(st => { const first = n + 1; n += st.kind === 'publications' ? 2 + insideOf(st.e).length : 1; return [st, first, n]; });
-  }
-  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  async function settle() {
-    await frames();
-    const t0 = performance.now();
-    while (performance.now() - t0 < 8000 && document.querySelector('#tl img.leaflet-tile:not(.leaflet-tile-loaded)'))
-      await new Promise(r => setTimeout(r, 60));
-    await Promise.all([...$('overlay').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
-    await frames();
-  }
-  // A long letter or book page scrolls in Present; on paper it can't, so it is made smaller until it fits.
-  function fit() {
-    const boxes = [...$('overlay').querySelectorAll('.sheet, .lit, .ov-panel, .bk-right')].filter(b => b.offsetParent);
-    for (const box of boxes) {
-      const kids = [...box.children];
-      for (let z = 1; box.scrollHeight > box.clientHeight + 1 && z > 0.42; ) {
-        z = Math.round((z - 0.04) * 100) / 100;
-        kids.forEach(k => { k.style.zoom = z; });
-      }
-    }
-  }
-  async function buildSlides() {
-    const out = $('slides'), status = $('slides-status');
-    const nums = numbering(), total = nums.length ? nums[nums.length - 1][2] : 0;
-    await Promise.all([geoReady, document.fonts?.ready]);
-    map.invalidateSize();
-    let n = 0;
-    const snap = () => {
-      n++;
-      const page = document.createElement('section');
-      page.className = 'slide';
-      page.append($('mapbox').cloneNode(true));
-      page.insertAdjacentHTML('beforeend', `<span class="slide-n">${n}</span>`);
-      out.append(page);
-      status.textContent = `Making slide ${n} of ${total}…`;
-    };
-    for (let j = 0; j < steps.length; j++) {
-      const st = steps[j];
-      go(j); await settle(); fit(); snap();
-      if (st.kind !== 'publications') continue;
-      const book = $('overlay').querySelector('.book');
-      openCover(book); await settle(); fit(); snap();
-      for (const d of book.querySelectorAll('.bk-letter')) { // each letter inside the book, on its own
-        book.classList.add('only-letter');
-        book.querySelectorAll('.bk-letter').forEach(x => { x.open = x === d; });
-        await settle(); fit(); snap();
-      }
-    }
-    closeOverlay();
-    document.body.classList.add('slides-done');
-    status.textContent = `${n} slides. Save as PDF with ⌘P / Ctrl+P.`;
-  }
-  if (D.slides) buildSlides();
-  else {
-    // Start at the step in the URL (#letters12, after editing it), or the date (#1613.5), else the first step.
-    const fromHash = parseFloat(location.hash.slice(1)), atStep = steps.findIndex(st => st.key === location.hash.slice(1));
-    if (atStep >= 0) go(atStep);
-    else if (Number.isFinite(fromHash)) { setT(fromHash); syncStep(); }
-    else if (steps.length) go(0);
-    else setT(D.t0);
-  }
+  // Start at the step in the URL (#letters12, after editing it), or the date (#1613.5), else the first step.
+  const fromHash = parseFloat(location.hash.slice(1)), atStep = steps.findIndex(st => st.key === location.hash.slice(1));
+  if (atStep >= 0) go(atStep);
+  else if (Number.isFinite(fromHash)) { setT(fromHash); syncStep(); }
+  else if (steps.length) go(0);
+  else setT(D.t0);
 })();

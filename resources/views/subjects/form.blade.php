@@ -19,8 +19,6 @@
     <small class="muted">Every entry in date order, with notes and sources: for reading, printing or keeping.</small></p>
   <p class="download"><a href="{{ route('subjects.secondary-lit', $subject) }}" download>Download just the secondary lit as a .txt file</a>
     <small class="muted">Every passage in date order, with its date and citation, then the works cited.</small></p>
-  <p class="download"><a href="{{ route('subjects.slides', $subject) }}">Slides, as a PDF</a>
-    <small class="muted">Present mode as one 16:9 slide per step, without the secondary lit.</small></p>
   <details class="form-part" @if ($errors->has('json')) open @endif>
     <summary>Add suggestions</summary>
     <form method="POST" action="{{ route('suggestions.store', $subject) }}" enctype="multipart/form-data" class="stack">
@@ -52,6 +50,8 @@
       </select>
       <small>The no-name maps show only the places you've entered. Picking coordinates for a location always uses OpenStreetMap.</small>
     </label>
+    <label class="check"><input type="hidden" name="present_quotes" value="0"><input type="checkbox" name="present_quotes" value="1" @checked(old('present_quotes', $subject->present_quotes ?? true))>
+      Secondary lit in the presentation <small class="muted">The starting point for each Present window, and all a view-only link gets. The “Secondary lit” switch in the Present bar changes one window only: one with it for you, one without for the audience.</small></label>
     <button>Save</button>
   </form>
 

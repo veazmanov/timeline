@@ -83,6 +83,7 @@ class Subject extends Model
             'subtitle' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
             'basemap' => ['required', Rule::in(array_keys(self::BASEMAPS))],
+            'present_quotes' => ['boolean'],
         ] + DateFields::rules('born_', required: false) + DateFields::rules('died_', required: false, notBefore: 'born_');
     }
 

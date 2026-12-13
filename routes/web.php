@@ -18,15 +18,12 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/map', [SubjectController::class, 'mapEdit'])->name('subjects.map');   // Edit: the map with notes and edit links
     Route::get('/edit', [SubjectController::class, 'list'])->name('subjects.entries');
     Route::get('/list', fn (App\Models\Subject $subject) => redirect()->route('subjects.entries', $subject, 301)); // its old name
-    Route::get('/slides', [SubjectController::class, 'slides'])->name('subjects.slides');
-    Route::get('/presenter', [SubjectController::class, 'presenter'])->name('subjects.presenter');
     Route::post('/order', [SubjectController::class, 'order'])->name('subjects.order');
     Route::get('/secondary-lit.txt', [SubjectController::class, 'secondaryLit'])->name('subjects.secondary-lit');
     Route::get('/download.txt', [SubjectController::class, 'text'])->name('subjects.text');
     Route::get('/settings', [SubjectController::class, 'edit'])->name('subjects.edit');
     Route::put('/', [SubjectController::class, 'update'])->name('subjects.update');
     Route::delete('/', [SubjectController::class, 'destroy'])->name('subjects.destroy');
-    Route::post('/present-quotes', [SubjectController::class, 'presentQuotes'])->name('subjects.present-quotes');
 
     Route::get('/references', [App\Http\Controllers\SourceController::class, 'index'])->name('sources.index');
     Route::post('/references', [App\Http\Controllers\SourceController::class, 'store'])->name('sources.store');
