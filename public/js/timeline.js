@@ -8,6 +8,8 @@
   const D = JSON.parse(el.textContent), $ = id => document.getElementById(id);
   const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Quotes' };
   const L_ = D.tracks.locations, EPS = 1e-6;
+  const inShow = e => e.present !== false; // the entry's "in the presentation" tick box
+  if (!D.editing) for (const type of ['events', 'letters', 'publications', 'quotes']) D.tracks[type] = D.tracks[type].filter(inShow);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const rich = s => esc(s).replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>'); // *italics*
   const yr = t => String(Math.floor(t));
@@ -119,7 +121,7 @@
     const marks = items.map(e => {
       byKey[type + e.id] = e;
       const w = Math.max(0, (Math.min(e.b, D.t1) - Math.max(e.a, D.t0)) / span * 100);
-      return `<button class="m ${type === 'locations' && e.visit ? 'v' : ''}" data-k="${type}${e.id}" title="${esc(e.when + ': ' + e.title)}"
+      return `<button class="m ${type === 'locations' && e.visit ? 'v' : ''} ${inShow(e) ? '' : 'out'}" data-k="${type}${e.id}" title="${esc(e.when + ': ' + e.title)}"
         style="left:${pc(Math.max(e.a, D.t0))};width:max(${type === 'locations' ? 4 : 3}px,${w.toFixed(3)}%)"></button>`;
     }).join('');
     return `<div class="track t-${type}"><span class="tname">${name} <span class="muted">${items.length}</span></span><div class="lane">${marks}</div></div>`;
@@ -216,9 +218,9 @@
   const ORDER = { place: 0, events: 1, letters: 2, publications: 3 };
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
-    ...D.tracks.events.map(e => ({ kind: 'events', a: e.a, e, key: 'events' + e.id })),
-    ...D.tracks.letters.map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
-    ...D.tracks.publications.map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
+    ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.a, e, key: 'events' + e.id })),
+    ...D.tracks.letters.filter(inShow).map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
+    ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
   ].sort((x, y) => x.a - y.a || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0));
   let si = -1; // the current step
 
@@ -243,13 +245,27 @@
   $('prev').onclick = () => go(si - 1); $('next').onclick = () => go(si + 1);
   document.addEventListener('keydown', e => {
     if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,select') || e.metaKey || e.ctrlKey) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(si + (e.key === 'ArrowRight' ? 1 : -1)); }
+    // ← → and a presentation clicker's PageDown / PageUp step; F toggles fullscreen.
+    const NEXT = ['ArrowRight', 'PageDown'], PREV = ['ArrowLeft', 'PageUp'];
+    if (NEXT.includes(e.key) || PREV.includes(e.key)) { e.preventDefault(); go(si + (NEXT.includes(e.key) ? 1 : -1)); }
+    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 'Escape') closeOverlay();
   });
   // While dragging, just keep the place in view; when you let go, zoom to where he is.
   $('slider').addEventListener('input', e => { setT(+e.target.value, 'follow'); closeOverlay(); });
   $('slider').addEventListener('change', e => { setT(+e.target.value, 'frame'); syncStep(); });
   $('all').onclick = () => allBounds && (reduce ? map.fitBounds(allBounds) : map.flyToBounds(allBounds, { duration: 0.7 }));
+
+  // ---------- fullscreen: just the map and the step controls ----------
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => document.body.classList.toggle('fs'));
+  }
+  $('fs').onclick = toggleFullscreen;
+  document.addEventListener('fullscreenchange', () => {
+    document.body.classList.toggle('fs', !!document.fullscreenElement);
+    setTimeout(() => map.invalidateSize(), 100);
+  });
 
   // ---------- overlay: a letter or publication on top of the map ----------
   function openOverlay(st) {
@@ -264,6 +280,7 @@
     o.innerHTML = `<div class="ov-panel t-${st.kind}" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
       <div class="ov-kind">${kind} · ${esc(e.when)}</div>
       <h2>${title}</h2>
+      ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
       ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
       ${notes ? `<p class="ov-note">${rich(notes)}</p>` : ''}
@@ -336,7 +353,11 @@
     }
     $('tracks').style.setProperty('--now', pc(t));
     around(t, focus);
-    if (!D.editing) $('caption').innerHTML = `<b>${esc($('where').textContent)}</b> <span>${esc($('when').textContent)}</span>`;
+    if (!D.editing) {
+      const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
+      $('caption').innerHTML = `<b>${esc($('where').textContent)}</b> <span>${esc($('when').textContent)}</span>`
+        + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
+    }
     history.replaceState(null, '', '#' + t.toFixed(3));
   }
 

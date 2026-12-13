@@ -30,15 +30,19 @@ class Image extends Model
         return $this->belongsTo(Subject::class);
     }
 
+    /** Set while rendering the view-only page, so photo URLs never reveal the edit link. */
+    public static bool $viaViewLink = false;
+
     public function url(): string
     {
         if ($this->link) {
             return $this->link;
         }
-        static $codes = []; // one lookup per timeline, not per photo
-        $code = $codes[$this->subject_id] ??= Subject::whereKey($this->subject_id)->value('code');
+        static $codes = []; // one lookup per timeline and link, not per photo
+        $column = self::$viaViewLink ? 'view_code' : 'code';
+        $code = $codes[$column][$this->subject_id] ??= Subject::whereKey($this->subject_id)->value($column);
 
-        return route('images.show', ['subject' => $code, 'image' => $this->id]);
+        return route(self::$viaViewLink ? 'images.view' : 'images.show', ['subject' => $code, 'image' => $this->id]);
     }
 
     public function toTimeline(): array

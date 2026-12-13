@@ -55,11 +55,12 @@ class Subject extends Model
         static::deleted(fn (Subject $s) => \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory("images/{$s->id}"));
     }
 
-    public static function newCode(): string
+    /** A fresh random code for the edit link (code) or the view-only link (view_code). */
+    public static function newCode(string $column = 'code'): string
     {
         do {
             $code = (new Randomizer)->getBytesFromString(self::ALPHABET, self::CODE_LENGTH);
-        } while (self::where('code', $code)->exists());
+        } while (self::where('code', $code)->orWhere('view_code', $code)->exists());
 
         return $code;
     }
@@ -69,6 +70,7 @@ class Subject extends Model
     {
         $subject = new self($attributes + ['basemap' => 'natural']);
         $subject->code = self::newCode();
+        $subject->view_code = self::newCode('view_code');
         $subject->save();
 
         return $subject;

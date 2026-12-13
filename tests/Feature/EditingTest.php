@@ -254,3 +254,26 @@ it('decides in Edit mode whether Present shows quotes, for everyone with the lin
     expect($this->s->fresh()->present_quotes)->toBeFalse();
     $this->get(($this->u)())->assertSee('"presentQuotes":false', false);
 });
+
+it('has public captions and an "in the presentation" tick box; new letters start out of it', function () {
+    $this->get(($this->u)('/letters/new'))->assertSee('name="caption"', false)->assertDontSee('name="present" value="1" checked', false);
+    $this->get(($this->u)('/events/new'))->assertSee('name="present" value="1" checked', false);
+
+    $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'Bernegger',
+        'caption' => 'Invites Bernegger to the wedding', 'present' => '0'])->assertSessionHasNoErrors();
+    $this->post(($this->u)('/events'), ['year' => 1611, 'title' => 'Barbara dies', 'present' => '1'])->assertSessionHasNoErrors();
+    $l = Letter::firstOrFail();
+    expect($l->present)->toBeFalse()->and($l->caption)->toBe('Invites Bernegger to the wedding');
+
+    $data = $this->s->fresh()->toTimeline();
+    expect($data['tracks']['letters'][0])->toMatchArray(['present' => false, 'caption' => 'Invites Bernegger to the wedding'])
+        ->and($data['tracks']['events'][0]['present'])->toBeTrue()
+        ->and($data['tracks']['locations'])->toBe([]);
+
+    // the quick tick box on the Entries page
+    $this->get(($this->u)('/edit'))->assertSee('in the presentation')->assertSee('Invites Bernegger to the wedding');
+    $this->postJson(($this->u)("/letters/{$l->id}/present"), ['on' => true])->assertOk()->assertJson(['present' => true]);
+    expect($l->fresh()->present)->toBeTrue();
+    $loc = $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
+    $this->postJson(($this->u)("/locations/{$loc->id}/present"), ['on' => false])->assertNotFound(); // places are always in
+});

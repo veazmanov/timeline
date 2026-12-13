@@ -27,7 +27,7 @@
       <li class="year" data-year>{{ $y }}</li>
       @php($year = $y)
     @endif
-    <li class="entry t-{{ $e::type() }}" id="{{ $e::type() }}-{{ $e->id }}" data-type="{{ $e::type() }}">
+    <li @class(['entry', 't-'.$e::type(), 'out' => $e::hasPresentFlag() && ! $e->present]) id="{{ $e::type() }}-{{ $e->id }}" data-type="{{ $e::type() }}">
       <div class="when">{{ $e->dateLabel() }}</div>
       <div class="what">
         {{-- anchors for the other places in a group, so links to them land here --}}
@@ -37,7 +37,11 @@
           @include('entries.show.location-group', ['g' => $g])
         @else
           @include('entries.show.'.$e::type(), ['e' => $e])
+          @if ($e->caption)<p class="cap" title="Caption, shown in Present mode">“{{ $e->caption }}”</p>@endif
           <a class="edit" href="{{ route('entries.edit', [$subject, $e::type(), $e->id]) }}">edit</a>
+          @if ($e::hasPresentFlag())
+            <label class="ptoggle"><input type="checkbox" data-url="{{ route('entries.present', [$subject, $e::type(), $e->id]) }}" @checked($e->present)> in the presentation</label>
+          @endif
         @endif
       </div>
     </li>
@@ -48,6 +52,15 @@
 @endsection
 @push('scripts')
 <script>
+// The quick "in the presentation" tick box saves straight away.
+document.querySelector('.entries').addEventListener('change', e => {
+  const box = e.target.closest('.ptoggle input'); if (!box) return;
+  fetch(box.dataset.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+    'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ on: box.checked }) })
+    .then(r => { if (!r.ok) throw r; box.closest('li').classList.toggle('out', !box.checked); })
+    .catch(() => { box.checked = !box.checked; });
+});
+
 // Filter the list by type, and hide year headings with nothing left under them.
 document.querySelector('[data-filters]').addEventListener('change', () => {
   const on = new Set([...document.querySelectorAll('[data-filters] input:checked')].map(i => i.value));

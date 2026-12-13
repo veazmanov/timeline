@@ -4,10 +4,16 @@
 <div class="narrow">
   <h1>{{ $subject->name }}</h1>
   <div class="privlink">
-    <span>Private link</span>
+    <span>View-only link: share this one</span>
+    <input readonly value="{{ route('subjects.view', $subject) }}" id="viewlink" onclick="this.select()">
+    <button type="button" class="secondary" onclick="navigator.clipboard?.writeText(document.getElementById('viewlink').value).then(() => this.textContent = 'Copied')">Copy</button>
+    <small>The presentation only. Nobody with it can change anything or find the edit link.</small>
+  </div>
+  <div class="privlink">
+    <span>Edit link: keep this one to yourself</span>
     <input readonly value="{{ route('subjects.show', $subject) }}" id="privlink" onclick="this.select()">
     <button type="button" class="secondary" onclick="navigator.clipboard?.writeText(document.getElementById('privlink').value).then(() => this.textContent = 'Copied')">Copy</button>
-    <small>The only way back to this timeline. Anyone with it can view and edit.</small>
+    <small>The only way back to editing this timeline. Anyone with it can change or delete everything.</small>
   </div>
   <form method="POST" action="{{ route('subjects.update', $subject) }}" class="stack">
     @csrf

@@ -6,7 +6,9 @@ use Illuminate\Support\Str;
 
 class Quote extends Entry
 {
-    protected $fillable = ['year', 'month', 'day', 'text', 'source_full', 'source_short', 'note'];
+    protected $fillable = ['year', 'month', 'day', 'text', 'source_full', 'source_short', 'note', 'present'];
+
+    protected $casts = ['present' => 'boolean'];
 
     public static function type(): string
     {
@@ -25,6 +27,7 @@ class Quote extends Entry
             'source_full' => ['required', 'string', 'max:2000'],
             'source_short' => ['required', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:10000'],
+            'present' => ['boolean'],
         ];
     }
 

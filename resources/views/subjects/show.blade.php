@@ -1,6 +1,6 @@
 @extends('layouts.app', ['title' => $subject->name])
 @section('body-class', 'full '.($editing ? 'editing' : 'presenting'))
-@section('nav') @include('subjects._nav') @endsection
+@section('nav') @unless ($viewOnly ?? false) @include('subjects._nav') @endunless @endsection
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 @endpush
@@ -11,7 +11,7 @@
 </div>
 @if ($data['t0'] === null)
   <p class="narrow">Nothing on this timeline yet.
-    @if ($editing)<a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>.@else Switch to Edit to add places.@endif</p>
+    @if ($editing)<a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>.@elseif (! ($viewOnly ?? false)) Switch to Edit to add places.@endif</p>
 @else
 <div id="tl">
   <div id="mapbox"><div id="map"></div>
@@ -41,6 +41,7 @@
           <input type="checkbox" id="quotes-on" @checked($subject->present_quotes ?? true) data-url="{{ route('subjects.present-quotes', $subject) }}"> Quotes in Present</label>
       @endif
       <input id="slider" type="range" step="any" aria-label="Date">
+      <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>
     </div>
     <div id="tracks"></div>

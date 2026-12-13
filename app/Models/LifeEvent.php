@@ -7,7 +7,9 @@ class LifeEvent extends Entry
 {
     use HasImages;
 
-    protected $fillable = ['year', 'month', 'day', 'title', 'note'];
+    protected $fillable = ['year', 'month', 'day', 'title', 'note', 'caption', 'present'];
+
+    protected $casts = ['present' => 'boolean'];
 
     public static function type(): string
     {
@@ -24,6 +26,8 @@ class LifeEvent extends Entry
         return [
             'title' => ['required', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:10000'],
+            'caption' => ['nullable', 'string', 'max:500'],
+            'present' => ['boolean'],
         ];
     }
 

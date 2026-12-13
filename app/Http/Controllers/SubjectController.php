@@ -22,13 +22,24 @@ class SubjectController extends Controller
         return $this->map($subject, editing: false);
     }
 
+    /** The view-only link: Present mode, with no way to edit and nothing that reveals the edit link. */
+    public function view(Subject $subject)
+    {
+        \App\Models\Image::$viaViewLink = true;
+        try {
+            return $this->map($subject, editing: false, viewOnly: true)->render();
+        } finally {
+            \App\Models\Image::$viaViewLink = false;
+        }
+    }
+
     /** Edit mode: the same map with notes, sources, and edit and add links. */
     public function mapEdit(Subject $subject)
     {
         return $this->map($subject, editing: true);
     }
 
-    private function map(Subject $subject, bool $editing)
+    private function map(Subject $subject, bool $editing, bool $viewOnly = false)
     {
         $data = $subject->toTimeline() + ['editing' => $editing, 'editUrls' => null, 'createUrls' => null];
         if ($editing) {
@@ -38,7 +49,7 @@ class SubjectController extends Controller
             $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
         }
 
-        return view('subjects.show', compact('subject', 'data', 'editing'));
+        return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly'));
     }
 
     /** Everything in date order, as a readable page. */

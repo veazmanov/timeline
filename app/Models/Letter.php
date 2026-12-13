@@ -6,7 +6,9 @@ class Letter extends Entry
 {
     use HasImages;
 
-    protected $fillable = ['year', 'month', 'day', 'direction', 'correspondent', 'summary', 'reference', 'url'];
+    protected $fillable = ['year', 'month', 'day', 'direction', 'correspondent', 'summary', 'reference', 'url', 'caption', 'present'];
+
+    protected $casts = ['present' => 'boolean'];
 
     public static function type(): string
     {
@@ -26,6 +28,8 @@ class Letter extends Entry
             'summary' => ['nullable', 'string', 'max:10000'],
             'reference' => ['nullable', 'string', 'max:255'],
             'url' => ['nullable', 'url', 'max:2000'],
+            'caption' => ['nullable', 'string', 'max:500'],
+            'present' => ['boolean'],
         ];
     }
 

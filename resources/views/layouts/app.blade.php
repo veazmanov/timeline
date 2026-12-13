@@ -27,7 +27,7 @@
 @yield('content')
 </main>
 @isset($subject)
-@if ($subject->exists)
+@if ($subject->exists && ! ($viewOnly ?? false))
 <script>
 // Remember this timeline in this browser, so the home page can list it. Nothing is sent anywhere.
 try {

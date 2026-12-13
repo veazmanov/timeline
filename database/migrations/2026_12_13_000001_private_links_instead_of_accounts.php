@@ -16,7 +16,8 @@ return new class extends Migration
             $table->string('code', 16)->nullable()->after('id');
         });
         foreach (DB::table('subjects')->pluck('id') as $id) {
-            DB::table('subjects')->where('id', $id)->update(['code' => Subject::newCode()]);
+            // Its own generator: Subject::newCode() also checks columns added by later migrations.
+            DB::table('subjects')->where('id', $id)->update(['code' => (new \Random\Randomizer)->getBytesFromString(Subject::ALPHABET, Subject::CODE_LENGTH)]);
         }
         Schema::table('subjects', function (Blueprint $table) {
             $table->unique('code');

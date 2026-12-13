@@ -28,6 +28,9 @@ class EntryController extends Controller
         if ($class::type() === 'locations') {
             $request->merge(['visit' => $request->boolean('visit')]);
         }
+        if ($class::hasPresentFlag()) {
+            $request->merge(['present' => $request->boolean('present')]);
+        }
         $photos = method_exists($class, 'images') ? [
             'images' => ['nullable', 'array', 'max:20'],
             'images.*' => ['image', 'mimes:jpeg,png,webp,gif', 'max:8192'],
@@ -100,7 +103,9 @@ class EntryController extends Controller
             $entry->fill(['label' => 'right', 'visit' => false]);
         }
         if ($type === 'letters') {
-            $entry->fill(['direction' => 'sent']);
+            $entry->fill(['direction' => 'sent', 'present' => false]); // hundreds of letters: choose the ones to show
+        } elseif ($class::hasPresentFlag()) {
+            $entry->fill(['present' => true]);
         }
         // Prefill the year from the timeline ("add a letter in 1613").
         if ($y = $request->integer('year')) {
@@ -163,6 +168,16 @@ class EntryController extends Controller
         $this->savePhotos($request, $entry);
 
         return $this->done($request, $subject, $entry, 'Saved.');
+    }
+
+    /** The quick "in the presentation" tick box on the Entries page. */
+    public function togglePresent(Request $request, Subject $subject, string $type, int $id)
+    {
+        $entry = $this->find($subject, $type, $id);
+        abort_unless($entry::hasPresentFlag(), 404);
+        $entry->update(['present' => $request->boolean('on')]);
+
+        return response()->json(['present' => $entry->present]);
     }
 
     public function destroy(Subject $subject, string $type, int $id)

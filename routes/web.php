@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'home')->name('home');
 Route::post('/t', [SubjectController::class, 'store'])->middleware('throttle:10,1')->name('subjects.store');
 
+// The view-only link: Present mode and nothing else.
+Route::get('/v/{subject:view_code}', [SubjectController::class, 'view'])->name('subjects.view');
+Route::get('/v/{subject:view_code}/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.view');
+
 Route::prefix('/t/{subject}')->group(function () {
     Route::get('/', [SubjectController::class, 'show'])->name('subjects.show');        // Present
     Route::get('/map', [SubjectController::class, 'mapEdit'])->name('subjects.map');   // Edit: the map with notes and edit links
@@ -27,4 +31,5 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/{type}/{id}/edit', [EntryController::class, 'edit'])->whereNumber('id')->name('entries.edit');
     Route::put('/{type}/{id}', [EntryController::class, 'update'])->whereNumber('id')->name('entries.update');
     Route::delete('/{type}/{id}', [EntryController::class, 'destroy'])->whereNumber('id')->name('entries.destroy');
+    Route::post('/{type}/{id}/present', [EntryController::class, 'togglePresent'])->whereNumber('id')->name('entries.present');
 });

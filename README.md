@@ -36,6 +36,32 @@ lists every timeline with its link. The app sends no email.
 
 Where stays overlap, a visit wins, otherwise the stay that started most recently.
 
+## Links and presenting
+
+Each timeline has two links, both in Settings:
+
+- **Edit link** `/t/{code}`: keep it to yourself. Present and Edit modes, everything editable.
+- **View-only link** `/v/{view_code}`: share it, or open it for a talk. Present mode only; nothing on the page
+  (not even photo addresses) reveals the edit link.
+
+In Present mode ← → or a presentation clicker (PageDown / PageUp) steps through places and through the life
+events, letters, publications and quotes ticked "in the presentation" (new letters start unticked; the
+Entries page has a quick tick box). F, or the ⛶ button, goes fullscreen. Each entry can have a short public
+**caption** for Present mode; notes and summaries stay private.
+
+## Backups
+
+`php artisan timeline:backup <dir>` writes `<dir>/YYYY-MM-DD/` with a consistent copy of the database
+(SQLite `VACUUM INTO`, safe while the app is in use) and the uploaded photos, and keeps the last 14 days
+(`--keep=N`). On the server, `crontab -e` and add:
+
+```
+17 3 * * * cd /var/www/timeline.app.vjbe.net && php artisan timeline:backup ~/backups/timeline >> ~/backups/timeline.log 2>&1
+```
+
+To restore: stop with `php artisan down`, copy a day's `database.sqlite` over `database/database.sqlite` and
+its `images/` over `storage/app/private/images/`, then `php artisan up`.
+
 ## Local setup
 
 ```sh

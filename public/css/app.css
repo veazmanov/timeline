@@ -153,6 +153,10 @@ button:disabled { opacity: 0.35; cursor: default; }
 .entries .year { font: 600 0.8rem var(--sans); color: var(--soft); border-bottom: 1px solid var(--line); margin-top: 1.4rem; padding-bottom: 0.2rem; }
 .entry { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.8rem; padding: 0.55rem 0 0.55rem 0.7rem; border-left: 3px solid var(--c); margin: 0.5rem 0; }
 .entry:target { background: var(--panel); }
+.entry.out { opacity: 0.55; }
+.entry .cap { font-style: italic; color: var(--soft); }
+.ptoggle { display: inline-flex; align-items: center; gap: 0.3rem; font: 0.75rem var(--sans); color: var(--soft); margin-left: 0.8rem; }
+.ptoggle input { width: auto; }
 .entry .when { font: 0.82rem var(--sans); color: var(--soft); padding-top: 0.15rem; }
 .entry .kind { font: 600 0.66rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c); margin-right: 0.4em; }
 .entry p { margin: 0.25rem 0; }
@@ -185,6 +189,13 @@ body.presenting #card { display: none; }
   background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1px solid var(--line); border-radius: 6px;
   padding: 0.3rem 0.7rem; font: 0.8rem var(--sans); color: var(--soft); }
 .caption b { font: 1.15rem var(--serif); color: var(--ink); margin-right: 0.4rem; }
+.caption .cap { font: italic 0.95rem var(--serif); color: var(--ink); margin-top: 0.15rem; }
+.ov-cap { font-style: italic; margin: -0.3rem 0 0.7rem; }
+.lane .m.out { opacity: 0.15; }
+/* fullscreen: hide the page chrome, the map fills the screen above the step controls */
+body.fs .top, body.fs .tl-head, body.fs .flash { display: none; }
+body.fs #tl { grid-template-rows: calc(100vh - 150px) auto; border-top: 0; }
+body.fs #tl.folded { grid-template-rows: calc(100vh - 56px) auto; }
 .qbox { position: absolute; z-index: 800; left: 10px; bottom: 26px; width: min(24rem, calc(100% - 20px)); max-height: 40%; overflow-y: auto;
   background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--line); border-left: 3px solid var(--quotes);
   border-radius: 6px; padding: 0.4rem 0.8rem; font-size: 0.9rem; }

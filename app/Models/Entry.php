@@ -31,6 +31,12 @@ abstract class Entry extends Model
         return DateFields::rules() + static::fieldRules();
     }
 
+    /** Whether this type has the "in the presentation" tick box (places always are). */
+    public static function hasPresentFlag(): bool
+    {
+        return array_key_exists('present', static::fieldRules());
+    }
+
     /** Date fields that belong to this type (prefixes). */
     public static function datePrefixes(): array
     {
@@ -71,6 +77,7 @@ abstract class Entry extends Model
     {
         [$a, $b] = $this->span();
 
-        return ['id' => $this->id, 'type' => static::type(), 'a' => $a, 'b' => $b, 'when' => $this->dateLabel(), 'title' => $this->summaryLine()];
+        return ['id' => $this->id, 'type' => static::type(), 'a' => $a, 'b' => $b, 'when' => $this->dateLabel(), 'title' => $this->summaryLine(),
+            'caption' => $this->caption, 'present' => $this->present ?? true];
     }
 }

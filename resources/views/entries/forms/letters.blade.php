@@ -10,4 +10,6 @@
 <x-field name="summary" label="Summary" :model="$entry" rows="5" />
 <x-field name="reference" label="Reference" :model="$entry" hint="Edition and letter number, e.g. KGW 17, no. 669" />
 <x-field name="url" label="Link" :model="$entry" type="url" />
+<x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode, e.g. Invites Bernegger to the wedding. The summary stays private." />
+<label class="check"><input type="hidden" name="present" value="0"><input type="checkbox" name="present" value="1" @checked(old('present', $entry->present ?? true))> In the presentation: a step of ← → in Present mode</label>
 @include('entries.forms._images', ['hint' => 'the letter itself, or an edition\'s page. JPEG, PNG or WebP.'])

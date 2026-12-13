@@ -59,3 +59,26 @@ it('serves its own base map, so the default needs no outside map service', funct
     $s = $this->subject();
     expect($s->basemap)->toBe('natural')->and($s->toTimeline())->toHaveKeys(['geoBase', 'geoVersion']);
 });
+
+it('gives every timeline a view-only link that shows the presentation and never the edit link', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    $s = $this->subject();
+    expect($s->view_code)->toMatch('/^[a-km-np-z2-9]{10}$/')->not->toBe($s->code);
+    $s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right', 'note' => 'PRIVATE NOTE']);
+    $p = $s->publications()->create(['year' => 1619, 'title' => 'Harmonices mundi']);
+    $img = $p->images()->create(['subject_id' => $s->id, 'path' => "images/{$s->id}/h.jpg", 'position' => 1]);
+    Illuminate\Support\Facades\Storage::disk('local')->put("images/{$s->id}/h.jpg", 'jpeg');
+
+    $html = $this->get("/v/{$s->view_code}")->assertOk()->getContent();
+    expect($html)->not->toContain($s->code)                  // not in links, photo URLs or the browser's remembered list
+        ->not->toContain('>Edit</a>')->not->toContain('>Present</a>')
+        ->toContain(str_replace('/', '\\/', "/v/{$s->view_code}/images/{$img->id}")) // as written in the page's JSON
+        ->toContain('"editing":false')->toContain('"editUrls":null');
+
+    $this->get("/v/{$s->view_code}/images/{$img->id}")->assertOk();
+    $this->get("/v/{$s->code}")->assertNotFound();           // the edit code is not a view code
+    $this->get("/t/{$s->view_code}")->assertNotFound();      // and the view code can't edit
+    $this->post("/t/{$s->view_code}/letters", ['year' => 1600])->assertNotFound();
+
+    $this->get("/t/{$s->code}/settings")->assertSee("/v/{$s->view_code}")->assertSee('View-only link');
+});

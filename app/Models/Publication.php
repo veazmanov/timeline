@@ -6,7 +6,9 @@ class Publication extends Entry
 {
     use HasImages;
 
-    protected $fillable = ['year', 'month', 'day', 'title', 'title_translated', 'short_title', 'note', 'url'];
+    protected $fillable = ['year', 'month', 'day', 'title', 'title_translated', 'short_title', 'note', 'url', 'caption', 'present'];
+
+    protected $casts = ['present' => 'boolean'];
 
     public static function type(): string
     {
@@ -26,6 +28,8 @@ class Publication extends Entry
             'short_title' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:10000'],
             'url' => ['nullable', 'url', 'max:2000'],
+            'caption' => ['nullable', 'string', 'max:500'],
+            'present' => ['boolean'],
         ];
     }
 
