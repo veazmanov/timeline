@@ -348,8 +348,15 @@
     }
     // Only the place he is in is named (both ends while travelling): other names would clutter the map.
     const named = new Set(!loc ? [] : loc.kind === 'travel' ? [loc.from.id, loc.to.id] : loc.group.map(x => x.id));
+    // Where he came from, in a lighter red: the previous home (a visit counts from the home it left),
+    // or, between stays, the place he is leaving.
+    const cameFrom = !loc ? null : loc.kind === 'travel' ? loc.from
+      : loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
+    const prev = new Set(cameFrom ? L_.filter(x => x.a === cameFrom.a && x.b === cameFrom.b && x.visit === cameFrom.visit).map(x => x.id) : []);
+    if (loc?.kind === 'travel') active = new Set(['locations' + loc.to.id]);
     L_.forEach((s, i) => {
       dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id));
+      dots[i].getElement()?.classList.toggle('prev', prev.has(s.id) && !active.has('locations' + s.id));
       dots[i].getTooltip()?.getElement()?.classList.toggle('ahead', !named.has(s.id));
     });
     const y0 = Math.floor(t);

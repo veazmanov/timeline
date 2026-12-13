@@ -6,7 +6,7 @@
 @font-face { font-family: "et-book"; src: url("../fonts/et-book/et-book-bold-line-figures.woff") format("woff"); font-weight: bold; font-style: normal; font-display: swap; }
 :root {
   --bg: #fffff8; --ink: #111; --soft: #6b6b63; --line: #dcdcd2; --panel: #f6f5ec;
-  --link: #1f4e8c; --bad: #a3271f; --ok: #2f6b3a; --here: #c0392b;
+  --link: #1f4e8c; --bad: #a3271f; --ok: #2f6b3a; --here: #c0392b; --came: #eba59d;
   --locations: #2b5c9e; --events: #8a2f3c; --letters: #3f7d3c; --publications: #a2552a; --quotes: #7a4a94;
   --serif: "et-book", Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -15,7 +15,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #151513; --ink: #e8e6dc; --soft: #9c9a90; --line: #34332e; --panel: #1e1d1a;
-    --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95; --here: #ff6b5b;
+    --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95; --here: #ff6b5b; --came: #9c4a43;
     --locations: #7aa7e6; --events: #e88a96; --letters: #8cc488; --publications: #e09a6e; --quotes: #c09ad6;
   }
 }
@@ -280,6 +280,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .stg { fill: var(--locations); fill-opacity: 0.35; stroke: var(--locations); stroke-width: 1.5; }
 .stg.v { fill: none; stroke-dasharray: 3 2; }
 .stg.on { fill: var(--here); stroke: var(--here); fill-opacity: 1; stroke-width: 2.5; }
+.stg.prev { fill: var(--came); stroke: var(--came); fill-opacity: 1; stroke-width: 2; } /* where he came from */
 .lbl { background: none; border: 0; box-shadow: none; padding: 0; font: 600 11px var(--sans); color: #222; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
 .lbl::before { display: none; }
 .nolabels .lbl { display: none; }
