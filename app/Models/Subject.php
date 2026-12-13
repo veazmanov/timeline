@@ -162,7 +162,7 @@ class Subject extends Model
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
-            ->sortBy(fn (Entry $e) => [$e->span()[0], array_search($e::type(), array_keys(self::TYPES)), $e->id])
+            ->sortBy(fn (Entry $e) => [$e->span()[0], (int) $e->position, array_search($e::type(), array_keys(self::TYPES)), $e->id])
             ->values();
     }
 

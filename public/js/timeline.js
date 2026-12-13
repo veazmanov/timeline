@@ -202,7 +202,7 @@
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
     // Edit: every passage is a step, so one left out can be switched back in from the map.
     ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.a, e, key: 'quotes' + e.id })),
-  ].sort((x, y) => x.a - y.a || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0));
+  ].sort((x, y) => x.a - y.a || ((x.e ?? x.s).pos ?? 0) - ((y.e ?? y.s).pos ?? 0) || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0)); // same date: the order set by dragging on the Edit page
   let si = -1; // the current step
 
   function go(j) {
@@ -212,12 +212,27 @@
     const st = steps[j];
     if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
     else { setT(st.a + EPS, 'frame', st.key); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd }); }
-    showPos();
+    showPos(); quickEditLink();
   }
+  // Present on the edit link: "edit" in the corner of the step on screen (E does the same), and back here afterwards.
+  const quickHref = st => { const [type, id] = st.kind === 'place' ? ['locations', st.s.id] : [st.kind, st.e.id];
+    return D.quickEdit?.[type]?.replace('/0/edit', '/' + id + '/edit'); };
+  function quickEditLink() {
+    if (!D.quickEdit) return;
+    const st = steps[si], href = st && quickHref(st);
+    let a = $('quick-edit');
+    if (!a) { a = document.createElement('a'); a.id = 'quick-edit'; a.className = 'quick-edit'; a.textContent = 'edit'; a.title = 'Edit this (E)'; $('mapbox').append(a); }
+    a.hidden = !href; if (href) a.href = href;
+  }
+  if (D.quickEdit) document.addEventListener('keydown', ev => {
+    if ((ev.key === 'e' || ev.key === 'E') && !ev.metaKey && !ev.ctrlKey && !ev.target.closest('input:not([type=checkbox]),textarea,select')) {
+      const href = steps[si] && quickHref(steps[si]); if (href) location.href = href;
+    }
+  });
   // After a click on the map or a track: the current step is the last one at or before the date.
   function syncStep() {
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
-    closeOverlay(); showPos();
+    closeOverlay(); showPos(); quickEditLink();
   }
   function showPos() {
     $('pos').textContent = steps.length ? `${si + 1} of ${steps.length}` : '';
@@ -549,9 +564,10 @@
   if (D.slides === 'script') buildScript();
   else if (D.slides) buildSlides();
   else {
-    // Start at the date in the URL (#1613.5), else the first step.
-    const fromHash = parseFloat(location.hash.slice(1));
-    if (Number.isFinite(fromHash)) { setT(fromHash); syncStep(); }
+    // Start at the step in the URL (#letters12, after editing it), or the date (#1613.5), else the first step.
+    const fromHash = parseFloat(location.hash.slice(1)), atStep = steps.findIndex(st => st.key === location.hash.slice(1));
+    if (atStep >= 0) go(atStep);
+    else if (Number.isFinite(fromHash)) { setT(fromHash); syncStep(); }
     else if (steps.length) go(0);
     else setT(D.t0);
   }

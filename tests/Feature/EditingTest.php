@@ -449,3 +449,32 @@ it('marks a letter date as circa', function () {
     $this->post($this->at($this->s, '/suggestions'), ['json' => json_encode([['type' => 'letter', 'date' => 'c. 1620', 'correspondent' => 'Mästlin']])]);
     expect(App\Models\Letter::withSuggestions()->where('correspondent', 'Mästlin')->first())->circa->toBeTrue()->year->toBe(1620);
 });
+
+it('offers to add an entry between two others, dated like the one above', function () {
+    $this->s->events()->create(['year' => 1613, 'month' => 10, 'day' => 30, 'title' => 'Marries Susanna']);
+    $html = $this->get($this->at($this->s, '/edit'))->assertOk()->getContent();
+    expect($html)->toContain('class="gap"')
+        ->toContain(e($this->at($this->s, '/letters/new?year=1613&month=10&day=30')))
+        ->toContain(e($this->at($this->s, '/quotes/new?year=1613&month=10&day=30')));
+    $this->get($this->at($this->s, '/letters/new?year=1613&month=10&day=30'))
+        ->assertSee('name="year" type="number" min="-3000" max="3000" value="1613"', false)
+        ->assertSee('<option value="10" selected>October</option>', false)->assertSee('value="30" class="md"', false);
+    $this->get($this->at($this->s, '/locations/new?year=1613&month=10'))->assertOk();
+});
+
+it('puts entries with the same date in order, and never across dates', function () {
+    $a = $this->s->events()->create(['year' => 1613, 'title' => 'A']);
+    $b = $this->s->letters()->create(['year' => 1613, 'direction' => 'sent', 'correspondent' => 'B']);
+    $c = $this->s->quotes()->create(['year' => 1613, 'text' => 'C'] + $this->cites($this->s, 'X, Y, 1.', 'X, Y.'));
+    $d = $this->s->events()->create(['year' => 1614, 'title' => 'D']);
+    $html = $this->get($this->at($this->s, '/edit'))->getContent();
+    expect(substr_count($html, 'class="grip"'))->toBe(3);
+
+    $this->postJson($this->at($this->s, '/order'), ['items' => ["quotes:{$c->id}", "events:{$a->id}", "letters:{$b->id}"]])->assertOk();
+    $order = $this->s->fresh()->everything()->map(fn ($e) => $e::type().':'.$e->id)->all();
+    expect($order)->toBe(["quotes:{$c->id}", "events:{$a->id}", "letters:{$b->id}", "events:{$d->id}"]);
+    expect(collect($this->s->fresh()->toTimeline()['tracks']['quotes'])->first()['pos'])->toBe(1);
+
+    $this->postJson($this->at($this->s, '/order'), ['items' => ["events:{$d->id}", "events:{$a->id}"]])->assertStatus(422);
+    $this->postJson($this->at($this->s, '/order'), ['items' => ['events:99999']])->assertNotFound();
+});

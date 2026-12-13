@@ -20,6 +20,7 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/list', fn (App\Models\Subject $subject) => redirect()->route('subjects.entries', $subject, 301)); // its old name
     Route::get('/slides', [SubjectController::class, 'slides'])->name('subjects.slides');
     Route::get('/script', [SubjectController::class, 'script'])->name('subjects.script');
+    Route::post('/order', [SubjectController::class, 'order'])->name('subjects.order');
     Route::get('/secondary-lit.txt', [SubjectController::class, 'secondaryLit'])->name('subjects.secondary-lit');
     Route::get('/download.txt', [SubjectController::class, 'text'])->name('subjects.text');
     Route::get('/settings', [SubjectController::class, 'edit'])->name('subjects.edit');

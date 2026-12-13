@@ -62,6 +62,11 @@ class SubjectController extends Controller
             $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
         }
 
+        if (! $editing && ! $viewOnly && ! $slides) {
+            // Present on the edit link: an edit button on each step, which comes back here afterwards.
+            $data['quickEdit'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'present']));
+        }
+
         return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly', 'slides'));
     }
 
@@ -101,6 +106,26 @@ class SubjectController extends Controller
             'Content-Type' => 'text/plain; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="'.$name.'.txt"',
         ]);
+    }
+
+    /**
+     * The order of entries that share a date, after a drag on the Edit page: a list of "type:id", first to last.
+     * Every entry must have the same start date; dragging never changes a date.
+     */
+    public function order(Request $request, Subject $subject)
+    {
+        $request->validate(['items' => ['required', 'array', 'max:500'], 'items.*' => ['string', 'regex:/^(locations|events|letters|publications|quotes):\d+$/']]);
+        $entries = collect($request->input('items'))->map(function (string $item) use ($subject) {
+            [$type, $id] = explode(':', $item);
+
+            return $subject->{$type}()->findOrFail((int) $id);
+        });
+        abort_if($entries->map->tieKey()->unique()->count() !== 1, 422, 'Only entries with the same date can be reordered.');
+        foreach ($entries as $i => $e) {
+            $e::query()->whereKey($e->id)->update(['position' => $i + 1]);
+        }
+
+        return response()->json(['ok' => true]);
     }
 
     /** The whole timeline as a .txt file. */

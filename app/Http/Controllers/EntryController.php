@@ -264,8 +264,16 @@ class EntryController extends Controller
         if ($type === 'letters' && ($p = $subject->people()->find($request->integer('person')))) {
             $entry->fill(['person_id' => $p->id]); // "+ letter" on the People page
         }
+        // Prefill the date: from the map ("add a letter in 1613") or from between two entries on the Edit page.
         if ($y = $request->integer('year')) {
-            $entry->fill($type === 'locations' ? ['start_year' => $y, 'end_year' => $y] : ['year' => $y]);
+            $m = $request->integer('month') ?: null;
+            $d = $m ? ($request->integer('day') ?: null) : null;
+            if ($m && ($m > 12 || $m < 1)) {
+                [$m, $d] = [null, null];
+            }
+            $entry->fill($type === 'locations'
+                ? ['start_year' => $y, 'start_month' => $m, 'start_day' => $d, 'end_year' => $y]
+                : ['year' => $y, 'month' => $m, 'day' => $d]);
         }
 
         return view('entries.form', compact('subject', 'type', 'entry') + ['from' => $request->query('from'), 'suggest' => $this->suggestions($subject, $type)]);
@@ -289,9 +297,11 @@ class EntryController extends Controller
     /** Where to go after saving: back to the map at the entry's date if that's where you came from, else the Edit page. */
     private function done(Request $request, Subject $subject, Entry $entry, string $status)
     {
-        $url = $request->input('from') === 'map'
-            ? route('subjects.map', $subject).'#'.number_format($entry->span()[0] + 0.001, 3, '.', '')
-            : route('subjects.entries', $subject).'#'.$entry::type().'-'.$entry->id;
+        $url = match ($request->input('from')) {
+            'map' => route('subjects.map', $subject).'#'.number_format($entry->span()[0] + 0.001, 3, '.', ''),
+            'present' => route('subjects.show', $subject).'#'.$entry::type().$entry->id, // Present opens at that step again
+            default => route('subjects.entries', $subject).'#'.$entry::type().'-'.$entry->id,
+        };
 
         return redirect()->to($url)->with('status', $status);
     }

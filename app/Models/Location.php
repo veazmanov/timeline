@@ -66,6 +66,11 @@ class Location extends Entry
         return $this->belongsTo(Place::class, 'place_id');
     }
 
+    public function tieKey(): string
+    {
+        return $this->startDate()->iso();
+    }
+
     public function startDate(): PartialDate
     {
         return new PartialDate($this->start_year, $this->start_month, $this->start_day);

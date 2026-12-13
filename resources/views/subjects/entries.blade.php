@@ -47,7 +47,9 @@
       @endif
     </section>
   @endif
-  <ol class="entries">
+  {{-- entries that share a date can be put in order by dragging (⠿); dates themselves never change --}}
+  @php($ties = $groups->countBy(fn ($g) => $g->first()->tieKey()))
+  <ol class="entries with-gaps" data-order-url="{{ route('subjects.order', $subject) }}">
   @php($year = null)
   @foreach ($groups as $g)
     @php($e = $g->first())
@@ -56,8 +58,10 @@
       <li class="year" data-year>{{ $y }}</li>
       @php($year = $y)
     @endif
-    <li @class(['entry', 't-'.$e::type(), 'out' => $e::hasPresentFlag() && ! $e->present]) id="{{ $e::type() }}-{{ $e->id }}" data-type="{{ $e::type() }}">
-      <div class="when">{{ $e->dateLabel() }}</div>
+    @php($tied = $ties[$e->tieKey()] > 1)
+    <li @class(['entry', 't-'.$e::type(), 'out' => $e::hasPresentFlag() && ! $e->present, 'tied' => $tied]) id="{{ $e::type() }}-{{ $e->id }}" data-type="{{ $e::type() }}"
+      @if ($tied) data-tie="{{ $e->tieKey() }}" data-items="{{ $g->map(fn ($x) => $x::type().':'.$x->id)->join(',') }}" @endif>
+      <div class="when">@if ($tied)<span class="grip" draggable="true" title="Drag to put the entries of {{ $e->dateLabel() }} in order">⠿</span>@endif{{ $e->dateLabel() }}</div>
       <div class="what">
         {{-- anchors for the other places in a group, so links to them land here --}}
         @foreach ($g->skip(1) as $other)<span id="{{ $other::type() }}-{{ $other->id }}"></span>@endforeach
@@ -73,6 +77,14 @@
           @endif
         @endif
       </div>
+    </li>
+    {{-- hover between two entries to add one there, dated like the one above --}}
+    @php($d = $e instanceof App\Models\Location ? $e->startDate() : $e->date())
+    @php($at = ['year' => $d->year, 'month' => $d->month, 'day' => $d->day])
+    <li class="gap"><span>Add here:</span>
+      @foreach (['letters' => 'letter', 'quotes' => 'secondary lit', 'events' => 'event', 'publications' => 'book', 'locations' => 'place'] as $type => $label)
+        <a class="t-{{ $type }}" href="{{ route('entries.create', [$subject, $type] + array_filter($at)) }}">+ {{ $label }}</a>
+      @endforeach
     </li>
   @endforeach
   </ol>
@@ -90,6 +102,41 @@ document.addEventListener('change', e => { // (on the document: the suggestions 
     .catch(() => { box.checked = !box.checked; });
 });
 
+// Entries with the same date: drag the ⠿ to put them in order. The new order is saved straight away.
+(() => {
+  const list = document.querySelector('[data-order-url]'); if (!list) return;
+  let dragged = null;
+  const gapOf = li => li.nextElementSibling?.classList.contains('gap') ? li.nextElementSibling : null;
+  list.addEventListener('dragstart', e => {
+    const grip = e.target.closest?.('.grip'); if (!grip) return;
+    dragged = grip.closest('li.entry');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragged.id);
+    e.dataTransfer.setDragImage(dragged, 20, 20);
+    setTimeout(() => dragged.classList.add('dragging'));
+  });
+  list.addEventListener('dragover', e => {
+    if (!dragged) return;
+    const over = e.target.closest('li.entry');
+    if (!over || over === dragged || over.dataset.tie !== dragged.dataset.tie) return;
+    e.preventDefault();
+    const r = over.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+    const gap = gapOf(dragged);
+    if (after) (gapOf(over) || over).after(dragged); else over.before(dragged);
+    if (gap) dragged.after(gap);
+  });
+  list.addEventListener('drop', e => { if (dragged) e.preventDefault(); });
+  list.addEventListener('dragend', () => {
+    if (!dragged) return;
+    const li = dragged; dragged = null; li.classList.remove('dragging');
+    const items = [...list.querySelectorAll(`li.entry[data-tie="${li.dataset.tie}"]`)].flatMap(x => x.dataset.items.split(','));
+    fetch(list.dataset.orderUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+      'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items }) })
+      .then(r => { if (!r.ok) throw r; li.classList.add('moved'); setTimeout(() => li.classList.remove('moved'), 900); })
+      .catch(() => location.reload());
+  });
+})();
+
 // Filter the list by type, and hide year headings with nothing left under them.
 document.querySelector('[data-filters]').addEventListener('change', () => {
   const on = new Set([...document.querySelectorAll('[data-filters] input:checked')].map(i => i.value));
@@ -97,6 +144,7 @@ document.querySelector('[data-filters]').addEventListener('change', () => {
   const close = () => { if (head) head.hidden = !any; };
   for (const li of document.querySelectorAll('.entries > li')) {
     if (li.hasAttribute('data-year')) { close(); head = li; any = false; continue; }
+    if (li.classList.contains('gap')) continue;
     li.hidden = !on.has(li.dataset.type); any ||= !li.hidden;
   }
   close();

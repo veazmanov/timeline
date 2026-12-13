@@ -108,3 +108,15 @@ it('gives the Edit map the switch for putting secondary lit in or out of the pre
     $this->postJson($this->at($s, '/quotes/'.$q->id.'/present'), ['on' => false])->assertOk()->assertJson(['present' => false]);
     expect($q->fresh()->present)->toBeFalse();
 });
+
+it('lets you edit a step straight from Present, and comes back to it', function () {
+    $s = $this->subject();
+    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
+    $l = $s->letters()->create(['year' => 1599, 'direction' => 'sent', 'correspondent' => 'Mästlin', 'present' => true]);
+    $this->get($this->at($s))->assertSee('quickEdit', false);
+    $this->get('/v/'.$s->view_code)->assertDontSee('quickEdit', false);
+    $this->get($this->at($s, '/letters/'.$l->id.'/edit?from=present'))->assertSee('Back to the presentation')
+        ->assertSee('name="from" value="present"', false)->assertSee($this->at($s).'#letters'.$l->id, false);
+    $this->put($this->at($s, '/letters/'.$l->id), ['year' => 1599, 'direction' => 'sent', 'person_id' => $l->person_id, 'from' => 'present', 'present' => 1])
+        ->assertRedirect($this->at($s).'#letters'.$l->id);
+});

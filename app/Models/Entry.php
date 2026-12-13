@@ -77,6 +77,12 @@ abstract class Entry extends Model
         return [$this->date()->start(), $this->date()->end()];
     }
 
+    /** Entries with the same start date ("1613", "1613-10") form a tie, ordered by dragging on the Edit page. */
+    public function tieKey(): string
+    {
+        return $this->date()->iso();
+    }
+
     public function dateLabel(): string
     {
         return $this->date()->label();
@@ -87,7 +93,7 @@ abstract class Entry extends Model
         $p = static::datePrefixes()[0];
         $p = $p === '' ? '' : $p.'_';
 
-        return $q->orderBy($p.'year')->orderByRaw("coalesce({$p}month, 0)")->orderByRaw("coalesce({$p}day, 0)")->orderBy('id');
+        return $q->orderBy($p.'year')->orderByRaw("coalesce({$p}month, 0)")->orderByRaw("coalesce({$p}day, 0)")->orderBy('position')->orderBy('id');
     }
 
     /** Data for the public timeline page. */
@@ -96,6 +102,6 @@ abstract class Entry extends Model
         [$a, $b] = $this->span();
 
         return ['id' => $this->id, 'type' => static::type(), 'a' => $a, 'b' => $b, 'when' => $this->dateLabel(), 'title' => $this->summaryLine(),
-            'caption' => $this->caption, 'present' => $this->present ?? true, 'suggested' => (bool) $this->suggested];
+            'caption' => $this->caption, 'present' => $this->present ?? true, 'suggested' => (bool) $this->suggested, 'pos' => (int) $this->position];
     }
 }
