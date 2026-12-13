@@ -30,5 +30,6 @@ echo "== Cutting tiles"
 
 if [ "${1:-}" = "--upload" ]; then
     echo "== Uploading to the server"
+    ssh hetzner mkdir -p /var/www/timeline.app.vjbe.net/public/tiles/relief
     rsync -a --delete public/tiles/relief/ hetzner:/var/www/timeline.app.vjbe.net/public/tiles/relief/
 fi
