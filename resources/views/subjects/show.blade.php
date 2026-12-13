@@ -4,7 +4,6 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 @if (($slides ?? null) === 'slides')<style>@page { size: 1600px 900px; margin: 0; }</style>@endif
-@if (($slides ?? null) === 'script')<style>@page { size: A4; margin: 18mm 20mm; }</style>@endif
 @endpush
 @section('content')
 <div class="tl-head">
@@ -35,7 +34,7 @@
         {{-- in the bar rather than below it, so the page never scrolls; gone in the browser's own fullscreen --}}
         <span class="present-links"><a href="{{ route('subjects.entries', $subject) }}">Edit</a> ·
           <a href="{{ route('subjects.slides', $subject) }}" title="Every step as a 16:9 page, without the secondary lit">Slides PDF</a> ·
-          <a href="{{ route('subjects.script', $subject) }}" title="The secondary lit to read out, under the slide each comes after">Reading script</a></span>
+          <a href="{{ route('subjects.presenter', $subject) }}" id="open-presenter" target="presenter" title="Your own screen: the next step, your notes, and the secondary lit to read out">Presenter view</a></span>
       @endif
       <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>
@@ -47,9 +46,8 @@
 @if ($slides ?? null)
   <div id="slides-bar" class="slides-bar">
     <a href="{{ route('subjects.edit', $subject) }}">← Settings</a>
-    <span id="slides-status">{{ $slides === 'script' ? 'Writing the script…' : 'Making slides…' }}</span>
+    <span id="slides-status">Making slides…</span>
     <button type="button" onclick="print()">Save as PDF</button>
-    @if ($slides === 'script')<a href="{{ route('subjects.slides', $subject) }}">The slides</a> <a href="{{ route('subjects.secondary-lit', $subject) }}" download>As a .txt file</a>@else<a href="{{ route('subjects.script', $subject) }}">The reading script</a>@endif
     <small class="muted">In the print dialog: Save as PDF, margins None, background graphics on. Chrome gives the best result.</small>
   </div>
   <div id="slides"></div>

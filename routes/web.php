@@ -19,7 +19,7 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/edit', [SubjectController::class, 'list'])->name('subjects.entries');
     Route::get('/list', fn (App\Models\Subject $subject) => redirect()->route('subjects.entries', $subject, 301)); // its old name
     Route::get('/slides', [SubjectController::class, 'slides'])->name('subjects.slides');
-    Route::get('/script', [SubjectController::class, 'script'])->name('subjects.script');
+    Route::get('/presenter', [SubjectController::class, 'presenter'])->name('subjects.presenter');
     Route::post('/order', [SubjectController::class, 'order'])->name('subjects.order');
     Route::get('/secondary-lit.txt', [SubjectController::class, 'secondaryLit'])->name('subjects.secondary-lit');
     Route::get('/download.txt', [SubjectController::class, 'text'])->name('subjects.text');
@@ -34,6 +34,8 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::delete('/references/{source}', [App\Http\Controllers\SourceController::class, 'destroy'])->whereNumber('source')->name('sources.destroy');
     Route::post('/suggestions', [App\Http\Controllers\SuggestionController::class, 'store'])->middleware('throttle:30,1')->name('suggestions.store');
     Route::post('/suggestions/all', [App\Http\Controllers\SuggestionController::class, 'all'])->name('suggestions.all');
+    Route::get('/history', [App\Http\Controllers\HistoryController::class, 'index'])->name('history.index');
+    Route::post('/history/{change}/undo', [App\Http\Controllers\HistoryController::class, 'undo'])->whereNumber('change')->name('history.undo');
     Route::get('/places', [App\Http\Controllers\PlaceController::class, 'index'])->name('places.index');
     Route::post('/places', [App\Http\Controllers\PlaceController::class, 'store'])->name('places.store');
     Route::put('/places/{place}', [App\Http\Controllers\PlaceController::class, 'update'])->whereNumber('place')->name('places.update');

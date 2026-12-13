@@ -19,8 +19,8 @@
     <small class="muted">Every entry in date order, with notes and sources: for reading, printing or keeping.</small></p>
   <p class="download"><a href="{{ route('subjects.secondary-lit', $subject) }}" download>Download just the secondary lit as a .txt file</a>
     <small class="muted">Every passage in date order, with its date and citation, then the works cited.</small></p>
-  <p class="download"><a href="{{ route('subjects.slides', $subject) }}">Slides, as a PDF</a> · <a href="{{ route('subjects.script', $subject) }}">Reading script</a>
-    <small class="muted">Present mode as one 16:9 slide per step, without the secondary lit; and the secondary lit to read out, under the slide each comes after.</small></p>
+  <p class="download"><a href="{{ route('subjects.slides', $subject) }}">Slides, as a PDF</a>
+    <small class="muted">Present mode as one 16:9 slide per step, without the secondary lit.</small></p>
   <details class="form-part" @if ($errors->has('json')) open @endif>
     <summary>Add suggestions</summary>
     <form method="POST" action="{{ route('suggestions.store', $subject) }}" enctype="multipart/form-data" class="stack">

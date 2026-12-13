@@ -43,6 +43,9 @@ class Backup extends Command
             }
         }
 
+        // History (undoable changes) is kept for six months.
+        \App\Models\Change::where('created_at', '<', now()->subMonths(6))->delete();
+
         $size = collect(File::allFiles($dest))->sum(fn ($f) => $f->getSize());
         $this->info(sprintf('%s backed up to %s (%.1f MB)', now()->toDateTimeString(), $dest, $size / 1e6));
 

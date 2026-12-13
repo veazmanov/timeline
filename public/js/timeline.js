@@ -145,7 +145,7 @@
 
   // ---------- quotes: Present shows them if the timeline's setting says so; Edit always does ----------
   // The switch on the Edit map saves the setting for everyone with the link.
-  let quotesOn = !D.slides && (D.editing || D.presentQuotes); // the slides leave secondary lit to the reading script
+  let quotesOn = !D.slides && (D.editing || D.presentQuotes); // the slides leave secondary lit out: you read it, from the presenter view
   const qs = $('quotes-on');
   if (qs) qs.addEventListener('change', () => {
     const token = document.querySelector('meta[name=csrf-token]').content;
@@ -234,7 +234,25 @@
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
     closeOverlay(); showPos(); quickEditLink();
   }
+  // ---------- the presenter view (a second window, see presenter.js) drives this one, and follows it ----------
+  const bc = D.channel && !D.slides && 'BroadcastChannel' in window ? new BroadcastChannel('timeline-' + D.channel) : null;
+  function tell() {
+    if (!bc) return;
+    const book = document.querySelector('#overlay:not([hidden]) .book');
+    bc.postMessage({ type: 'state', si, closed: !!book?.classList.contains('closed'),
+      steps: steps.map(st => ({ key: st.key, kind: st.kind, a: st.a })) });
+  }
+  if (bc) bc.onmessage = ({ data: m }) => {
+    if (m.type === 'next') next();
+    else if (m.type === 'prev') go(si - 1);
+    else if (m.type === 'go') go(m.j);
+    else if (m.type === 'hello') tell();
+  };
+  if (D.presenterUrl && $('open-presenter')) $('open-presenter').onclick = ev => { // its own window, beside this one
+    ev.preventDefault(); window.open(D.presenterUrl, 'presenter', 'width=1200,height=800');
+  };
   function showPos() {
+    tell();
     $('pos').textContent = steps.length ? `${si + 1} of ${steps.length}` : '';
     $('prev').disabled = si <= 0;
     $('next').disabled = si >= steps.length - 1;
@@ -424,7 +442,7 @@
     o.hidden = false;
     if (closed) cover.focus({ preventScroll: true });
   }
-  function openCover(book) { book.classList.remove('closed'); }
+  function openCover(book) { book.classList.remove('closed'); tell(); }
   function closeOverlay() { $('overlay').hidden = true; }
 
   // ---------- render ----------
@@ -481,9 +499,8 @@
   // ---------- slides: every Present step as a 16:9 page, for saving as a PDF ----------
   // Each step is shown on the live map, then copied (map, caption and card) into a page of its own.
   // A book is two slides, closed then open, and one more for each letter inside it.
-  // Secondary lit is left out: it goes to the reading script, under the slide it follows.
+  // Secondary lit is left out: you read it out (the presenter view has it).
   const insideOf = e => (e.letters || []).map(letterById).filter(Boolean);
-  const titleOf = st => st.kind === 'place' ? st.s.place : st.e.title;
   function numbering() { // [step, first slide, last slide] for every step
     let n = 0;
     return steps.map(st => { const first = n + 1; n += st.kind === 'publications' ? 2 + insideOf(st.e).length : 1; return [st, first, n]; });
@@ -539,30 +556,7 @@
     document.body.classList.add('slides-done');
     status.textContent = `${n} slides. Save as PDF with ⌘P / Ctrl+P.`;
   }
-  // The reading script: each passage of secondary lit under the slide it comes after.
-  function buildScript() {
-    const nums = numbering();
-    const qs = D.tracks.quotes.filter(inShow).sort((x, y) => x.a - y.a || x.id - y.id);
-    const groups = new Map();
-    for (const q of qs) {
-      const at = nums.filter(([st]) => st.a <= q.a).pop(); // same date: after the place, event, letter or book
-      const k = at ? at[2] : 0;
-      if (!groups.has(k)) groups.set(k, { at, qs: [] });
-      groups.get(k).qs.push(q);
-    }
-    $('slides').innerHTML = `<article class="script"><h1>${esc(D.name || '')}: reading script</h1>
-      <p class="muted">Secondary literature, to read out. Each passage comes after the slide named above it.</p>
-      ${qs.length ? '' : '<p>No secondary lit on this timeline.</p>'}
-      ${[...groups.values()].map(({ at, qs }) => `<section><h2>${at ? `After slide ${at[2]} <span>${esc(titleOf(at[0]))} · ${esc(at[0].kind === 'place' ? at[0].s.when : at[0].e.when)}</span>` : 'Before slide 1'}</h2>
-        ${qs.map(q => `<div class="sc-q"><p class="sc-when">${esc(q.when)}</p><blockquote>${rich(q.text)}</blockquote>
-          ${q.source_short ? `<p class="lit-cite">${rich(q.source_short)}</p>` : ''}${q.note ? `<p class="sc-note">${rich(q.note)}</p>` : ''}</div>`).join('')}</section>`).join('')}
-    </article>`;
-    document.body.classList.add('slides-done');
-    $('slides-status').textContent = `${qs.length} passage${qs.length === 1 ? '' : 's'}. Save as PDF with ⌘P / Ctrl+P.`;
-  }
-
-  if (D.slides === 'script') buildScript();
-  else if (D.slides) buildSlides();
+  if (D.slides) buildSlides();
   else {
     // Start at the step in the URL (#letters12, after editing it), or the date (#1613.5), else the first step.
     const fromHash = parseFloat(location.hash.slice(1)), atStep = steps.findIndex(st => st.key === location.hash.slice(1));

@@ -37,7 +37,8 @@
   <button type="button" class="theme-toggle" id="theme-toggle" title="Light or dark, for this browser"></button>
 </header>
 @if (session('status'))
-  <p class="flash" role="status">{{ session('status') }}</p>
+  <p class="flash" role="status">{{ session('status') }}
+    @if (session('undo'))<form method="post" action="{{ session('undo') }}" class="flash-undo">@csrf <button class="link">Undo</button></form>@endif</p>
 @endif
 <main>
 @yield('content')

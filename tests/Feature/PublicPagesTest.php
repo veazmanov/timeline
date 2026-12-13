@@ -69,18 +69,18 @@ it('downloads the whole timeline as a .txt file', function () {
         ->and(strpos($t, '1594'))->toBeLessThan(strpos($t, '1596'));
 });
 
-it('makes slides and a reading script from the edit link only', function () {
+it('makes slides from the edit link only', function () {
     $s = $this->subject();
     $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
 
     $this->get($this->at($s, '/slides'))->assertOk()->assertSee('slides-slides', false)->assertSee('"slides":"slides"', false)
         ->assertSee('size: 1600px 900px', false)->assertDontSee('editUrls":{', false);
-    $this->get($this->at($s, '/script'))->assertOk()->assertSee('"slides":"script"', false)->assertSee('size: A4', false);
-    $this->get($this->at($s, '/settings'))->assertSee($this->at($s, '/slides'), false)->assertSee($this->at($s, '/script'), false);
+    $this->get($this->at($s, '/script'))->assertNotFound();
+    $this->get($this->at($s, '/settings'))->assertSee($this->at($s, '/slides'), false);
     $this->get('/v/'.$s->view_code.'/slides')->assertNotFound();
 });
 
-it('links the slides and script from below the Present map, but not on the view-only link', function () {
+it('links the slides and presenter view from the Present bar, but not on the view-only link', function () {
     $s = $this->subject();
     $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
     $this->get($this->at($s))->assertSee('present-links', false)->assertSee($this->at($s, '/slides'), false);
@@ -119,4 +119,14 @@ it('lets you edit a step straight from Present, and comes back to it', function 
         ->assertSee('name="from" value="present"', false)->assertSee($this->at($s).'#letters'.$l->id, false);
     $this->put($this->at($s, '/letters/'.$l->id), ['year' => 1599, 'direction' => 'sent', 'person_id' => $l->person_id, 'from' => 'present', 'present' => 1])
         ->assertRedirect($this->at($s).'#letters'.$l->id);
+});
+
+it('has a presenter view on the edit link only, linked from the Present bar', function () {
+    $s = $this->subject();
+    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
+    $this->get($this->at($s, '/presenter'))->assertOk()->assertSee('js/presenter.js', false)
+        ->assertSee('"channel":"'.$s->view_code.'"', false);
+    $this->get($this->at($s))->assertSee($this->at($s, '/presenter'), false)->assertSee('"channel":', false);
+    $this->get('/v/'.$s->view_code)->assertDontSee('"channel":', false);
+    $this->get('/v/'.$s->view_code.'/presenter')->assertNotFound();
 });

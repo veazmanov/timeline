@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 abstract class Entry extends Model
 {
+    use Recorded;
+
     protected static function booted(): void
     {
         // Suggestions stay out of everything (map, Present, lists, download) until confirmed.

@@ -10,7 +10,10 @@ trait HasImages
     protected static function bootHasImages(): void
     {
         // Delete one by one so each file goes too.
-        static::deleting(fn ($entry) => $entry->images->each->delete());
+        // After the entry, so History has already noted its pictures (to put them back on undo).
+        static::deleted(function ($entry) {
+            $entry->images->each->delete();
+        });
     }
 
     public function images(): MorphMany

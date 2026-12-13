@@ -354,6 +354,8 @@ class EntryController extends Controller
 
         return $entry->suggested
             ? redirect()->to(route('subjects.entries', $subject).'#suggestions')->with('status', 'Rejected: '.$entry->summaryLine().'.')
-            : redirect()->route('subjects.entries', $subject)->with('status', 'Deleted '.$entry::label().' ('.$entry->summaryLine().').');
+            : redirect()->route('subjects.entries', $subject)->with('status', 'Deleted '.$entry::label().' ('.$entry->summaryLine().').')
+                ->with('undo', ($c = \App\Models\Change::where('subject_id', $subject->id)->where('entry_type', $type)->where('entry_id', $entry->id)
+                    ->where('action', 'deleted')->latest('id')->first()) ? route('history.undo', [$subject, $c]) : null);
     }
 }

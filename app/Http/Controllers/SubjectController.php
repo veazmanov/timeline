@@ -45,10 +45,16 @@ class SubjectController extends Controller
         return $this->map($subject, editing: false, slides: 'slides');
     }
 
-    /** The secondary lit to read out, each passage under the number of the slide it follows. */
-    public function script(Subject $subject)
+    /**
+     * The presenter view: a second window, on your own screen, that drives Present on the projector.
+     * It shows the step on screen, the next one, your notes, and the secondary lit to read out.
+     */
+    public function presenter(Subject $subject)
     {
-        return $this->map($subject, editing: false, slides: 'script');
+        $data = $subject->toTimeline() + ['editing' => false, 'channel' => $subject->view_code,
+            'presentUrl' => route('subjects.show', $subject)];
+
+        return view('subjects.presenter', compact('subject', 'data'));
     }
 
     private function map(Subject $subject, bool $editing, bool $viewOnly = false, ?string $slides = null)
@@ -64,6 +70,8 @@ class SubjectController extends Controller
 
         if (! $editing && ! $viewOnly && ! $slides) {
             // Present on the edit link: an edit button on each step, which comes back here afterwards.
+            $data['channel'] = $subject->view_code; // the presenter view talks to this window
+            $data['presenterUrl'] = route('subjects.presenter', $subject);
             $data['quickEdit'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'present']));
         }
 
