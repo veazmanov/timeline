@@ -328,3 +328,25 @@ it('keeps extracts from a publication, in order, and shows them in Present mode'
     $p->delete();
     expect(App\Models\Extract::count())->toBe(0);
 });
+
+it('lets one picture of a publication be its title page, which always comes first', function () {
+    $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'Mysterium',
+        'image_links' => "https://drive.vjbe.net/solids.webp The nested solids\nhttps://drive.vjbe.net/tp.webp Title page"])->assertSessionHasNoErrors();
+    $p = Publication::firstOrFail();
+    // captioned "Title page", so it becomes the title page by itself, and goes first
+    expect($p->images->pluck('caption')->all())->toBe(['Title page', 'The nested solids'])
+        ->and($p->images->first()->title_page)->toBeTrue();
+    $tl = $this->s->fresh()->toTimeline()['tracks']['publications'][0]['images'];
+    expect($tl[0]['titlePage'])->toBeTrue()->and($tl[1]['titlePage'])->toBeFalse();
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('name="title_page"', false)->assertSee('No title page');
+
+    // pick the other one; then none
+    $solids = $p->images->last();
+    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'title' => 'Mysterium', 'title_page' => $solids->id])->assertSessionHasNoErrors();
+    expect($p->fresh()->images->where('title_page', true)->pluck('id')->all())->toBe([$solids->id]);
+    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'title' => 'Mysterium', 'title_page' => ''])->assertSessionHasNoErrors();
+    expect($p->fresh()->images->where('title_page', true))->toHaveCount(0);
+
+    // letters have no title pages
+    $this->get(($this->u)('/letters/new'))->assertDontSee('name="title_page"', false);
+});

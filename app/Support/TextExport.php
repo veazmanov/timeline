@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Subject;
+use Illuminate\Support\Collection;
+
+/** The whole timeline as a plain-text file: the Entries page, in date order, with every note and source. */
+class TextExport
+{
+    public static function make(Subject $subject): string
+    {
+        $out = [];
+        $out[] = trim($subject->name.' '.($subject->lifespan() ? '('.$subject->lifespan().')' : ''));
+        if ($subject->subtitle) {
+            $out[] = $subject->subtitle;
+        }
+        if ($subject->description) {
+            $out[] = '';
+            $out[] = $subject->description;
+        }
+
+        $year = null;
+        foreach ($subject->listing() as $g) {
+            $e = $g->first();
+            $y = (int) floor($e->span()[0]);
+            if ($y !== $year) {
+                $out[] = '';
+                $out[] = '';
+                $out[] = "== {$y} ==";
+                $year = $y;
+            }
+            $out[] = '';
+            $out[] = $e->dateLabel().' · '.ucfirst($e::label()).': '.self::heading($g);
+            foreach (self::body($g) as $line) {
+                $out[] = self::indent($line);
+            }
+        }
+
+        return implode("\n", $out)."\n";
+    }
+
+    private static function heading(Collection $g): string
+    {
+        $e = $g->first();
+
+        return match ($e::type()) {
+            'locations' => $g->pluck('place')->join(', ').($e->visit ? ' (visit)' : '')
+                .($g->count() === 1 && $e->modern ? ' · today '.$e->modern : ''),
+            'publications' => $e->title.($e->title_translated ? " [{$e->title_translated}]" : ''),
+            'quotes' => $e->source_short,
+            default => $e->summaryLine(),
+        };
+    }
+
+    /** @return string[] paragraphs under the heading */
+    private static function body(Collection $g): array
+    {
+        $e = $g->first();
+        $lines = [];
+
+        if ($e::type() === 'locations') {
+            foreach ($g as $l) {
+                if ($l->note) {
+                    $lines[] = ($g->count() > 1 ? $l->place.'. ' : '').$l->note;
+                }
+            }
+            foreach ($g->pluck('source')->filter()->map(fn ($s) => trim($s))->unique() as $src) {
+                $lines[] = 'Source: '.$src;
+            }
+
+            return $lines;
+        }
+
+        $lines = match ($e::type()) {
+            'events' => [$e->note],
+            'letters' => [$e->summary, trim(($e->reference ? 'Source: '.$e->reference : '').' '.($e->url ?? ''))],
+            'publications' => array_merge([$e->note], $e->extracts->map(fn ($x) => '“'.$x->text.'”'
+                .($x->translation ? ' — '.$x->translation : '').($x->locator ? ' ('.$x->locator.')' : ''))->all(), [$e->url]),
+            'quotes' => ['“'.$e->text.'”', 'Source: '.$e->source_full, $e->note],
+            default => [],
+        };
+        if ($e->caption ?? null) {
+            $lines[] = 'Caption: '.$e->caption;
+        }
+        foreach ($e->images ?? [] as $img) {
+            $lines[] = 'Picture: '.($img->caption ?: '(no caption)');
+        }
+
+        return array_values(array_filter($lines, fn ($l) => filled($l)));
+    }
+
+    private static function indent(string $text): string
+    {
+        return '    '.str_replace("\n", "\n    ", str_replace("\r\n", "\n", trim($text)));
+    }
+}

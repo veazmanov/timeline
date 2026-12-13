@@ -37,6 +37,7 @@ class EntryController extends Controller
             'captions.*' => ['nullable', 'string', 'max:1000'],
             'remove' => ['nullable', 'array'],
             'order' => ['nullable', 'array'],
+            'title_page' => ['nullable', 'integer'],
             'image_links' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
                 foreach (self::imageLinks($value) as [$url]) {
                     if (! filter_var($url, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $url)) {
@@ -95,8 +96,26 @@ class EntryController extends Controller
         }
         $position = max($position, (int) $entry->images()->max('position'));
         foreach (self::imageLinks($request->input('image_links')) as [$url, $caption]) {
-            $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position]);
+            $added[] = $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position]);
         }
+        $this->saveTitlePage($request, $entry, $added ?? []);
+    }
+
+    /** A publication's title page: the one picked on the form, or else a picture just added with the caption "Title page". */
+    private function saveTitlePage(Request $request, Entry $entry, array $added): void
+    {
+        if (! $entry instanceof \App\Models\Publication) {
+            return;
+        }
+        if ($request->has('title_page')) {
+            $id = $request->integer('title_page') ?: null;
+            $entry->images()->update(['title_page' => false]);
+            $id && $entry->images()->whereKey($id)->update(['title_page' => true]);
+        }
+        if (! $entry->images()->where('title_page', true)->exists()) {
+            collect($added)->first(fn ($img) => preg_match('/^title[ -]?page$/i', trim((string) $img->caption)))?->update(['title_page' => true]);
+        }
+        $entry->unsetRelation('images');
     }
 
     /** Extracts come as a list in the order shown on the form: blank or ticked "remove" ones go. */

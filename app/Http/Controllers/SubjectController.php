@@ -58,6 +58,17 @@ class SubjectController extends Controller
         return view('subjects.entries', ['subject' => $subject, 'groups' => $subject->listing()]);
     }
 
+    /** The whole timeline as a .txt file. */
+    public function text(Subject $subject)
+    {
+        $name = \Illuminate\Support\Str::slug($subject->name) ?: 'timeline';
+
+        return response(\App\Support\TextExport::make($subject), 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$name.'.txt"',
+        ]);
+    }
+
     public function edit(Subject $subject)
     {
         return view('subjects.form', ['subject' => $subject]);

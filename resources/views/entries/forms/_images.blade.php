@@ -10,10 +10,17 @@
           <img src="{{ $img->url() }}" alt="{{ $img->caption }}" data-zoom data-caption="{{ $img->caption }}">
           <span class="move"><button type="button" data-move="-1" aria-label="Earlier in the slideshow" title="Earlier">←</button><button type="button" data-move="1" aria-label="Later in the slideshow" title="Later">→</button></span>
           <input name="captions[{{ $img->id }}]" value="{{ old('captions.'.$img->id, $img->caption) }}" placeholder="Caption" aria-label="Caption">
+          @if ($entry instanceof App\Models\Publication)
+            <label class="check"><input type="radio" name="title_page" value="{{ $img->id }}" @checked($img->title_page)> Title page</label>
+          @endif
           <label class="check"><input type="checkbox" name="remove[]" value="{{ $img->id }}"> Remove</label>
         </div>
       @endforeach
     </div>
+    @if ($entry instanceof App\Models\Publication)
+      <label class="check"><input type="radio" name="title_page" value="" @checked($entry->images->doesntContain('title_page', true))> No title page</label>
+      <small>The title page is where the book opens in Present mode, and always comes first; the others are its figures.</small>
+    @endif
     @if ($entry->images->count() > 1)<small>← → change the order they appear in the slideshow.</small>@endif
   @endif
   <label class="field links"><span>Add by link <span class="opt">one per line, caption after a space</span></span>

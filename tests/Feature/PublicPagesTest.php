@@ -43,3 +43,28 @@ it('shows stays with the same dates as one entry, names in a row, with one line 
         ->and(substr_count($html, 'Knobloch, p. 17'))->toBe(1)
         ->and(substr_count($html, 'class="entry '))->toBe(2);
 });
+
+it('downloads the whole timeline as a .txt file', function () {
+    $s = $this->subject(['name' => 'Johannes Kepler']);
+    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right', 'note' => "Taught at the\nseminary.", 'source' => 'Caspar, 50.']);
+    $s->letters()->create(['year' => 1599, 'month' => 4, 'direction' => 'sent', 'correspondent' => 'Mästlin', 'summary' => 'On *Mysterium*.']);
+    $p = $s->publications()->create(['year' => 1596, 'title' => 'Mysterium cosmographicum', 'title_translated' => 'The Cosmic Mystery']);
+    $p->extracts()->create(['text' => 'Quid mundus', 'translation' => 'What the world', 'locator' => 'p. 3']);
+    $s->quotes()->create(['year' => 1600, 'text' => 'He left <Graz>.', 'source_full' => 'Author, Book (Place, 2000).', 'source_short' => 'Author, Book, 3.']);
+
+    $this->get($this->at($s, '/edit'))->assertSee($this->at($s, '/download.txt'), false);
+
+    $r = $this->get($this->at($s, '/download.txt'))->assertOk()
+        ->assertHeader('Content-Type', 'text/plain; charset=utf-8')
+        ->assertHeader('Content-Disposition', 'attachment; filename="johannes-kepler.txt"');
+    $t = $r->getContent();
+    expect($t)->toStartWith('Johannes Kepler')
+        ->toContain("== 1594 ==")
+        ->toContain("1594 – 1600 · Location: Graz\n    Taught at the\n    seminary.\n    Source: Caspar, 50.")
+        ->toContain('Apr 1599 · Letter: To Mästlin')
+        ->toContain('Publication: Mysterium cosmographicum [The Cosmic Mystery]')
+        ->toContain('“Quid mundus” — What the world (p. 3)')
+        ->toContain('“He left <Graz>.”')
+        ->toContain('Source: Author, Book (Place, 2000).')
+        ->and(strpos($t, '1594'))->toBeLessThan(strpos($t, '1596'));
+});

@@ -312,7 +312,7 @@
     const e = st.e, o = $('overlay'), imgs = e.images || [], xs = e.extracts || [];
     const here = locate(e.a), place = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
     const thumbs = imgs.length > 1 ? `<div class="bk-thumbs" aria-label="Pictures">${imgs.map((im, i) =>
-      `<button class="bk-thumb${i ? '' : ' on'}" data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : '';
+      `<button class="bk-thumb${i ? '' : ' on'}${im.titlePage ? ' tp' : ''}" data-i="${i}" title="${esc(im.titlePage ? 'Title page' : im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : '';
     o.innerHTML = `<article class="book${closed ? ' closed' : ''}${imgs.length ? '' : ' single'}" role="dialog" aria-modal="false" aria-label="${esc(e.title)}">
       <button class="bk-close ov-close" aria-label="Close">×</button>
       <div class="bk-cover" role="button" tabindex="0" aria-label="Open"><div class="ct">${esc(e.title)}</div><div class="ca">${esc(D.name || '')}</div><div class="cy">${esc(e.when)}</div></div>
@@ -330,12 +330,18 @@
     o.querySelector('.bk-close').onclick = closeOverlay;
     cover.onclick = () => openCover(book);
     cover.onkeydown = ev2 => { if (ev2.key === 'Enter' || ev2.key === ' ') { ev2.preventDefault(); ev2.stopPropagation(); openCover(book); } };
+    // The title page (always first) is the page the book opens at; the others are numbered figures.
+    const figs = imgs.filter(im => !im.titlePage).length;
+    const label = (im, i) => im.titlePage ? '<span class="n">Title page</span>'
+      : figs > 1 ? `<span class="n">Fig. ${i + 1 - (imgs[0].titlePage ? 1 : 0)}</span>` : '';
     let at = 0;
     const show = i => {
       at = i; const im = imgs[i];
+      book.querySelector('.bk-plate').classList.toggle('tp', !!im.titlePage);
       book.querySelector('.bk-plate img').src = im.url;
-      book.querySelector('.bk-plate img').alt = im.caption || '';
-      book.querySelector('.bk-plate figcaption').innerHTML = (imgs.length > 1 ? `<span class="n">Fig. ${i + 1}</span>` : '') + esc(im.caption || '');
+      book.querySelector('.bk-plate img').alt = im.caption || (im.titlePage ? 'Title page' : '');
+      const cap = im.titlePage && /^title[ -]?page$/i.test((im.caption || '').trim()) ? '' : esc(im.caption || '');
+      book.querySelector('.bk-plate figcaption').innerHTML = label(im, i) + cap;
       book.querySelectorAll('.bk-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
     };
     if (imgs.length) {

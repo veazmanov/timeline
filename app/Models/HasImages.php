@@ -15,6 +15,6 @@ trait HasImages
 
     public function images(): MorphMany
     {
-        return $this->morphMany(Image::class, 'imageable')->orderBy('position')->orderBy('id');
+        return $this->morphMany(Image::class, 'imageable')->orderByDesc('title_page')->orderBy('position')->orderBy('id'); // a title page comes first
     }
 }
