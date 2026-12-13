@@ -396,3 +396,16 @@ it('puts a letter about a publication inside that book', function () {
     $p->delete();
     expect($l->fresh()->publication_id)->toBeNull();
 });
+
+it('records where a letter was sent from, picked from the places the timeline knows', function () {
+    $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
+    $this->s->letters()->create(['year' => 1610, 'direction' => 'received', 'correspondent' => 'Galileo', 'correspondent_place' => 'Padua']);
+    $this->get(($this->u)('/letters/new'))->assertSee('name="sent_from"', false)->assertSeeInOrder(['>Linz</option>', '>Padua</option>'], false);
+
+    $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'Bernegger', 'sent_from' => 'Linz'])->assertSessionHasNoErrors();
+    $l = Letter::where('correspondent', 'Bernegger')->sole();
+    expect($l->sent_from)->toBe('Linz');
+    $this->get(($this->u)("/letters/{$l->id}/edit"))->assertSee('<option selected>Linz</option>', false);
+    expect(collect($this->s->fresh()->toTimeline()['tracks']['letters'])->firstWhere('id', $l->id)['sentFrom'])->toBe('Linz');
+    $this->get(($this->u)('/download.txt'))->assertSee('Sent from: Linz');
+});

@@ -210,6 +210,11 @@ class EntryController extends Controller
                     ->concat($subject->letters()->reorder()->whereNotNull('correspondent_lat')->latest('id')->get(['correspondent_place as place', 'correspondent_lat as lat', 'correspondent_lon as lon']))
                     ->unique('place')->sortBy('place')->keyBy('place')->map(fn ($p) => ['lat' => (float) $p->lat, 'lon' => (float) $p->lon]),
                 'publications' => $subject->publications()->get(['id', 'year', 'title', 'short_title']),
+                // every place the timeline knows: its stays, and where letters went to or came from
+                'sentFrom' => $subject->locations()->reorder()->pluck('place')
+                    ->concat($subject->letters()->reorder()->whereNotNull('correspondent_place')->pluck('correspondent_place'))
+                    ->concat($subject->letters()->reorder()->whereNotNull('sent_from')->pluck('sent_from'))
+                    ->map(fn ($p) => trim($p))->filter()->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
             ],
             'locations' => [
                 'places' => $subject->locations()->reorder()->latest('id')->get(['place', 'lat', 'lon', 'modern'])

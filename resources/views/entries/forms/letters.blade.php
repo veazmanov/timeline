@@ -5,6 +5,15 @@
   <label><input type="radio" name="direction" value="received" @checked(old('direction', $entry->direction) === 'received')> Received by {{ $subject->name }}</label>
   @error('direction')<p class="err">{{ $message }}</p>@enderror
 </fieldset>
+@php($from = old('sent_from', $entry->sent_from))
+<label class="field"><span>Sent from <span class="opt">optional</span></span>
+  <select name="sent_from">
+    <option value="">— where the writer was (from the timeline) —</option>
+    @foreach ($suggest['sentFrom'] as $place)<option @selected($from === $place)>{{ $place }}</option>@endforeach
+    @if (filled($from) && ! $suggest['sentFrom']->contains($from))<option selected>{{ $from }}</option>@endif
+  </select>
+  <small>Heads the letter in Present mode. Left empty: where {{ $subject->name }} was at the time for a letter he sent, the correspondent's place for one he received.</small>
+</label>
 <x-field name="correspondent" label="Correspondent" :model="$entry" required hint="Who it was to, or from" list="correspondents" autocomplete="off" />
 <datalist id="correspondents">@foreach ($suggest['correspondents'] as $c)<option value="{{ $c }}">@endforeach</datalist>
 <x-field name="correspondent_place" label="Where the correspondent was" :model="$entry" list="letter-places" autocomplete="off"

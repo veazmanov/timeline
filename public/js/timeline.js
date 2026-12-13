@@ -317,7 +317,7 @@
     // Laid out like a Penny Post letter: dateline on the right, "To NAME" centred, the text, the sender in brackets.
     const sent = l.direction !== 'received';
     const here = locate(l.a), hisPlace = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
-    const from = sent ? hisPlace : l.place;
+    const from = l.sentFrom || (sent ? hisPlace : l.place);
     const to = sent ? l.correspondent : (D.name || '');
     const signed = sent ? (D.name || '') : l.correspondent;
     const imgs = l.images || [];
