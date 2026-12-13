@@ -1,40 +1,70 @@
 #!/bin/bash
-# Run on the server: ssh hetzner bash /var/www/timeline.app.vjbe.net/deploy.sh
-# No node or Vite: the CSS and JS in public/ are served as they are.
-# The web server (www-data) owns storage/, bootstrap/cache and the SQLite file, so artisan runs as www-data;
-# the code itself stays yours, so git pull keeps working.
-set -e
+# Deploy Timeline. Run it from the repo root on your Mac (bin/deploy does the same):
+#
+#   ./deploy.sh        test, push, then update the server over ssh
+#
+# On the server it does the server half (pull, install, migrate, cache), so running it there by hand works too.
+# No sudo, like Ibid: your user is in the www-data group, which is enough to share storage/ and the database.
+set -euo pipefail
 
-APP=/var/www/timeline.app.vjbe.net
-if [ ! -d "$APP" ]; then
-    echo "deploy.sh runs on the server, in $APP (see 'Deploying' in README.md)." >&2
-    exit 1
+REMOTE_HOST="${REMOTE_HOST:-hetzner}"
+REMOTE_PATH=/var/www/timeline.app.vjbe.net
+
+bold=$(tput bold 2>/dev/null || true); green=$(tput setaf 2 2>/dev/null || true)
+red=$(tput setaf 1 2>/dev/null || true); plain=$(tput sgr0 2>/dev/null || true)
+step() { printf '\n%s==> %s%s\n' "$bold" "$1" "$plain"; }
+fail() { printf '\n%s%sStopped: %s%s\n' "$bold" "$red" "$1" "$plain" >&2; exit 1; }
+
+on_server() {
+    cd "$REMOTE_PATH"
+    if [ "${1:-}" != "pulled" ]; then
+        step "Pulling the code"
+        git pull --ff-only origin main
+        exec bash ./deploy.sh server pulled   # carry on with the version just pulled
+    fi
+
+    # Maintenance mode while code and database may disagree; always back up at the end, even if a step fails.
+    php artisan down --retry=5 >/dev/null 2>&1 || true
+    trap 'php artisan up >/dev/null 2>&1 || true' EXIT
+
+    step "Installing PHP packages"
+    composer install --no-dev --optimize-autoloader --no-interaction --quiet
+
+    # The SQLite database and storage dirs can be missing from a fresh checkout (only .gitignore files are tracked).
+    touch database/database.sqlite
+    mkdir -p storage/framework/{sessions,views,cache/data} storage/logs bootstrap/cache
+
+    step "Migrating and caching"
+    php artisan migrate --force
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+
+    # The web server (www-data) needs to write storage, the cache and the database (SQLite also writes
+    # journal files next to it). Files the web server created are already its own, so skip errors on those.
+    chgrp -R www-data storage bootstrap/cache database 2>/dev/null || true
+    chmod -R g+w storage bootstrap/cache database 2>/dev/null || true
+}
+
+# On the server itself, or called by the Mac half below.
+if [ "${1:-}" = server ] || [ "$(cd "$(dirname "$0")" && pwd -P)" = "$REMOTE_PATH" ]; then
+    [ "${1:-}" = server ] && shift
+    on_server "$@"
+    printf '\n%s%sServer updated.%s\n' "$bold" "$green" "$plain"
+    exit 0
 fi
-cd "$APP"
 
-# Ask for the sudo password before changing anything, so the site isn't half-updated while you type it.
-sudo -v
+cd "$(dirname "$0")"
+[ "$(git branch --show-current)" = main ] || fail "you're not on main."
+[ -z "$(git status --porcelain)" ] || fail "there are uncommitted changes. Commit them (or stash) first."
 
-ART="sudo -u www-data php artisan"
-# Maintenance mode while code and database disagree; always back up at the end, even if a step fails.
-$ART down --retry=5 || true
-trap '$ART up' EXIT
+step "Running tests"
+composer test
 
-git pull origin main
+step "Pushing the code"
+git push origin main
 
-# --no-scripts: package:discover writes to bootstrap/cache, which www-data owns; it runs below instead.
-composer install --no-dev --optimize-autoloader --no-scripts
+ssh "$REMOTE_HOST" "cd $REMOTE_PATH && bash ./deploy.sh server" || fail "the server half went wrong (see its output)."
 
-sudo mkdir -p storage/framework/{sessions,views,cache/data} storage/logs bootstrap/cache
-sudo touch database/database.sqlite
-# SQLite needs to create journal files next to the database, so www-data may write to the folder (via the group).
-sudo chown "$USER":www-data database && sudo chmod 775 database
-sudo chown -R www-data:www-data storage bootstrap/cache database/database.sqlite
-sudo chmod -R ug+rwX storage bootstrap/cache
-sudo chmod 664 database/database.sqlite
-
-$ART package:discover --ansi
-$ART migrate --force
-$ART config:cache
-$ART route:cache
-$ART view:cache
+printf '\n%s%sDeployed:%s https://timeline.app.vjbe.net\n' "$bold" "$green" "$plain"
+curl -sS -o /dev/null -w "https://timeline.app.vjbe.net/ -> HTTP %{http_code}\n" https://timeline.app.vjbe.net/ || true

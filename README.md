@@ -100,7 +100,9 @@ No node is needed: there is no Vite build, and Leaflet comes from cdnjs.
    composer install --no-dev --optimize-autoloader && php artisan key:generate
    bash deploy.sh && sudo -u www-data php artisan db:seed --force
    ```
-4. After that, deploy from your Mac with `bin/deploy`: it pushes, then runs `deploy.sh` on the server over `ssh -t`.
+4. After that, deploy from your Mac with `./deploy.sh` (or `bin/deploy`): it runs the tests, pushes, then runs the
+   server half over ssh (pull, then the freshly pulled script: install, migrate, cache) in maintenance mode.
+   No sudo: your user is in the www-data group, like Ibid.
 
 ## The map
 
