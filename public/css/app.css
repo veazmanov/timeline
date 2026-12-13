@@ -449,3 +449,17 @@ body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.55rem; } bod
 .source-foot .merge { display: inline-flex; align-items: center; gap: 0.4rem; }
 .source-foot .merge select { width: auto; max-width: 16rem; }
 .source-foot button { margin-left: auto; }
+
+/* ---------- secondary literature: a page of a modern book, the passage set large, the citation as its footnote ---------- */
+.lit { position: relative; width: min(44rem, 100%); max-height: 100%; overflow-y: auto; font-family: var(--serif);
+  background: var(--bg); color: var(--ink); padding: 3rem 3.5rem 2.4rem; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.lit .ov-close { top: 0.5rem; right: 0.6rem; }
+.lit-kind { margin: 0; font-variant: all-small-caps; letter-spacing: .08em; color: var(--quotes); font-size: 1rem; }
+.lit-q { position: relative; margin: 1.6rem 0 0; padding: 0; border: 0; font-style: normal; font-size: 1.6rem; line-height: 1.45; hyphens: auto; }
+.lit-q::before { content: '“'; position: absolute; left: -0.55em; top: -0.12em; font-size: 2.4em; line-height: 1; color: var(--line); }
+.lit-cite { margin: 1.4rem 0 0; text-align: right; font-size: 1.1rem; }
+.lit-cite::before { content: '— '; color: var(--soft); }
+.lit-full { margin: 2.2rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--line); max-width: 30rem; font-size: 0.9rem; color: var(--soft); }
+body.fs .lit { width: min(60rem, 100%); padding: 4rem 5rem 3rem; }
+body.fs .lit-q { font-size: 2.2rem; } body.fs .lit-cite { font-size: 1.35rem; } body.fs .lit-full { font-size: 1.05rem; }
+@media (max-width: 700px) { .lit { padding: 2rem 1.4rem; } .lit-q { font-size: 1.3rem; } .lit-q::before { display: none; } }

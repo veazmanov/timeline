@@ -40,7 +40,7 @@
       <summary>Delete this subject</summary>
       <form method="POST" action="{{ route('subjects.destroy', $subject) }}" class="stack">
         @csrf @method('DELETE')
-        <p>This deletes {{ $subject->name }} with all its locations, letters, publications and quotes, for everyone with the link. Type <code>delete</code> to confirm.</p>
+        <p>This deletes {{ $subject->name }} with all its locations, letters, publications and secondary literature, for everyone with the link. Type <code>delete</code> to confirm.</p>
         <input name="confirm" autocomplete="off" aria-label="Type delete to confirm">
         @error('confirm')<p class="err">{{ $message }}</p>@enderror
         <button class="bad">Delete for good</button>

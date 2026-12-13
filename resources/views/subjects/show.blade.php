@@ -16,7 +16,7 @@
 <div id="tl">
   <div id="mapbox"><div id="map"></div>
     @unless ($editing)
-      {{-- Present: no side column; the place and dates sit discreetly on the map, quotes in a corner --}}
+      {{-- Present: no side column; the place and dates sit discreetly on the map --}}
       <div id="caption" class="caption" aria-live="polite"></div>
       <div id="qbox" class="qbox" hidden></div>
     @endunless
@@ -37,8 +37,8 @@
       <span id="pos" class="muted"></span>
       <button id="all" class="secondary" title="Zoom out to every place">Whole map</button>
       @if ($editing)
-        <label class="qswitch" title="Show quotes from the secondary literature in Present mode, for everyone with the link">
-          <input type="checkbox" id="quotes-on" @checked($subject->present_quotes ?? true) data-url="{{ route('subjects.present-quotes', $subject) }}"> Quotes in Present</label>
+        <label class="qswitch" title="Make each piece of secondary literature a step in Present mode, for everyone with the link">
+          <input type="checkbox" id="quotes-on" @checked($subject->present_quotes ?? true) data-url="{{ route('subjects.present-quotes', $subject) }}"> Secondary lit in Present</label>
       @endif
       <div class="slidewrap">
         <input id="slider" type="range" step="any" aria-label="Date">

@@ -20,6 +20,12 @@ abstract class Entry extends Model
     /** Singular label for headings, e.g. "letter". */
     abstract public static function label(): string;
 
+    /** Plural label, e.g. "letters". */
+    public static function pluralLabel(): string
+    {
+        return \Illuminate\Support\Str::plural(static::label());
+    }
+
     /** Validation rules for the fields this type adds on top of its date(s). */
     abstract public static function fieldRules(): array;
 

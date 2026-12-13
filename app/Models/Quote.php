@@ -18,7 +18,7 @@ class Quote extends Entry
 
     public static function label(): string
     {
-        return 'quote';
+        return 'secondary lit';
     }
 
     public static function fieldRules(): array
@@ -28,6 +28,11 @@ class Quote extends Entry
             'note' => ['nullable', 'string', 'max:10000'],
             'present' => ['boolean'],
         ];
+    }
+
+    public static function pluralLabel(): string
+    {
+        return 'secondary lit';
     }
 
     public static function sourceRequired(): bool

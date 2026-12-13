@@ -14,7 +14,7 @@
 
   <p class="filters" data-filters>Show:
     @foreach (App\Models\Subject::TYPES as $type => $class)
-      <label class="tag t-{{ $type }}"><input type="checkbox" value="{{ $type }}" checked> {{ Str::plural($class::label()) }}</label>
+      <label class="tag t-{{ $type }}"><input type="checkbox" value="{{ $type }}" checked> {{ $class::pluralLabel() }}</label>
     @endforeach
   </p>
 

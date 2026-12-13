@@ -6,7 +6,7 @@
   const el = document.getElementById('tl-data');
   if (!el) return;
   const D = JSON.parse(el.textContent), $ = id => document.getElementById(id);
-  const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Quotes' };
+  const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Secondary lit' };
   const L_ = D.tracks.locations, EPS = 1e-6;
   const inShow = e => e.present !== false; // the entry's "in the presentation" tick box
   if (!D.editing) for (const type of ['events', 'letters', 'publications', 'quotes']) D.tracks[type] = D.tracks[type].filter(inShow);
@@ -196,7 +196,7 @@
     // Letters, publications and quotes in the calendar year of t.
     const y0 = Math.floor(t), y1 = y0 + 1;
     let h = '';
-    const types = D.editing ? ['events', 'letters', 'publications', 'quotes'] : ['quotes'];
+    const types = D.editing ? ['events', 'letters', 'publications', 'quotes'] : []; // Present: each is a step of its own
     for (const type of types) {
       if (type === 'quotes' && !quotesOn) continue;
       const hits = D.tracks[type].filter(e => e.a < y1 && e.b > y0);
@@ -204,7 +204,7 @@
       h += `<h3>${TRACKS[type]} in ${y0}</h3><ul class="t-${type}">` + hits.map(e =>
         `<li class="${focus === type + e.id ? 'focus' : ''}"><span class="d">${esc(e.when)}</span> ${ITEM[type](e)}${edit(type, e.id)}</li>`).join('') + '</ul>';
     }
-    if (D.createUrls) h += `<p class="adds">Add in ${y0}: ` + [['events', 'event'], ['letters', 'letter'], ['publications', 'publication'], ['quotes', 'quote'], ['locations', 'location']]
+    if (D.createUrls) h += `<p class="adds">Add in ${y0}: ` + [['events', 'event'], ['letters', 'letter'], ['publications', 'publication'], ['quotes', 'secondary lit'], ['locations', 'location']]
       .map(([type, label]) => `<a href="${D.createUrls[type].replace('year=9999', 'year=' + y0)}">${label}</a>`).join(' · ') + '</p>';
     if (!D.editing) { // Present: the year's quotes in a corner of the map, not in a side column
       $('qbox').innerHTML = h; $('qbox').hidden = !h;
@@ -218,12 +218,13 @@
   const stops = (() => { const seen = new Set();
     return [...L_].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
   const stopOf = s => stops.findIndex(x => x.a === s.a && x.b === s.b && x.visit === s.visit);
-  const ORDER = { place: 0, events: 1, letters: 2, publications: 3 };
+  const ORDER = { place: 0, events: 1, letters: 2, publications: 3, quotes: 4 };
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
     ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.a, e, key: 'events' + e.id })),
     ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
+    ...(quotesOn ? D.tracks.quotes.filter(inShow) : []).map(e => ({ kind: 'quotes', a: e.a, e, key: 'quotes' + e.id })),
   ].sort((x, y) => x.a - y.a || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0));
   let si = -1; // the current step
 
@@ -277,6 +278,7 @@
   function openOverlay(st, opts = {}) {
     if (st.kind === 'publications') return openBook(st, opts.closed);
     if (st.kind === 'letters') return openLetter(st);
+    if (st.kind === 'quotes') return openLit(st);
     const e = st.e, o = $('overlay');
     const pub = st.kind === 'publications', ev = st.kind === 'events';
     const kind = pub ? 'Publication' : ev ? 'Life event' : (e.title.startsWith('From ') ? 'Letter received' : 'Letter');
@@ -341,6 +343,20 @@
     o.innerHTML = `<article class="sheet" role="dialog" aria-modal="false" aria-label="${esc(st.e.title)}"><button class="ov-close" aria-label="Close">×</button>${letterSheet(st.e)}</article>`;
     o.querySelector('.ov-close').onclick = closeOverlay;
     wireThumbs(o, st.e.images || []);
+    o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
+    o.hidden = false;
+  }
+  // ---------- secondary literature: the passage, large, with its citation as a footnote ----------
+  function openLit(st) {
+    const e = st.e, o = $('overlay');
+    o.innerHTML = `<article class="lit" role="dialog" aria-modal="false" aria-label="Secondary literature"><button class="ov-close" aria-label="Close">×</button>
+      <p class="lit-kind">Secondary literature · ${esc(e.when)}</p>
+      <blockquote class="lit-q">${rich(e.text)}</blockquote>
+      ${e.source_short ? `<p class="lit-cite">${rich(e.source_short)}</p>` : ''}
+      ${e.source_full ? `<p class="lit-full">${rich(e.source_full)}</p>` : ''}
+      ${D.editing && e.note ? `<p class="ov-note">${rich(e.note)}</p>` : ''}
+      ${D.editing ? `<p class="ov-edit"><a href="${editHref('quotes', e.id)}">edit</a></p>` : ''}</article>`;
+    o.querySelector('.ov-close').onclick = closeOverlay;
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
     o.hidden = false;
   }

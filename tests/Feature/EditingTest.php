@@ -254,7 +254,7 @@ it('renders every entry form', function (string $type) {
 it('decides in Edit mode whether Present shows quotes, for everyone with the link', function () {
     $this->s->locations()->create(['place' => 'Prague', 'lat' => 50.09, 'lon' => 14.42, 'start_year' => 1600, 'end_year' => 1612, 'label' => 'right']);
     $this->get(($this->u)())->assertDontSee('id="quotes-on"', false)->assertSee('"presentQuotes":true', false)->assertSee('id="fold"', false);
-    $this->get(($this->u)('/map'))->assertSee('id="quotes-on"', false)->assertSee('Quotes in Present');
+    $this->get(($this->u)('/map'))->assertSee('id="quotes-on"', false)->assertSee('Secondary lit in Present');
 
     $this->postJson(($this->u)('/present-quotes'), ['on' => false])->assertOk()->assertJson(['present_quotes' => false]);
     expect($this->s->fresh()->present_quotes)->toBeFalse();
@@ -408,4 +408,11 @@ it('records where a letter was sent from, picked from the places the timeline kn
     $this->get(($this->u)("/letters/{$l->id}/edit"))->assertSee('<option selected>Linz</option>', false);
     expect(collect($this->s->fresh()->toTimeline()['tracks']['letters'])->firstWhere('id', $l->id)['sentFrom'])->toBe('Linz');
     $this->get(($this->u)('/download.txt'))->assertSee('Sent from: Linz');
+});
+
+it('calls quotes secondary literature', function () {
+    $this->get(($this->u)('/edit'))->assertSee('+ Secondary lit')->assertSee('secondary lit</label>', false);
+    $this->get(($this->u)('/quotes/new'))->assertSee('Passage');
+    $this->s->quotes()->create(['year' => 1600, 'text' => 'x'] + $this->cites($this->s, 'Caspar, 50.'));
+    $this->get(($this->u)('/download.txt'))->assertSee('Secondary lit: Caspar, 50');
 });
