@@ -248,12 +248,10 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .row1 { display: flex; gap: 0.5rem; align-items: center; }
 .row1 button { padding: 0.25rem 0.6rem; }
 #pos { font: 0.78rem var(--sans); min-width: 4.5rem; }
-#slider { padding: 0; border: 0; accent-color: var(--ink); background: none; }
 /* minimised timeline bar: arrows, counter and slider only; the map takes the room */
 .row1 .fold { padding: 0.2rem 0.6rem; }
 #tl.folded #tracks, #tl.folded #ticks { display: none; }
 .slidewrap { flex: 1; position: relative; display: flex; flex-direction: column; }
-.slidewrap #slider { width: 100%; }
 #tl.folded { grid-template-rows: minmax(320px, calc(100vh - 230px)) auto; }
 #tracks { position: relative; margin-top: 0.5rem; --now: 0%; }
 .track { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; height: 1.35rem; }
@@ -536,3 +534,5 @@ body.slides-script #tl { display: none; }
   body.slides-slides .slide { margin: 0; box-shadow: none; break-after: page; }
   body.slides-script .script { margin: 0 auto; }
 }
+.present-downloads { margin: 1rem; font-size: .9rem; color: var(--muted); }
+body.fs .present-downloads { display: none; }

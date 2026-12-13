@@ -79,3 +79,10 @@ it('makes slides and a reading script from the edit link only', function () {
     $this->get($this->at($s, '/settings'))->assertSee($this->at($s, '/slides'), false)->assertSee($this->at($s, '/script'), false);
     $this->get('/v/'.$s->view_code.'/slides')->assertNotFound();
 });
+
+it('links the slides and script from below the Present map, but not on the view-only link', function () {
+    $s = $this->subject();
+    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
+    $this->get($this->at($s))->assertSee('present-downloads', false)->assertSee($this->at($s, '/slides'), false);
+    $this->get('/v/'.$s->view_code)->assertDontSee('present-downloads', false)->assertDontSee('/slides', false);
+});

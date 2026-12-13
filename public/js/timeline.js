@@ -131,7 +131,7 @@
     }).join('');
     return `<div class="track t-${type}"><span class="tname">${name} <span class="muted">${items.length}</span></span><div class="lane">${marks}</div></div>`;
   }).join('');
-  // Year labels: under the tracks, and under the slider (shown when the timeline is minimised).
+  // Year labels under the tracks.
   function yearLabels(el) {
     const room = Math.max(2, el.clientWidth / 52);
     const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => span / s <= room) || 1000;
@@ -142,7 +142,6 @@
   function ticks() { yearLabels($('ticks')); }
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
 
-  Object.assign($('slider'), { min: D.t0, max: D.t1 - EPS });
 
   // ---------- quotes: Present shows them if the timeline's setting says so; Edit always does ----------
   // The switch on the Edit map saves the setting for everyone with the link.
@@ -242,7 +241,7 @@
     else { setT(st.a + EPS, 'frame', st.key); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd }); }
     showPos();
   }
-  // After the slider or a click on the map: the current step is the last one at or before the date.
+  // After a click on the map or a track: the current step is the last one at or before the date.
   function syncStep() {
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
     closeOverlay(); showPos();
@@ -264,8 +263,6 @@
     if (e.key === 'Escape') closeOverlay();
   });
   // While dragging, just keep the place in view; when you let go, zoom to where he is.
-  $('slider').addEventListener('input', e => { setT(+e.target.value, 'follow'); closeOverlay(); });
-  $('slider').addEventListener('change', e => { setT(+e.target.value, 'frame'); syncStep(); });
   $('all').onclick = () => allBounds && (reduce ? map.fitBounds(allBounds) : map.flyToBounds(allBounds, { duration: 0.7 }));
 
   // ---------- fullscreen: just the map and the step controls ----------
@@ -427,7 +424,6 @@
   // ---------- render ----------
   function setT(x, mode, focus) {
     t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
-    $('slider').value = t;
     const loc = locate(t);
     let active = new Set();
     if (!loc) {
