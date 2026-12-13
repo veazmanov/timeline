@@ -25,6 +25,7 @@
       <button id="next" aria-label="Next place">→</button>
       <span id="pos" class="muted"></span>
       <button id="all" class="secondary" title="Zoom out to every place">Whole map</button>
+      @if ($editing)<a id="add-letter" class="addbtn t-letters" href="{{ route('entries.create', [$subject, 'letters', 'from' => 'map']) }}" title="A new letter, dated in the year on the map">+ Letter</a>@endif
       @if ($editing)
         <label class="qswitch" title="Make each piece of secondary literature a step in Present mode, for everyone with the link">
           <input type="checkbox" id="quotes-on" @checked($subject->present_quotes ?? true) data-url="{{ route('subjects.present-quotes', $subject) }}"> Secondary lit in Present</label>

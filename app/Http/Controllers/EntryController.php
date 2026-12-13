@@ -31,6 +31,9 @@ class EntryController extends Controller
         if ($class::hasPresentFlag()) {
             $request->merge(['present' => $request->boolean('present')]);
         }
+        if ($class::type() === 'letters') {
+            $request->merge(['circa' => $request->boolean('circa')]);
+        }
         $photos = method_exists($class, 'images') ? [
             'images' => ['prohibited'], // pictures are added by link only; uploads are switched off
             'captions' => ['nullable', 'array'],
@@ -258,6 +261,9 @@ class EntryController extends Controller
             $entry->fill(['present' => true]);
         }
         // Prefill the year from the timeline ("add a letter in 1613").
+        if ($type === 'letters' && ($p = $subject->people()->find($request->integer('person')))) {
+            $entry->fill(['person_id' => $p->id]); // "+ letter" on the People page
+        }
         if ($y = $request->integer('year')) {
             $entry->fill($type === 'locations' ? ['start_year' => $y, 'end_year' => $y] : ['year' => $y]);
         }

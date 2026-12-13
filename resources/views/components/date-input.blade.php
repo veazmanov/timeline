@@ -1,4 +1,4 @@
-@props(['prefix' => '', 'model', 'label' => 'Date', 'required' => true])
+@props(['prefix' => '', 'model', 'label' => 'Date', 'required' => true, 'circa' => false])
 @php($p = $prefix === '' ? '' : $prefix.'_')
 <fieldset class="date">
   <legend>{{ $label }} @if(!$required)<span class="opt">optional</span>@endif</legend>
@@ -13,6 +13,9 @@
     </select>
   </label>
   <label>Day <input name="{{ $p }}day" type="number" min="1" max="31" value="{{ old($p.'day', $model->{$p.'day'}) }}" class="md" placeholder="–"></label>
+  @if ($circa)
+    <label class="circa"><input type="hidden" name="circa" value="0"><input type="checkbox" name="circa" value="1" @checked(old('circa', $model->circa))> Circa <small>not sure of the date: shown as “c. 1613”</small></label>
+  @endif
   @foreach (['year', 'month', 'day'] as $f)
     @error($p.$f)<p class="err">{{ $message }}</p>@enderror
   @endforeach

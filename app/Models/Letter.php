@@ -6,9 +6,9 @@ class Letter extends Entry
 {
     use HasImages, HasSource;
 
-    protected $fillable = ['year', 'month', 'day', 'direction', 'person_id', 'correspondent_place_id', 'sent_from_id', 'correspondent', 'correspondent_place', 'sent_from', 'correspondent_lat', 'correspondent_lon', 'publication_id', 'summary', 'body', 'body_translation', 'source_id', 'source_locator', 'url', 'caption', 'present'];
+    protected $fillable = ['year', 'month', 'day', 'direction', 'person_id', 'correspondent_place_id', 'sent_from_id', 'correspondent', 'correspondent_place', 'sent_from', 'correspondent_lat', 'correspondent_lon', 'publication_id', 'summary', 'body', 'body_translation', 'source_id', 'source_locator', 'url', 'caption', 'present', 'circa'];
 
-    protected $casts = ['present' => 'boolean', 'correspondent_lat' => 'float', 'correspondent_lon' => 'float'];
+    protected $casts = ['present' => 'boolean', 'circa' => 'boolean', 'correspondent_lat' => 'float', 'correspondent_lon' => 'float'];
 
     protected static function booted(): void
     {
@@ -41,6 +41,12 @@ class Letter extends Entry
         return 'letter';
     }
 
+    /** "c. 1613" when the date is a guess. */
+    public function dateLabel(): string
+    {
+        return ($this->circa ? 'c. ' : '').parent::dateLabel();
+    }
+
     public static function fieldRules(): array
     {
         return [
@@ -57,6 +63,7 @@ class Letter extends Entry
             'url' => ['nullable', 'url', 'max:2000'],
             'caption' => ['nullable', 'string', 'max:500'],
             'present' => ['boolean'],
+            'circa' => ['boolean'],
         ];
     }
 

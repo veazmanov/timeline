@@ -424,3 +424,28 @@ it('calls quotes secondary literature', function () {
     $this->s->quotes()->create(['year' => 1600, 'text' => 'x'] + $this->cites($this->s, 'Caspar, 50.'));
     $this->get(($this->u)('/download.txt'))->assertSee('Secondary lit: Caspar, 50');
 });
+
+it('keeps the new-letter form short, and prefills from the People page and the map', function () {
+    $p = $this->s->people()->create(['name' => 'Matthias Bernegger']);
+    $html = $this->get($this->at($this->s, '/letters/new?person='.$p->id))->assertOk()->getContent();
+    expect($html)->toContain('<option value="'.$p->id.'" selected')
+        ->and($html)->toMatch('/<details class="form-part" +>\s*<summary>More:/');
+    $this->get($this->at($this->s, '/people'))->assertSee($this->at($this->s, '/letters/new?person='.$p->id), false);
+    $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
+    $this->get($this->at($this->s, '/map'))->assertSee('id="add-letter"', false);
+    $this->get($this->at($this->s))->assertDontSee('id="add-letter"', false);
+});
+
+it('marks a letter date as circa', function () {
+    $this->post($this->at($this->s, '/letters'), ['year' => 1613, 'direction' => 'sent', 'person_id' => 'new', 'correspondent' => 'Bernegger', 'circa' => '1'])
+        ->assertSessionHasNoErrors();
+    $l = $this->s->letters()->first();
+    expect($l->circa)->toBeTrue()->and($l->dateLabel())->toBe('c. 1613')
+        ->and($l->toTimeline()['when'])->toBe('c. 1613');
+    $this->get($this->at($this->s, '/letters/'.$l->id.'/edit'))->assertSee('name="circa" value="1" checked', false);
+    $this->put($this->at($this->s, '/letters/'.$l->id), ['year' => 1613, 'direction' => 'sent', 'person_id' => $l->person_id])->assertSessionHasNoErrors();
+    expect($l->fresh()->circa)->toBeFalse();
+
+    $this->post($this->at($this->s, '/suggestions'), ['json' => json_encode([['type' => 'letter', 'date' => 'c. 1620', 'correspondent' => 'Mästlin']])]);
+    expect(App\Models\Letter::withSuggestions()->where('correspondent', 'Mästlin')->first())->circa->toBeTrue()->year->toBe(1620);
+});

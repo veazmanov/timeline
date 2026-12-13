@@ -1,9 +1,13 @@
 @php
   $people = $suggest['people'];
   $who = (string) old('person_id', $entry->person_id ?? ($people->isEmpty() ? 'new' : ''));
+  $moreOpen = filled(old('caption', $entry->caption)) || filled(old('body_translation', $entry->body_translation)) || filled(old('publication_id', $entry->publication_id))
+    || $entry->correspondent_place_id || $entry->sent_from_id || ($entry->exists && $entry->images()->exists())
+    || filled(old('caption')) || filled(old('body_translation')) || filled(old('publication_id'))
+    || filled(old('correspondent_place_id')) || filled(old('sent_from_id')) || $errors->hasAny(['caption', 'body_translation', 'publication_id', 'correspondent_place_id', 'correspondent_lat', 'correspondent_lon', 'sent_from_id', 'images', 'images.*']);
   $notesOpen = filled(old('summary', $entry->summary)) || filled(old('url', $entry->url)) || $entry->source_id || $errors->hasAny(['summary', 'url', 'source_id']);
 @endphp
-<x-date-input label="Date" :model="$entry" />
+<x-date-input label="Date" :model="$entry" :circa="true" />
 <fieldset class="radios">
   <legend>Direction</legend>
   <label><input type="radio" name="direction" value="sent" @checked(old('direction', $entry->direction) === 'sent')> Sent by {{ $subject->name }}</label>
@@ -23,6 +27,11 @@
   </div>
   <small>People are kept once, on the <a href="{{ route('people.index', $subject) }}">People</a> page, with where each usually was.</small>
 </fieldset>
+<x-field name="body" label="Text" :model="$entry" rows="12" hint="The letter itself, in full, as written. Put ==two equals signs== around the passages that matter: in Present they stand out and the rest fades." />
+<label class="check"><input type="hidden" name="present" value="0"><input type="checkbox" name="present" value="1" @checked(old('present', $entry->present ?? true))> In the presentation: a step of ← → in Present mode</label>
+
+<details class="form-part" @if ($moreOpen) open @endif>
+  <summary>More: places, book, caption, translation, pictures</summary>
 @include('entries.forms._pick-place', ['field' => 'correspondent_place', 'label' => 'Where the correspondent was', 'none' => '— where they usually were (from People) —', 'coords' => true])
 @include('entries.forms._pick-place', ['field' => 'sent_from', 'label' => 'Sent from', 'none' => '— where the writer was (from the timeline) —'])
 @if ($suggest['publications']->isNotEmpty())
@@ -38,12 +47,10 @@
   </label>
 @endif
 
-<h2 class="form-part">For the presentation</h2>
 <x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Under the address, e.g. Invites Bernegger to the wedding." />
-<x-field name="body" label="Text" :model="$entry" rows="12" hint="The letter itself, in full, as written. Put ==two equals signs== around the passages that matter: in Present they stand out and the rest fades." />
 <x-field name="body_translation" label="Translation" :model="$entry" rows="8" />
-<label class="check"><input type="hidden" name="present" value="0"><input type="checkbox" name="present" value="1" @checked(old('present', $entry->present ?? true))> In the presentation: a step of ← → in Present mode</label>
 @include('entries.forms._images', ['hint' => 'The letter itself, or a page of an edition.'])
+</details>
 
 <details class="form-part" @if ($notesOpen) open @endif>
   <summary>Notes and sources <span class="opt">private</span></summary>

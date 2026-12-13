@@ -65,6 +65,8 @@ details.more { border-top: 1px solid var(--line); padding-top: 0.6rem; }
 details.more summary { font: 0.85rem var(--sans); color: var(--soft); cursor: pointer; }
 details.more[open] summary { margin-bottom: 0.8rem; }
 .date .err { flex-basis: 100%; }
+.date label.circa { flex-direction: row; align-items: center; gap: 0.35rem; align-self: center; margin-top: 1rem; }
+.date label.circa small { color: var(--soft); }
 .dates, .latlon { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 @media (max-width: 560px) { .dates, .latlon { grid-template-columns: 1fr; } }
 .radios label, .check { display: flex; gap: 0.5rem; align-items: center; color: var(--ink); font-size: 0.9rem; }

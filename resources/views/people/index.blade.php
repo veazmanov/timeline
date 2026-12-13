@@ -18,7 +18,7 @@
       </div>
       <label class="field"><span>Note <span class="opt">private</span></span><textarea name="note" rows="2">{{ $p->note }}</textarea></label>
       <div class="source-foot">
-        <span class="muted">{{ $p->used }} {{ Str::plural('letter', $p->used) }}</span>
+        <span class="muted">{{ $p->used }} {{ Str::plural('letter', $p->used) }} · <a href="{{ route('entries.create', [$subject, 'letters', 'person' => $p->id]) }}">+ letter</a></span>
         @if ($people->count() > 1)
           <label class="merge">Merge into
             <select name="merge_into"><option value="">—</option>

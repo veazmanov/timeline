@@ -437,6 +437,7 @@
       b.classList.toggle('on', b.dataset.k.startsWith('locations') ? active.has(b.dataset.k) : e.a < y0 + 1 && e.b > y0);
     }
     $('tracks').style.setProperty('--now', pc(t));
+    if (D.createUrls && $('add-letter')) $('add-letter').href = D.createUrls.letters.replace('year=9999', 'year=' + Math.floor(t)); // "+ Letter" in the year in view
     // The place and dates sit discreetly on the map, in both modes.
     const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
     $('caption').innerHTML = `<b>${esc(where)}</b> <span>${esc(when)}</span>${links}`

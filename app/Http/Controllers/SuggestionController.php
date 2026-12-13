@@ -64,6 +64,11 @@ class SuggestionController extends Controller
             return [$p.'year' => $d->year, $p.'month' => $d->month, $p.'day' => $d->day];
         };
 
+        // "c. 1613" (or "ca."/"circa") for a letter: an approximate date
+        if ($type === 'letters' && is_string($item['date'] ?? null) && preg_match('/^\s*(c\.|ca\.|circa)\s*/i', $item['date'], $m)) {
+            $item['date'] = substr($item['date'], strlen($m[0]));
+            $item['circa'] = true;
+        }
         $fields = collect($item)->except(['type', 'date', 'from', 'to', 'source', 'source_full', 'page', 'images', 'extracts'])->all();
         $fields += $type === 'locations' ? $date($item['from'] ?? null, 'start_') + $date($item['to'] ?? $item['from'] ?? null, 'end_') : $date($item['date'] ?? null);
         if ($type === 'locations') {
