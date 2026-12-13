@@ -187,6 +187,10 @@
     }
     if (D.createUrls) h += `<p class="adds">Add in ${y0}: ` + [['events', 'event'], ['letters', 'letter'], ['publications', 'publication'], ['quotes', 'quote'], ['locations', 'location']]
       .map(([type, label]) => `<a href="${D.createUrls[type].replace('year=9999', 'year=' + y0)}">${label}</a>`).join(' · ') + '</p>';
+    if (!D.editing) { // Present: the year's quotes in a corner of the map, not in a side column
+      $('qbox').innerHTML = h; $('qbox').hidden = !h;
+      return;
+    }
     $('around').innerHTML = h;
     $('around').querySelector('.focus')?.scrollIntoView({ block: 'nearest' });
   }
@@ -305,7 +309,11 @@
       if (mode === 'frame') frame(loc);
       else if (mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
     }
-    L_.forEach((s, i) => dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id)));
+    L_.forEach((s, i) => {
+      dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id));
+      // A place is only named once the story has reached it.
+      dots[i].getTooltip()?.getElement()?.classList.toggle('ahead', s.a > t + EPS);
+    });
     const y0 = Math.floor(t);
     for (const b of $('tracks').querySelectorAll('button[data-k]')) {
       const e = byKey[b.dataset.k];
@@ -313,6 +321,7 @@
     }
     $('tracks').style.setProperty('--now', pc(t));
     around(t, focus);
+    if (!D.editing) $('caption').innerHTML = `<b>${esc($('where').textContent)}</b> <span>${esc($('when').textContent)}</span>`;
     history.replaceState(null, '', '#' + t.toFixed(3));
   }
 

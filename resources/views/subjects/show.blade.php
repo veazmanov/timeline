@@ -14,7 +14,13 @@
     @if ($editing)<a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>.@else Switch to Edit to add places.@endif</p>
 @else
 <div id="tl">
-  <div id="mapbox"><div id="map"></div><div id="overlay" class="overlay" hidden aria-live="polite"></div></div>
+  <div id="mapbox"><div id="map"></div>
+    @unless ($editing)
+      {{-- Present: no side column; the place and dates sit discreetly on the map, quotes in a corner --}}
+      <div id="caption" class="caption" aria-live="polite"></div>
+      <div id="qbox" class="qbox" hidden></div>
+    @endunless
+    <div id="overlay" class="overlay" hidden aria-live="polite"></div></div>
   <aside id="card" aria-live="polite">
     <div id="when"></div>
     <h2 id="where"></h2>
