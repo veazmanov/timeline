@@ -1,5 +1,5 @@
 @extends('layouts.app', ['title' => $subject->name])
-@section('body-class', 'full '.($editing ? 'editing' : 'presenting').(($slides ?? null) ? ' fs slides slides-'.$slides : ''))
+@section('body-class', 'full '.($editing ? 'editing' : 'presenting fs').(($slides ?? null) ? ' slides slides-'.$slides : ''))
 @section('nav') @unless (($viewOnly ?? false) || ($slides ?? null)) @include('subjects._nav') @endunless @endsection
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
@@ -17,21 +17,8 @@
 @else
 <div id="tl">
   <div id="mapbox"><div id="map"></div>
-    @unless ($editing)
-      {{-- Present: no side column; the place and dates sit discreetly on the map --}}
       <div id="caption" class="caption" aria-live="polite"></div>
-      <div id="qbox" class="qbox" hidden></div>
-    @endunless
     <div id="overlay" class="overlay" hidden aria-live="polite"></div></div>
-  <aside id="card" aria-live="polite">
-    <div id="when"></div>
-    <h2 id="where"></h2>
-    <div id="status"></div>
-    <p id="modern" class="muted"></p>
-    <p id="note"></p>
-    <p id="source" class="src"></p>
-    <div id="around"></div>
-  </aside>
   <div id="controls">
     <div class="row1">
       <button id="prev" aria-label="Previous place">←</button>
@@ -52,7 +39,7 @@
 </div>
 @if (! $editing && ! ($viewOnly ?? false) && ! ($slides ?? null))
   {{-- below the timeline, out of sight in fullscreen --}}
-  <p class="present-downloads">For the talk: <a href="{{ route('subjects.slides', $subject) }}">slides as a PDF</a> ·
+  <p class="present-downloads"><a href="{{ route('subjects.entries', $subject) }}">Edit</a> · For the talk: <a href="{{ route('subjects.slides', $subject) }}">slides as a PDF</a> ·
     <a href="{{ route('subjects.script', $subject) }}">reading script</a> (the secondary lit, under the slide each comes after)</p>
 @endif
 @if ($slides ?? null)

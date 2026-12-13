@@ -178,45 +178,17 @@
     const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame', b.dataset.k); syncStep();
   });
 
-  // ---------- card ----------
+  // ---------- caption ----------
   const age = (a, b) => {
     if (D.born == null || b < D.born) return '';
     const g = x => Math.max(0, Math.floor(x - D.born + 1e-9)), g1 = g(a), g2 = g(b);
     return ` · age ${g1 === g2 ? g1 : g1 + '–' + g2}`;
   };
   const editHref = (type, id) => D.editUrls[type].replace('/0/edit', '/' + id + '/edit');
-  const edit = (type, id) => D.editUrls ? ` <a class="edit" href="${editHref(type, id)}">edit</a>` : '';
-  // A single line of edit links at the bottom of the card, not one after every name.
-  const editLine = g => !D.editUrls ? '' : '<span class="edits">' + (g.length === 1
+  // Edit mode: a link to each place in view, after the date in the caption.
+  const editLine = g => !D.editUrls ? '' : ' <span class="edits">' + (g.length === 1
     ? `<a href="${editHref('locations', g[0].id)}">edit</a>`
-    : 'Edit: ' + g.map(x => `<a href="${editHref('locations', x.id)}">${esc(x.place)}</a>`).join(' · ')) + '</span>';
-  const ITEM = {
-    events: e => `<b>${esc(e.title)}</b>${e.note ? ` — ${rich(e.note)}` : ''}`,
-    letters: e => `<b>${esc(e.title)}</b>${e.summary ? ` — ${rich(e.summary)}` : ''}${e.reference ? ` <span class="src">${rich(e.reference)}</span>` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
-    publications: e => `<cite>${esc(e.full)}</cite>${e.note ? ` — ${rich(e.note)}` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
-    quotes: e => `<blockquote>${rich(e.text)}</blockquote><span class="src" title="${esc((e.source_full || '').replace(/\*/g, ''))}">${rich(e.source_short || '')}</span>`,
-  };
-  function around(t, focus) {
-    // Letters, publications and quotes in the calendar year of t.
-    const y0 = Math.floor(t), y1 = y0 + 1;
-    let h = '';
-    const types = D.editing ? ['events', 'letters', 'publications', 'quotes'] : []; // Present: each is a step of its own
-    for (const type of types) {
-      if (type === 'quotes' && !quotesOn) continue;
-      const hits = D.tracks[type].filter(e => e.a < y1 && e.b > y0);
-      if (!hits.length) continue;
-      h += `<h3>${TRACKS[type]} in ${y0}</h3><ul class="t-${type}">` + hits.map(e =>
-        `<li class="${focus === type + e.id ? 'focus' : ''}"><span class="d">${esc(e.when)}</span> ${ITEM[type](e)}${edit(type, e.id)}</li>`).join('') + '</ul>';
-    }
-    if (D.createUrls) h += `<p class="adds">Add in ${y0}: ` + [['events', 'event'], ['letters', 'letter'], ['publications', 'publication'], ['quotes', 'secondary lit'], ['locations', 'location']]
-      .map(([type, label]) => `<a href="${D.createUrls[type].replace('year=9999', 'year=' + y0)}">${label}</a>`).join(' · ') + '</p>';
-    if (!D.editing) { // Present: the year's quotes in a corner of the map, not in a side column
-      $('qbox').innerHTML = h; $('qbox').hidden = !h;
-      return;
-    }
-    $('around').innerHTML = h;
-    $('around').querySelector('.focus')?.scrollIntoView({ block: 'nearest' });
-  }
+    : 'edit ' + g.map(x => `<a href="${editHref('locations', x.id)}">${esc(x.place)}</a>`).join(' · ')) + '</span>';
 
   // ---------- stepping: places, letters and publications in date order ----------
   const stops = (() => { const seen = new Set();
@@ -266,13 +238,14 @@
   $('all').onclick = () => allBounds && (reduce ? map.fitBounds(allBounds) : map.flyToBounds(allBounds, { duration: 0.7 }));
 
   // ---------- fullscreen: just the map and the step controls ----------
+  // Present already has the fullscreen layout; the button only hides the browser around it.
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(() => document.body.classList.toggle('fs'));
+    else document.documentElement.requestFullscreen?.().catch(() => D.editing && document.body.classList.toggle('fs'));
   }
   $('fs').onclick = toggleFullscreen;
   document.addEventListener('fullscreenchange', () => {
-    document.body.classList.toggle('fs', !!document.fullscreenElement);
+    if (D.editing) document.body.classList.toggle('fs', !!document.fullscreenElement);
     setTimeout(() => map.invalidateSize(), 100);
   });
 
@@ -422,39 +395,22 @@
   function closeOverlay() { $('overlay').hidden = true; }
 
   // ---------- render ----------
-  function setT(x, mode, focus) {
+  function setT(x, mode) {
     t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
     const loc = locate(t);
-    let active = new Set();
+    let active = new Set(), when, where, links = '';
     if (!loc) {
-      $('when').textContent = yr(t) + age(t, t); $('where').textContent = ''; $('status').innerHTML = '';
-      $('modern').textContent = $('note').textContent = $('source').textContent = '';
+      when = yr(t) + age(t, t); where = '';
       route.setLatLngs([]);
     } else if (loc.kind === 'travel') {
-      $('when').textContent = (yr(loc.from.b - EPS) === yr(loc.to.a) ? yr(loc.to.a) : `${yr(loc.from.b - EPS)}–${yr(loc.to.a)}`) + age(loc.from.b - EPS, loc.to.a);
-      $('where').textContent = `${loc.from.place} → ${loc.to.place}`;
-      $('status').innerHTML = D.editing ? '<span class="pill">Between stays</span>' : '';
-      $('modern').textContent = ''; $('source').textContent = '';
-      $('note').textContent = D.editing ? `Left ${loc.from.place} (${loc.from.when}); next known at ${loc.to.place} (${loc.to.when}).` : '';
+      when = (yr(loc.from.b - EPS) === yr(loc.to.a) ? yr(loc.to.a) : `${yr(loc.from.b - EPS)}–${yr(loc.to.a)}`) + age(loc.from.b - EPS, loc.to.a);
+      where = `${loc.from.place} → ${loc.to.place}`;
       route.setLatLngs([[loc.from.lat, loc.from.lon], [loc.to.lat, loc.to.lon]]);
     } else {
       const g = loc.group, s = loc.s;
-      $('when').textContent = s.when + age(s.a, s.b - EPS);
-      $('where').textContent = g.map(x => x.place).join(', ');
-      const srcs = [...new Set(g.map(x => (x.source || '').trim()).filter(Boolean))];
-      if (!D.editing) { // Present: just the date and the place
-        $('status').innerHTML = $('modern').textContent = $('note').textContent = $('source').textContent = '';
-      } else {
-      $('status').innerHTML = (srcs.length ? '' : '<span class="pill prov">Provisional</span>')
-        + (s.visit ? '<span class="pill">Visit</span>' : '')
-        + (loc.kind === 'before' ? '<span class="pill">Not here yet</span>' : loc.kind === 'after' ? '<span class="pill">Last known place</span>' : '');
-      const mods = [...new Set(g.map(x => x.modern).filter(Boolean))];
-      $('modern').textContent = mods.length ? 'Today: ' + mods.join('; ') : '';
-      // One place: its note. Several (same dates): each note led by its place.
-      $('note').innerHTML = g.length === 1 ? rich(s.note || '')
-        : g.filter(x => x.note).map(x => `<span class="sc">${esc(x.place)}.</span> ${rich(x.note)}`).join('<br>');
-      $('source').innerHTML = (srcs.length ? 'Source: ' + rich(srcs.join('; ')) : '') + editLine(g);
-      }
+      when = s.when + age(s.a, s.b - EPS);
+      where = g.map(x => x.place).join(', ');
+      links = editLine(g);
       if (loc.kind === 'at') active = new Set(g.map(x => 'locations' + x.id));
       route.setLatLngs([]);
     }
@@ -481,12 +437,10 @@
       b.classList.toggle('on', b.dataset.k.startsWith('locations') ? active.has(b.dataset.k) : e.a < y0 + 1 && e.b > y0);
     }
     $('tracks').style.setProperty('--now', pc(t));
-    around(t, focus);
-    if (!D.editing) {
-      const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
-      $('caption').innerHTML = `<b>${esc($('where').textContent)}</b> <span>${esc($('when').textContent)}</span>`
-        + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
-    }
+    // The place and dates sit discreetly on the map, in both modes.
+    const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
+    $('caption').innerHTML = `<b>${esc(where)}</b> <span>${esc(when)}</span>${links}`
+      + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
     if (!D.slides) history.replaceState(null, '', '#' + t.toFixed(3));
   }
 
