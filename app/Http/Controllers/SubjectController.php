@@ -32,7 +32,7 @@ class SubjectController extends Controller
 
     public function create()
     {
-        return view('subjects.form', ['subject' => new Subject(['basemap' => 'osm'])]);
+        return view('subjects.form', ['subject' => new Subject(['basemap' => 'plain'])]);
     }
 
     public function store(Request $request)

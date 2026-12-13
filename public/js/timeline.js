@@ -31,25 +31,52 @@
 
   // ---------- map ----------
   const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const ESRI = 'Tiles © Esri';
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const esri = name => `https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`;
+  // [url, attribution, highest zoom the tiles exist at]. Beyond that Leaflet enlarges the last level.
   const BASE = {
     osm: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', OSM, 19],
+    plain: [`https://{s}.basemaps.cartocdn.com/rastertiles/${dark ? 'dark' : 'light'}_nolabels/{z}/{x}/{y}{r}.png`, OSM + ' © <a href="https://carto.com/attributions">CARTO</a>', 19],
+    'esri-terrain': [esri('World_Terrain_Base'), ESRI + ', USGS, NOAA', 13],
+    'esri-relief': [esri('World_Shaded_Relief'), ESRI, 13],
+    'esri-physical': [esri('World_Physical_Map'), ESRI + ', US National Park Service', 8],
+    'esri-gray': [esri('Canvas/World_Light_Gray_Base'), ESRI, 16],
     topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', OSM + ', SRTM | © OpenTopoMap (CC-BY-SA)', 17],
-    'esri-gray': ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', 'Tiles © Esri', 16],
-    'esri-relief': ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', 'Tiles © Esri', 13],
   };
   const map = L.map('map', { zoomSnap: 0.25 });
-  if (BASE[D.basemap]) L.tileLayer(BASE[D.basemap][0], { attribution: BASE[D.basemap][1], maxZoom: BASE[D.basemap][2] }).addTo(map);
+  if (BASE[D.basemap]) {
+    const [url, attribution, native] = BASE[D.basemap];
+    L.tileLayer(url, { attribution, maxNativeZoom: native, maxZoom: 18, subdomains: 'abcd', detectRetina: false }).addTo(map);
+  }
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
     .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
-    .on('click', () => setT(s.a + EPS, true)).addTo(map));
+    .on('click', () => setT(s.a + EPS, 'frame')).addTo(map));
   const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
   const X = L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: 1000,
     icon: L.divIcon({ className: 'xmark', html: `<span class="x">✕</span><span class="xl">${esc(D.name)}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }) });
   if (L_.length) {
-    map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15));
+    map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15)); // start with the whole life
     X.addTo(map);
   } else map.setView([49, 11], 4);
+  // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
+  // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const allBounds = L_.length ? L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15) : null;
+  function frame(loc) {
+    if (!loc) return;
+    let pts;
+    if (loc.kind === 'travel') pts = [loc.from, loc.to];
+    else {
+      // the last home base before this one (a visit counts from the home it left)
+      const from = loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
+      pts = [...loc.group, ...(from ? [from] : [])];
+    }
+    const b = L.latLngBounds(pts.map(p => [p.lat, p.lon]));
+    const opts = { padding: [70, 70], maxZoom: 8 };
+    reduce ? map.fitBounds(b, opts) : map.flyToBounds(b, { ...opts, duration: 0.7 });
+  }
   const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);
   map.on('zoomend', labels); labels();
 
@@ -78,7 +105,7 @@
 
   $('tracks').addEventListener('click', e => {
     const b = e.target.closest('button[data-k]'); if (!b) return;
-    const it = byKey[b.dataset.k]; setT(it.a + EPS, true, b.dataset.k);
+    const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame', b.dataset.k);
   });
 
   // ---------- card ----------
@@ -118,17 +145,20 @@
     if (loc.kind === 'travel') j = stopOf(dir > 0 ? loc.to : loc.from);
     else if (loc.kind === 'at') j = stopOf(loc.s) + dir;
     else j = dir > 0 ? stops.findIndex(s => s.a > t) : stops.map(s => s.a < t).lastIndexOf(true);
-    if (j >= 0 && j < stops.length) setT(stops[j].a + EPS, true);
+    if (j >= 0 && j < stops.length) setT(stops[j].a + EPS, 'frame');
   }
   $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
   document.addEventListener('keydown', e => {
     if (e.target.closest('input:not([type=range]),textarea,select') || e.metaKey || e.ctrlKey) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
   });
-  $('slider').addEventListener('input', e => setT(+e.target.value, true));
+  // While dragging, just keep the ✕ in view; when you let go, zoom to where he is.
+  $('slider').addEventListener('input', e => setT(+e.target.value, 'follow'));
+  $('slider').addEventListener('change', e => setT(+e.target.value, 'frame'));
+  $('all').onclick = () => allBounds && (reduce ? map.fitBounds(allBounds) : map.flyToBounds(allBounds, { duration: 0.7 }));
 
   // ---------- render ----------
-  function setT(x, pan, focus) {
+  function setT(x, mode, focus) {
     t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
     $('slider').value = t;
     const loc = locate(t);
@@ -161,7 +191,8 @@
     }
     if (loc) {
       X.setLatLng([loc.lat, loc.lon]);
-      if (pan && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
+      if (mode === 'frame') frame(loc);
+      else if (mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
       const k = loc.kind === 'travel' ? -1 : stopOf(loc.s);
       $('pos').textContent = k >= 0 ? `${k + 1} of ${stops.length}` : 'travelling';
       $('prev').disabled = !stops.length || t <= stops[0].a + 1e-5;
@@ -180,5 +211,5 @@
 
   // Start at the date in the URL (#1613.5), else the first place.
   const fromHash = parseFloat(location.hash.slice(1));
-  setT(Number.isFinite(fromHash) ? fromHash : (stops[0] ? stops[0].a + EPS : D.t0), false);
+  setT(Number.isFinite(fromHash) ? fromHash : (stops[0] ? stops[0].a + EPS : D.t0));
 })();

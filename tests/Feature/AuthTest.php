@@ -40,6 +40,17 @@ it('signs in with the link once, via a button', function () {
     $this->assertGuest();
 });
 
+it('puts the link in the email exactly as signed', function () {
+    $url = linkFor();
+    expect($url)->toContain('&');
+    $body = (new LoginLink($url, 30))->render();
+    expect($body)->toContain($url)->not->toContain('&amp;');
+
+    // and the link, copied from the email, works
+    preg_match('#https?://\\S+#', $body, $m);
+    $this->get($m[0])->assertOk();
+});
+
 it('rejects a tampered or expired link', function () {
     $url = linkFor();
     $this->post($url.'x')->assertForbidden();

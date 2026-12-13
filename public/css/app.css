@@ -152,10 +152,10 @@ body.full main { padding: 0; }
 .lbl::before { display: none; }
 .nolabels .lbl { display: none; }
 .route { stroke: var(--ink); stroke-dasharray: 4 5; stroke-width: 1.5; fill: none; opacity: 0.6; }
-.xmark { display: flex; align-items: center; pointer-events: none; }
+.xmark { position: relative; pointer-events: none; }
 .xmark .x { display: grid; place-items: center; width: 24px; height: 24px; flex: none; font: 700 20px/1 var(--sans); color: #b3261e;
   text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; transition: none; }
-.xmark .xl { margin-left: 2px; white-space: nowrap; font: 700 12px var(--sans); color: #b3261e; text-shadow: 0 0 2px #fff, 0 0 3px #fff; }
+.xmark .xl { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 12px var(--sans); color: #b3261e; text-shadow: 0 0 2px #fff, 0 0 3px #fff; }
 @media print {
   .top nav, #controls .row1, .filters, .adders, .edit { display: none; }
 }

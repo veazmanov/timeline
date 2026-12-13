@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# One-step deploy from your Mac: push, then run deploy.sh on the server.
+#   bin/deploy            (refuses if you have uncommitted changes)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ -n "$(git status --porcelain)" ]; then
+    echo "You have uncommitted changes; commit them first:" >&2
+    git status --short >&2
+    exit 1
+fi
+
+git push origin main
+ssh -t hetzner bash /var/www/timeline.app.vjbe.net/deploy.sh
+curl -sS -o /dev/null -w "https://timeline.app.vjbe.net/kepler -> HTTP %{http_code}\n" https://timeline.app.vjbe.net/kepler

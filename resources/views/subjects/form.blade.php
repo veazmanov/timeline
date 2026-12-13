@@ -16,10 +16,11 @@
     </div>
     <label class="field"><span>Base map</span>
       <select name="basemap">
-        @foreach (App\Models\Subject::BASEMAPS as $b)
-          <option value="{{ $b }}" @selected(old('basemap', $subject->basemap) === $b)>{{ $b }}</option>
+        @foreach (App\Models\Subject::BASEMAPS as $b => $label)
+          <option value="{{ $b }}" @selected(old('basemap', $subject->basemap) === $b)>{{ $label }}</option>
         @endforeach
       </select>
+      <small>The no-name maps show only the places you've entered. Picking coordinates for a location always uses OpenStreetMap.</small>
     </label>
     <button>{{ $subject->exists ? 'Save' : 'Create' }}</button>
   </form>

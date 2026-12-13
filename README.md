@@ -68,11 +68,11 @@ No node is needed: there is no Vite build, and Leaflet comes from cdnjs.
    cd /var/www && git clone https://github.com/veazmanov/timeline.git timeline.app.vjbe.net
    cd timeline.app.vjbe.net && cp .env.example .env
    # in .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://timeline.app.vjbe.net,
-   #          MAIL_* = your SMTP settings (as in reps), TIMELINE_EDITORS=victor@azmanov.net
+   #          MAIL_* = your SMTP settings (as in reps), TIMELINE_EDITORS=victor@vjbe.net
    composer install --no-dev --optimize-autoloader && php artisan key:generate
    bash deploy.sh && sudo -u www-data php artisan db:seed --force
    ```
-4. After that: push, then `ssh hetzner bash /var/www/timeline.app.vjbe.net/deploy.sh`.
+4. After that, deploy from your Mac with `bin/deploy`: it pushes, then runs `deploy.sh` on the server over `ssh -t`.
 
 ## Layout
 

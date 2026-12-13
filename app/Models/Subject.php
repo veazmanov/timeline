@@ -21,7 +21,17 @@ class Subject extends Model
     /** Slugs that would clash with the app's own URLs. */
     public const RESERVED = ['login', 'logout', 'subjects', 'up', 'css', 'js', 'favicon.ico', 'robots.txt', 'storage', 'build'];
 
-    public const BASEMAPS = ['osm', 'topo', 'esri-gray', 'esri-relief', 'none'];
+    /** Base map tiles, keyed by what the page script knows (public/js/timeline.js). */
+    public const BASEMAPS = [
+        'plain' => 'Plain: land and water, no names (CARTO)',
+        'esri-terrain' => 'Terrain, no names or borders (Esri)',
+        'esri-relief' => 'Shaded relief, no names or borders (Esri)',
+        'esri-physical' => 'Physical, no names (Esri, detailed only to zoom 8)',
+        'esri-gray' => 'Light grey, no names (Esri)',
+        'osm' => 'OpenStreetMap: modern names and roads',
+        'topo' => 'OpenTopoMap: contours, modern names',
+        'none' => 'None: just the places',
+    ];
 
     protected $fillable = ['slug', 'name', 'subtitle', 'description', 'born_year', 'born_month', 'born_day',
         'died_year', 'died_month', 'died_day', 'basemap'];
@@ -39,7 +49,7 @@ class Subject extends Model
             'name' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
-            'basemap' => ['required', Rule::in(self::BASEMAPS)],
+            'basemap' => ['required', Rule::in(array_keys(self::BASEMAPS))],
         ] + DateFields::rules('born_', required: false) + DateFields::rules('died_', required: false, notBefore: 'born_');
     }
 

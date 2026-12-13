@@ -85,3 +85,11 @@ it('shows edit links on the list and map pages when signed in', function () {
     $this->get('/kepler/list')->assertSee("/kepler/letters/{$l->id}/edit", false);
     $this->get('/kepler')->assertSee('editUrls', false);
 });
+
+it('offers the label-free base maps and rejects unknown ones', function () {
+    $this->get('/kepler/edit')->assertOk()->assertSee('Plain: land and water, no names');
+    $base = ['slug' => 'kepler', 'name' => 'Johannes Kepler'];
+    $this->put('/kepler', $base + ['basemap' => 'plain'])->assertSessionHasNoErrors();
+    expect($this->s->fresh()->basemap)->toBe('plain');
+    $this->put('/kepler', $base + ['basemap' => 'google'])->assertSessionHasErrors('basemap');
+});

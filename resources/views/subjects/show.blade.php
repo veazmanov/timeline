@@ -29,6 +29,7 @@
       <button id="prev" aria-label="Previous place">←</button>
       <button id="next" aria-label="Next place">→</button>
       <span id="pos" class="muted"></span>
+      <button id="all" class="secondary" title="Zoom out to every place">Whole map</button>
       <input id="slider" type="range" step="any" aria-label="Date">
     </div>
     <div id="tracks"></div>
