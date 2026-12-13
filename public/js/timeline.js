@@ -50,8 +50,10 @@
     'esri-gray': [esri('Canvas/World_Light_Gray_Base'), ESRI, 16],
     topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', OSM + ', SRTM | © OpenTopoMap (CC-BY-SA)', 17],
   };
-  const map = L.map('map', { zoomSnap: 0.25, maxZoom: 12 });
-  if (D.basemap === 'natural') naturalEarth(map);
+  // Building slides: no animations, so each snapshot is of a map at rest.
+  const map = L.map('map', { zoomSnap: 0.25, maxZoom: 12, ...(D.slides ? { fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false } : {}) });
+  let geoReady = Promise.resolve();
+  if (D.basemap === 'natural') geoReady = naturalEarth(map);
   else if (BASE[D.basemap]) {
     const [url, attribution, native] = BASE[D.basemap];
     L.tileLayer(url, { attribution, maxNativeZoom: native, maxZoom: 18, subdomains: 'abcd', detectRetina: false }).addTo(map);
@@ -70,7 +72,7 @@
     const lakes = geo('lakes', { className: 'ne-water', stroke: false, fillOpacity: 1 }, pane('ne-lakes', 203));
     const rivers = geo('rivers', f => ({ className: 'ne-river', weight: f.properties.scalerank <= 4 ? 1.4 : f.properties.scalerank <= 7 ? 1 : 0.6 }), pane('ne-rivers', 204));
     const borders = geo('borders', { className: 'ne-border', weight: 0.8, dashArray: '3 3' }, pane('ne-borders', 205));
-    for (const l of [land, lakes, rivers]) l.load().then(() => l.addTo(map));
+    const loads = [land, lakes, rivers].map(l => l.load().then(() => l.addTo(map)));
     // Relief: transparent shading tiles (bin/build-relief) between the land and the water. Whole world to
     // zoom 5; Europe and the Mediterranean to zoom 7, enlarged beyond that.
     const reliefPane = pane('ne-relief', 202);
@@ -86,6 +88,7 @@
     names.on('add', () => map.getContainer().classList.remove('hidenames')).on('remove', () => map.getContainer().classList.add('hidenames'));
     names.addTo(map);
     L.control.layers(null, { 'Place names': names, ...(D.reliefVersion ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
+    return Promise.all(loads).catch(() => {});
   }
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
@@ -97,7 +100,7 @@
   } else map.setView([49, 11], 4);
   // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
   // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = D.slides || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const allBounds = L_.length ? L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15) : null;
   function frame(loc) {
     if (!loc) return;
@@ -110,7 +113,7 @@
     }
     const b = L.latLngBounds(pts.map(p => [p.lat, p.lon]));
     const opts = { padding: [70, 70], maxZoom: 8 };
-    reduce ? map.fitBounds(b, opts) : map.flyToBounds(b, { ...opts, duration: 0.7 });
+    reduce ? map.fitBounds(b, { ...opts, animate: false }) : map.flyToBounds(b, { ...opts, duration: 0.7 });
   }
   const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);
   map.on('zoomend', labels); labels();
@@ -143,14 +146,14 @@
 
   // ---------- quotes: Present shows them if the timeline's setting says so; Edit always does ----------
   // The switch on the Edit map saves the setting for everyone with the link.
-  let quotesOn = D.editing || D.presentQuotes;
+  let quotesOn = !D.slides && (D.editing || D.presentQuotes); // the slides leave secondary lit to the reading script
   const qs = $('quotes-on');
   if (qs) qs.addEventListener('change', () => {
     const token = document.querySelector('meta[name=csrf-token]').content;
     fetch(qs.dataset.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ on: qs.checked }) }).catch(() => { qs.checked = !qs.checked; });
   });
-  if (!quotesOn) document.querySelector('.track.t-quotes').hidden = true;
+  if (!quotesOn) { const tq = document.querySelector('.track.t-quotes'); if (tq) tq.hidden = true; }
 
   // ---------- minimise the timeline bar (remembered in this browser) ----------
   const setFold = folded => {
@@ -488,12 +491,99 @@
       $('caption').innerHTML = `<b>${esc($('where').textContent)}</b> <span>${esc($('when').textContent)}</span>`
         + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
     }
-    history.replaceState(null, '', '#' + t.toFixed(3));
+    if (!D.slides) history.replaceState(null, '', '#' + t.toFixed(3));
   }
 
-  // Start at the date in the URL (#1613.5), else the first step.
-  const fromHash = parseFloat(location.hash.slice(1));
-  if (Number.isFinite(fromHash)) { setT(fromHash); syncStep(); }
-  else if (steps.length) go(0);
-  else setT(D.t0);
+  // ---------- slides: every Present step as a 16:9 page, for saving as a PDF ----------
+  // Each step is shown on the live map, then copied (map, caption and card) into a page of its own.
+  // A book is two slides, closed then open, and one more for each letter inside it.
+  // Secondary lit is left out: it goes to the reading script, under the slide it follows.
+  const insideOf = e => (e.letters || []).map(letterById).filter(Boolean);
+  const titleOf = st => st.kind === 'place' ? st.s.place : st.e.title;
+  function numbering() { // [step, first slide, last slide] for every step
+    let n = 0;
+    return steps.map(st => { const first = n + 1; n += st.kind === 'publications' ? 2 + insideOf(st.e).length : 1; return [st, first, n]; });
+  }
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  async function settle() {
+    await frames();
+    const t0 = performance.now();
+    while (performance.now() - t0 < 8000 && document.querySelector('#tl img.leaflet-tile:not(.leaflet-tile-loaded)'))
+      await new Promise(r => setTimeout(r, 60));
+    await Promise.all([...$('overlay').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+    await frames();
+  }
+  // A long letter or book page scrolls in Present; on paper it can't, so it is made smaller until it fits.
+  function fit() {
+    const boxes = [...$('overlay').querySelectorAll('.sheet, .lit, .ov-panel, .bk-right')].filter(b => b.offsetParent);
+    for (const box of boxes) {
+      const kids = [...box.children];
+      for (let z = 1; box.scrollHeight > box.clientHeight + 1 && z > 0.42; ) {
+        z = Math.round((z - 0.04) * 100) / 100;
+        kids.forEach(k => { k.style.zoom = z; });
+      }
+    }
+  }
+  async function buildSlides() {
+    const out = $('slides'), status = $('slides-status');
+    const nums = numbering(), total = nums.length ? nums[nums.length - 1][2] : 0;
+    await Promise.all([geoReady, document.fonts?.ready]);
+    map.invalidateSize();
+    let n = 0;
+    const snap = () => {
+      n++;
+      const page = document.createElement('section');
+      page.className = 'slide';
+      page.append($('mapbox').cloneNode(true));
+      page.insertAdjacentHTML('beforeend', `<span class="slide-n">${n}</span>`);
+      out.append(page);
+      status.textContent = `Making slide ${n} of ${total}…`;
+    };
+    for (let j = 0; j < steps.length; j++) {
+      const st = steps[j];
+      go(j); await settle(); fit(); snap();
+      if (st.kind !== 'publications') continue;
+      const book = $('overlay').querySelector('.book');
+      openCover(book); await settle(); fit(); snap();
+      for (const d of book.querySelectorAll('.bk-letter')) { // each letter inside the book, on its own
+        book.classList.add('only-letter');
+        book.querySelectorAll('.bk-letter').forEach(x => { x.open = x === d; });
+        await settle(); fit(); snap();
+      }
+    }
+    closeOverlay();
+    document.body.classList.add('slides-done');
+    status.textContent = `${n} slides. Save as PDF with ⌘P / Ctrl+P.`;
+  }
+  // The reading script: each passage of secondary lit under the slide it comes after.
+  function buildScript() {
+    const nums = numbering();
+    const qs = D.tracks.quotes.filter(inShow).sort((x, y) => x.a - y.a || x.id - y.id);
+    const groups = new Map();
+    for (const q of qs) {
+      const at = nums.filter(([st]) => st.a <= q.a).pop(); // same date: after the place, event, letter or book
+      const k = at ? at[2] : 0;
+      if (!groups.has(k)) groups.set(k, { at, qs: [] });
+      groups.get(k).qs.push(q);
+    }
+    $('slides').innerHTML = `<article class="script"><h1>${esc(D.name || '')}: reading script</h1>
+      <p class="muted">Secondary literature, to read out. Each passage comes after the slide named above it.</p>
+      ${qs.length ? '' : '<p>No secondary lit on this timeline.</p>'}
+      ${[...groups.values()].map(({ at, qs }) => `<section><h2>${at ? `After slide ${at[2]} <span>${esc(titleOf(at[0]))} · ${esc(at[0].kind === 'place' ? at[0].s.when : at[0].e.when)}</span>` : 'Before slide 1'}</h2>
+        ${qs.map(q => `<div class="sc-q"><p class="sc-when">${esc(q.when)}</p><blockquote>${rich(q.text)}</blockquote>
+          ${q.source_short ? `<p class="lit-cite">${rich(q.source_short)}</p>` : ''}${q.note ? `<p class="sc-note">${rich(q.note)}</p>` : ''}</div>`).join('')}</section>`).join('')}
+    </article>`;
+    document.body.classList.add('slides-done');
+    $('slides-status').textContent = `${qs.length} passage${qs.length === 1 ? '' : 's'}. Save as PDF with ⌘P / Ctrl+P.`;
+  }
+
+  if (D.slides === 'script') buildScript();
+  else if (D.slides) buildSlides();
+  else {
+    // Start at the date in the URL (#1613.5), else the first step.
+    const fromHash = parseFloat(location.hash.slice(1));
+    if (Number.isFinite(fromHash)) { setT(fromHash); syncStep(); }
+    else if (steps.length) go(0);
+    else setT(D.t0);
+  }
 })();

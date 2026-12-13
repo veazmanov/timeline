@@ -18,6 +18,8 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/map', [SubjectController::class, 'mapEdit'])->name('subjects.map');   // Edit: the map with notes and edit links
     Route::get('/edit', [SubjectController::class, 'list'])->name('subjects.entries');
     Route::get('/list', fn (App\Models\Subject $subject) => redirect()->route('subjects.entries', $subject, 301)); // its old name
+    Route::get('/slides', [SubjectController::class, 'slides'])->name('subjects.slides');
+    Route::get('/script', [SubjectController::class, 'script'])->name('subjects.script');
     Route::get('/download.txt', [SubjectController::class, 'text'])->name('subjects.text');
     Route::get('/settings', [SubjectController::class, 'edit'])->name('subjects.edit');
     Route::put('/', [SubjectController::class, 'update'])->name('subjects.update');

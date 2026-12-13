@@ -39,9 +39,21 @@ class SubjectController extends Controller
         return $this->map($subject, editing: true);
     }
 
-    private function map(Subject $subject, bool $editing, bool $viewOnly = false)
+    /** Present mode as a deck of 16:9 slides, one per step, for printing to PDF. Secondary lit is left out. */
+    public function slides(Subject $subject)
     {
-        $data = $subject->toTimeline() + ['editing' => $editing, 'editUrls' => null, 'createUrls' => null];
+        return $this->map($subject, editing: false, slides: 'slides');
+    }
+
+    /** The secondary lit to read out, each passage under the number of the slide it follows. */
+    public function script(Subject $subject)
+    {
+        return $this->map($subject, editing: false, slides: 'script');
+    }
+
+    private function map(Subject $subject, bool $editing, bool $viewOnly = false, ?string $slides = null)
+    {
+        $data = $subject->toTimeline() + ['editing' => $editing, 'editUrls' => null, 'createUrls' => null, 'slides' => $slides];
         if ($editing) {
             // Edit links on the card (the 0 is swapped for each entry's id).
             $data['editUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'map']));
@@ -49,7 +61,7 @@ class SubjectController extends Controller
             $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
         }
 
-        return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly'));
+        return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly', 'slides'));
     }
 
     /** Everything in date order, as a readable page. */

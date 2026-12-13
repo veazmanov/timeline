@@ -496,3 +496,43 @@ mark { background: none; color: inherit; font-weight: inherit; }
 .sh-body.has-hl mark { color: var(--lk); }
 .sh-trans.has-hl { color: color-mix(in srgb, var(--ls) 45%, var(--lp)); }
 .sh-trans.has-hl mark { color: var(--ls); }
+
+/* ---------- slides for a PDF (/slides) and the reading script (/script) ---------- */
+.slides-bar { position: sticky; top: 0; z-index: 2000; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center;
+  padding: .6rem 1rem; background: var(--bg); border-bottom: 1px solid var(--line); font-size: .9rem; }
+.slides-bar small { flex-basis: 100%; }
+/* The live map is a fixed 1600×900 stage: each step is shown there, then copied into #slides. */
+body.slides #tl { display: block; width: 1600px; height: 900px; overflow: hidden; border: 0; }
+body.slides #tl > #mapbox { width: 1600px; height: 900px; }
+body.slides #tl > #card, body.slides #tl > #controls { display: none; }
+body.slides .leaflet-control-container { display: none; }
+body.slides .ov-close { display: none; }
+body.slides .ov-main img { max-height: 18rem; }
+body.slides .bk-cover .ct { font-size: 2.2rem; }
+body.slides .book { height: min(900px, 100%); }
+body.slides-done #tl { display: none; }
+body.slides-script #tl { display: none; }
+.slide { position: relative; width: 1600px; height: 900px; overflow: hidden; margin: 0 0 24px; box-shadow: 0 0 0 1px var(--line); }
+.slide > #mapbox { position: absolute; inset: 0; }
+.slide-n { position: absolute; right: 12px; bottom: 8px; z-index: 1200; font: .8rem/1 var(--sans, sans-serif); color: var(--muted); }
+/* a letter inside a book, on its own slide: just that letter on the right-hand page */
+.book.only-letter .bk-right > :not(.bk-letters), .book.only-letter .bk-letter:not([open]), .book.only-letter .bk-letters > h2 { display: none; }
+.book.only-letter .bk-letter > summary { list-style: none; }
+.book.only-letter .bk-letter > summary::-webkit-details-marker { display: none; }
+
+.script { max-width: 40rem; margin: 2rem auto 4rem; padding: 0 1rem; font-family: var(--serif); }
+.script h1 { font-size: 1.8rem; }
+.script h2 { font-size: 1.15rem; margin: 2.2rem 0 .6rem; padding-top: .6rem; border-top: 1px solid var(--line); break-after: avoid; }
+.script h2 span { font-weight: normal; font-style: italic; color: var(--muted); }
+.script .sc-q { margin: 0 0 1.4rem; break-inside: avoid; }
+.script .sc-when { margin: 0; font-size: .85rem; color: var(--muted); }
+.script blockquote { margin: .3rem 0; font-size: 1.2rem; line-height: 1.45; font-style: normal; }
+.script .sc-note { font-size: .9rem; color: var(--muted); }
+
+@media print {
+  body.slides .slides-bar, body.slides .top, body.slides #tl { display: none !important; }
+  body.slides { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.slides main { padding: 0; }
+  body.slides-slides .slide { margin: 0; box-shadow: none; break-after: page; }
+  body.slides-script .script { margin: 0 auto; }
+}

@@ -1,8 +1,10 @@
 @extends('layouts.app', ['title' => $subject->name])
-@section('body-class', 'full '.($editing ? 'editing' : 'presenting'))
-@section('nav') @unless ($viewOnly ?? false) @include('subjects._nav') @endunless @endsection
+@section('body-class', 'full '.($editing ? 'editing' : 'presenting').(($slides ?? null) ? ' fs slides slides-'.$slides : ''))
+@section('nav') @unless (($viewOnly ?? false) || ($slides ?? null)) @include('subjects._nav') @endunless @endsection
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
+@if (($slides ?? null) === 'slides')<style>@page { size: 1600px 900px; margin: 0; }</style>@endif
+@if (($slides ?? null) === 'script')<style>@page { size: A4; margin: 18mm 20mm; }</style>@endif
 @endpush
 @section('content')
 <div class="tl-head">
@@ -50,6 +52,16 @@
     <div id="ticks"></div>
   </div>
 </div>
+@if ($slides ?? null)
+  <div id="slides-bar" class="slides-bar">
+    <a href="{{ route('subjects.edit', $subject) }}">← Settings</a>
+    <span id="slides-status">{{ $slides === 'script' ? 'Writing the script…' : 'Making slides…' }}</span>
+    <button type="button" onclick="print()">Save as PDF</button>
+    @if ($slides === 'script')<a href="{{ route('subjects.slides', $subject) }}">The slides</a>@else<a href="{{ route('subjects.script', $subject) }}">The reading script</a>@endif
+    <small class="muted">In the print dialog: Save as PDF, margins None, background graphics on. Chrome gives the best result.</small>
+  </div>
+  <div id="slides"></div>
+@endif
 <script type="application/json" id="tl-data">@json($data)</script>
 @endif
 @endsection

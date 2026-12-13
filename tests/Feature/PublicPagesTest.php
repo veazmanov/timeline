@@ -68,3 +68,14 @@ it('downloads the whole timeline as a .txt file', function () {
         ->toContain('Source: Author, Book (Place, 2000).')
         ->and(strpos($t, '1594'))->toBeLessThan(strpos($t, '1596'));
 });
+
+it('makes slides and a reading script from the edit link only', function () {
+    $s = $this->subject();
+    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
+
+    $this->get($this->at($s, '/slides'))->assertOk()->assertSee('slides-slides', false)->assertSee('"slides":"slides"', false)
+        ->assertSee('size: 1600px 900px', false)->assertDontSee('editUrls":{', false);
+    $this->get($this->at($s, '/script'))->assertOk()->assertSee('"slides":"script"', false)->assertSee('size: A4', false);
+    $this->get($this->at($s, '/settings'))->assertSee($this->at($s, '/slides'), false)->assertSee($this->at($s, '/script'), false);
+    $this->get('/v/'.$s->view_code.'/slides')->assertNotFound();
+});
