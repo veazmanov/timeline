@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\User;
 
 return [
 
@@ -62,9 +61,9 @@ return [
     */
 
     'providers' => [
+        // The app has no accounts (a timeline's private link is its key), so nobody is ever signed in.
         'users' => [
-            'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            'driver' => 'none',
         ],
 
         // 'users' => [

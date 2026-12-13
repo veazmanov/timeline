@@ -41,3 +41,12 @@ it('lists all links for whoever runs the server', function () {
     $s = $this->subject();
     $this->artisan('timeline:links')->expectsOutputToContain($s->code)->assertSuccessful();
 });
+
+it('ignores sign-in cookies and sessions left over from when the app had accounts', function () {
+    config(['session.driver' => 'database']);
+    $s = $this->subject();
+    $guard = \Illuminate\Support\Facades\Auth::guard();
+
+    $this->withCookie($guard->getRecallerName(), '1|oldtoken|oldhash')->get($this->at($s))->assertOk();
+    $this->withSession([$guard->getName() => 1])->get($this->at($s, '/list'))->assertOk();
+});
