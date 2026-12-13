@@ -91,21 +91,16 @@
   if (L_.length) {
     map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15)); // start with the whole life
   } else map.setView([49, 11], 4);
-  // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
-  // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
+  // Zoom to a step: close in on the place (or group of places) he is in, at zoom 8, where the neighbouring
+  // towns and rivers are still visible. Between stays: both ends of the journey.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const allBounds = L_.length ? L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15) : null;
+  const CLOSE = 8;
   function frame(loc) {
     if (!loc) return;
-    let pts;
-    if (loc.kind === 'travel') pts = [loc.from, loc.to];
-    else {
-      // the last home base before this one (a visit counts from the home it left)
-      const from = loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
-      pts = [...loc.group, ...(from ? [from] : [])];
-    }
+    const pts = loc.kind === 'travel' ? [loc.from, loc.to] : loc.group;
     const b = L.latLngBounds(pts.map(p => [p.lat, p.lon]));
-    const opts = { padding: [70, 70], maxZoom: 8 };
+    const opts = { padding: [80, 80], maxZoom: CLOSE };
     reduce ? map.fitBounds(b, opts) : map.flyToBounds(b, { ...opts, duration: 0.7 });
   }
   const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);

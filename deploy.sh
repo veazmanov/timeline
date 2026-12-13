@@ -12,6 +12,14 @@ if [ ! -d "$APP" ]; then
 fi
 cd "$APP"
 
+# Ask for the sudo password before changing anything, so the site isn't half-updated while you type it.
+sudo -v
+
+ART="sudo -u www-data php artisan"
+# Maintenance mode while code and database disagree; always back up at the end, even if a step fails.
+$ART down --retry=5 || true
+trap '$ART up' EXIT
+
 git pull origin main
 
 # --no-scripts: package:discover writes to bootstrap/cache, which www-data owns; it runs below instead.
@@ -25,7 +33,6 @@ sudo chown -R www-data:www-data storage bootstrap/cache database/database.sqlite
 sudo chmod -R ug+rwX storage bootstrap/cache
 sudo chmod 664 database/database.sqlite
 
-ART="sudo -u www-data php artisan"
 $ART package:discover --ansi
 $ART migrate --force
 $ART config:cache
