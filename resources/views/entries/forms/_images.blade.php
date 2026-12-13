@@ -14,11 +14,11 @@
       @endforeach
     </div>
   @endif
-  <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="photo-input">
+  <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="photo-input" aria-label="Add photos">
   <div class="photo-new"></div>
-  <small>Upload: {{ $hint ?? 'title pages, figures, the letter itself. JPEG, PNG or WebP.' }}</small>
+  <small>Upload as many as you like, all at once or a few at a time: {{ $hint ?? 'title pages, figures, the letter itself. JPEG, PNG or WebP.' }}</small>
   <label class="field links"><span>Or by link <span class="opt">one per line, caption after a space</span></span>
-    <textarea name="image_links" rows="2" placeholder="https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page">{{ old('image_links') }}</textarea>
+    <textarea name="image_links" rows="3" placeholder="https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page&#10;https://drive.vjbe.net/2026-12-13-kepler-solids.webp The nested solids">{{ old('image_links') }}</textarea>
   </label>
   @error('image_links')<p class="err">{{ $message }}</p>@enderror
   @error('images')<p class="err">{{ $message }}</p>@enderror
@@ -27,7 +27,9 @@
 @push('scripts')
 <script>
 {
+  // Choosing files again adds to the ones already picked (browsers normally replace them); × drops one.
   const input = document.querySelector('.photo-input'), list = document.querySelector('.photo-new');
+  let picked = []; // [{ file, url, caption }]
   const shrink = file => new Promise(done => {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return done(file);
     const img = new Image(), url = URL.createObjectURL(file);
@@ -42,11 +44,23 @@
     img.onerror = () => done(file);
     img.src = url;
   });
+  const keepCaptions = () => list.querySelectorAll('input').forEach((el, i) => { if (picked[i]) picked[i].caption = el.value; });
+  const render = () => {
+    const dt = new DataTransfer(); picked.forEach(p => dt.items.add(p.file)); input.files = dt.files;
+    list.innerHTML = picked.map((p, i) => `<div class="photo"><img src="${p.url}" alt="">
+      <input name="new_captions[${i}]" placeholder="Caption" aria-label="Caption">
+      <button type="button" class="link" data-drop="${i}">× Don't add</button></div>`).join('');
+    list.querySelectorAll('input').forEach((el, i) => el.value = picked[i].caption || '');
+  };
   input.addEventListener('change', async () => {
-    const files = await Promise.all([...input.files].map(shrink));
-    const dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); input.files = dt.files;
-    list.innerHTML = files.map((f, i) => `<div class="photo"><img src="${URL.createObjectURL(f)}" alt="">
-      <input name="new_captions[${i}]" placeholder="Caption" aria-label="Caption"></div>`).join('');
+    keepCaptions();
+    const fresh = [...input.files].filter(f => !picked.some(p => p.file === f));
+    for (const f of await Promise.all(fresh.map(shrink))) picked.push({ file: f, url: URL.createObjectURL(f), caption: '' });
+    render();
+  });
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-drop]'); if (!b) return;
+    keepCaptions(); picked.splice(+b.dataset.drop, 1); render();
   });
 }
 </script>
