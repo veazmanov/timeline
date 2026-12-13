@@ -74,7 +74,7 @@ class TextExport
 
         $lines = match ($e::type()) {
             'events' => [$e->note],
-            'letters' => [$e->summary, trim(($e->reference ? 'Source: '.$e->reference : '').' '.($e->url ?? ''))],
+            'letters' => [$e->summary, $e->body, $e->body_translation ? "Translation:\n".$e->body_translation : null, trim(($e->reference ? 'Source: '.$e->reference : '').' '.($e->url ?? ''))],
             'publications' => array_merge([$e->note], $e->extracts->map(fn ($x) => '“'.$x->text.'”'
                 .($x->translation ? ' — '.$x->translation : '').($x->locator ? ' ('.$x->locator.')' : ''))->all(), [$e->url]),
             'quotes' => ['“'.$e->text.'”', 'Source: '.$e->source_full, $e->note],

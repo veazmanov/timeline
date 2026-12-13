@@ -391,3 +391,10 @@ body.fs .bk-extract .orig { font-size: 1.25rem; }
 body.fs .bk-extract .trans { font-size: 1.12rem; }
 body.fs .bk-thumb img { height: 3.8rem; }
 .photos > small { display: block; margin: 0.2rem 0; }
+/* a letter's own text in its card */
+.ov-letter { margin: 0.8rem 0 0; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 1.02rem; line-height: 1.5; }
+.ov-letter p { margin: 0 0 0.6rem; }
+.ov-letter.ov-trans { color: var(--soft); font-size: 0.96rem; border-top: 0; padding-top: 0; }
+body.fs .ov-letter { font-size: 1.25rem; } body.fs .ov-letter.ov-trans { font-size: 1.12rem; }
+.letter-text summary { cursor: pointer; font: 0.8rem var(--sans); color: var(--soft); }
+.letter-text .lt { white-space: pre-line; margin: 0.3rem 0; }

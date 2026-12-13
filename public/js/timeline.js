@@ -291,6 +291,8 @@
       ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
       ${(e.extracts || []).length ? `<div class="ov-extracts">${e.extracts.map(x => `<blockquote><p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}</blockquote>`).join('')}</div>` : ''}
+      ${e.body ? `<div class="ov-letter">${paras(e.body)}</div>` : ''}
+      ${e.bodyTranslation ? `<div class="ov-letter ov-trans">${paras(e.bodyTranslation)}</div>` : ''}
       ${notes ? `<p class="ov-note">${rich(notes)}</p>` : ''}
       ${!pub && !ev && e.reference ? `<p class="src">${esc(e.reference)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}</div>`;
@@ -308,6 +310,8 @@
     o.hidden = false;
   }
   // A publication opens like a book: the title page on the left (pictures), the text on the right.
+  // Text with blank lines between paragraphs; single line breaks kept (a letter's salutation, its close).
+  const paras = text => text.trim().split(/\n\s*\n/).map(p => `<p>${rich(p).replace(/\n/g, '<br>')}</p>`).join('');
   function openBook(st, closed) {
     const e = st.e, o = $('overlay'), imgs = e.images || [], xs = e.extracts || [];
     const here = locate(e.a), place = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';

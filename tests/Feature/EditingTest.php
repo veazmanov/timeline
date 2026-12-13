@@ -350,3 +350,16 @@ it('lets one picture of a publication be its title page, which always comes firs
     // letters have no title pages
     $this->get(($this->u)('/letters/new'))->assertDontSee('name="title_page"', false);
 });
+
+it('keeps the full text of a letter and its translation, shown in Present mode and in the download, beside the private summary', function () {
+    $this->get(($this->u)('/letters/new'))->assertSee('name="body"', false)->assertSee('name="body_translation"', false);
+    $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'Bernegger', 'present' => '1',
+        'summary' => 'Invites him to the wedding.', 'body' => "Clarissime Domine,\n\nnuptias celebrabo.", 'body_translation' => "Most distinguished sir,\n\nI shall celebrate my wedding."])
+        ->assertSessionHasNoErrors();
+    $l = Letter::firstOrFail();
+    expect($l->body)->toBe("Clarissime Domine,\n\nnuptias celebrabo.");
+    $data = $this->s->fresh()->toTimeline()['tracks']['letters'][0];
+    expect($data['body'])->toContain('nuptias')->and($data['bodyTranslation'])->toContain('wedding');
+    $this->get(($this->u)('/edit'))->assertSee('nuptias celebrabo');
+    $this->get(($this->u)('/download.txt'))->assertSee('nuptias celebrabo')->assertSee('I shall celebrate my wedding.');
+});
