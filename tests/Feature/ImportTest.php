@@ -10,6 +10,7 @@ it('imports the Kepler file from the old app, at a new private link', function (
     $k = Subject::firstOrFail();
     expect($k->name)->toBe('Johannes Kepler')
         ->and($k->code)->toHaveLength(10)
+        ->and($k->basemap)->toBe('natural')
         ->and($k->born()->label())->toBe('27 Dec 1571')
         ->and($k->locations)->toHaveCount(13);
 

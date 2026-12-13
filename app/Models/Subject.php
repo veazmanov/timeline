@@ -27,6 +27,7 @@ class Subject extends Model
 
     /** Base map tiles, keyed by what the page script knows (public/js/timeline.js). */
     public const BASEMAPS = [
+        'natural' => 'Natural Earth: land, water and rivers, no names (from this server, no outside requests)',
         'plain' => 'Plain: land and water, no names (CARTO)',
         'esri-terrain' => 'Terrain, no names or borders (Esri)',
         'esri-relief' => 'Shaded relief, no names or borders (Esri)',
@@ -57,7 +58,7 @@ class Subject extends Model
     /** A new timeline with its own private link. */
     public static function start(array $attributes): self
     {
-        $subject = new self($attributes + ['basemap' => 'plain']);
+        $subject = new self($attributes + ['basemap' => 'natural']);
         $subject->code = self::newCode();
         $subject->save();
 
@@ -148,6 +149,8 @@ class Subject extends Model
             't0' => $t0 === null ? null : min($t0, $spans->min('a') ?? $t0),
             't1' => $t1 === null ? null : max($t1, $spans->max('b') ?? $t1),
             'basemap' => $this->basemap,
+            'geoBase' => asset('geo'),
+            'geoVersion' => @filemtime(public_path('geo/land.json')) ?: 0,
             'tracks' => $tracks,
         ];
     }

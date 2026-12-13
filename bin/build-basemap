@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Rebuild public/geo/*.json, the self-hosted base map, from Natural Earth (public domain).
+# Needs git and node (for npx mapshaper). Only needed to change the detail or add layers:
+# the built files are committed, so the server never runs this.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+echo "== Fetching Natural Earth 1:10m layers"
+git clone -q --depth 1 --filter=blob:none --sparse https://github.com/nvkelso/natural-earth-vector "$TMP/ne"
+( cd "$TMP/ne" && git sparse-checkout set --no-cone \
+    /geojson/ne_10m_land.geojson /geojson/ne_10m_lakes.geojson /geojson/ne_10m_lakes_europe.geojson \
+    /geojson/ne_10m_rivers_lake_centerlines.geojson /geojson/ne_10m_rivers_europe.geojson \
+    /geojson/ne_10m_admin_0_boundary_lines_land.geojson )
+G="$TMP/ne/geojson"
+MS="npx -y mapshaper@0.6"
+OUT=public/geo
+mkdir -p "$OUT"
+
+# Simplify to a few % of the points (still sharp to about zoom 9) and round to ~100 m.
+echo "== Simplifying"
+$MS "$G/ne_10m_land.geojson" -simplify 12% keep-shapes -filter-fields \
+    -o "$OUT/land.json" precision=0.001 format=geojson geojson-type=FeatureCollection
+$MS "$G/ne_10m_lakes.geojson" "$G/ne_10m_lakes_europe.geojson" combine-files -merge-layers force \
+    -simplify 15% keep-shapes -filter-fields -o "$OUT/lakes.json" precision=0.001 format=geojson geojson-type=FeatureCollection
+$MS "$G/ne_10m_rivers_lake_centerlines.geojson" "$G/ne_10m_rivers_europe.geojson" combine-files -merge-layers force \
+    -filter-fields scalerank -simplify 15% -o "$OUT/rivers.json" precision=0.001 format=geojson geojson-type=FeatureCollection
+$MS "$G/ne_10m_admin_0_boundary_lines_land.geojson" -simplify 12% -filter-fields \
+    -o "$OUT/borders.json" precision=0.001 format=geojson geojson-type=FeatureCollection
+
+ls -lh "$OUT"

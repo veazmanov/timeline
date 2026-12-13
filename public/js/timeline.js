@@ -44,10 +44,32 @@
     'esri-gray': [esri('Canvas/World_Light_Gray_Base'), ESRI, 16],
     topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', OSM + ', SRTM | © OpenTopoMap (CC-BY-SA)', 17],
   };
-  const map = L.map('map', { zoomSnap: 0.25 });
-  if (BASE[D.basemap]) {
+  const map = L.map('map', { zoomSnap: 0.25, maxZoom: 12 });
+  if (D.basemap === 'natural') naturalEarth(map);
+  else if (BASE[D.basemap]) {
     const [url, attribution, native] = BASE[D.basemap];
     L.tileLayer(url, { attribution, maxNativeZoom: native, maxZoom: 18, subdomains: 'abcd', detectRetina: false }).addTo(map);
+  }
+  // Natural Earth, drawn from GeoJSON files on this server (built by bin/build-basemap): no tiles, no names.
+  function naturalEarth(map) {
+    map.getContainer().classList.add('natural');
+    map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a>');
+    const pane = (name, z) => { map.createPane(name).style.zIndex = z; return name; };
+    const geo = (file, style, paneName) => {
+      const layer = L.geoJSON(null, { style, pane: paneName, interactive: false });
+      layer.load = () => layer.loaded ||= fetch(`${D.geoBase}/${file}.json?v=${D.geoVersion}`).then(r => r.json()).then(j => layer.addData(j));
+      return layer;
+    };
+    const land = geo('land', { className: 'ne-land', stroke: false, fillOpacity: 1 }, pane('ne-land', 201));
+    const lakes = geo('lakes', { className: 'ne-water', stroke: false, fillOpacity: 1 }, pane('ne-lakes', 202));
+    const rivers = geo('rivers', f => ({ className: 'ne-river', weight: f.properties.scalerank <= 4 ? 1.4 : f.properties.scalerank <= 7 ? 1 : 0.6 }), pane('ne-rivers', 203));
+    const borders = geo('borders', { className: 'ne-border', weight: 0.8, dashArray: '3 3' }, pane('ne-borders', 204));
+    for (const l of [land, lakes, rivers]) l.load().then(() => l.addTo(map));
+    borders.on('add', () => borders.load());
+    const names = L.layerGroup(); // a stand-in: switching it toggles the place labels
+    names.on('add', () => map.getContainer().classList.remove('hidenames')).on('remove', () => map.getContainer().classList.add('hidenames'));
+    names.addTo(map);
+    L.control.layers(null, { 'Place names': names, 'Rivers': rivers, 'Lakes': lakes, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
   }
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })

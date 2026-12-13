@@ -45,7 +45,7 @@ class ImportYaml extends Command
                 'name' => $this->option('name') ?: (($y['subject'] ?? '') ?: ($y['title'] ?? $fallback)),
                 'subtitle' => $y['subtitle'] ?? (isset($y['title']) && $this->option('name') ? $y['title'] : null),
                 'description' => $y['description'] ?? null,
-                'basemap' => is_string($y['basemap'] ?? null) && isset(Subject::BASEMAPS[$y['basemap']]) ? $y['basemap'] : 'plain',
+                'basemap' => 'natural', // the file's tile map is ignored: the self-hosted map needs no outside service
             ] + $date($y['born'] ?? null, 'born') + $date($y['died'] ?? null, 'died'));
 
             $prevTo = null;

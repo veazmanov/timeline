@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-{{-- Timeline links are private keys: don't pass them on to sites linked from a page. --}}
-<meta name="referrer" content="no-referrer">
+{{-- Timeline links are private keys: other sites only ever see the bare origin, never /t/{code}.
+     (Not no-referrer: OpenStreetMap's tile servers refuse requests without one.) --}}
+<meta name="referrer" content="strict-origin">
 <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name') }}</title>
 @stack('head')
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
