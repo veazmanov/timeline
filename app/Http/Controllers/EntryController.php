@@ -32,12 +32,9 @@ class EntryController extends Controller
             $request->merge(['present' => $request->boolean('present')]);
         }
         $photos = method_exists($class, 'images') ? [
-            'images' => ['nullable', 'array', 'max:20'],
-            'images.*' => ['image', 'mimes:jpeg,png,webp,gif', 'max:8192'],
+            'images' => ['prohibited'], // pictures are added by link only; uploads are switched off
             'captions' => ['nullable', 'array'],
             'captions.*' => ['nullable', 'string', 'max:1000'],
-            'new_captions' => ['nullable', 'array'],
-            'new_captions.*' => ['nullable', 'string', 'max:1000'],
             'remove' => ['nullable', 'array'],
             'image_links' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
                 foreach (self::imageLinks($value) as [$url]) {
@@ -67,7 +64,7 @@ class EntryController extends Controller
         return $out;
     }
 
-    /** Store new photos, update captions, remove ticked ones. Files go to storage/app/private/images/{subject}/. */
+    /** Add pictures by link, update captions, remove ticked ones. (Earlier uploads live in storage/app/private/images.) */
     private function savePhotos(Request $request, Entry $entry): void
     {
         if (! method_exists($entry, 'images')) {
@@ -81,17 +78,8 @@ class EntryController extends Controller
             $mine->get((int) $id)?->update(['caption' => $caption]);
         }
         $position = (int) $entry->images()->max('position');
-        $captions = (array) $request->input('new_captions', []);
         foreach (self::imageLinks($request->input('image_links')) as [$url, $caption]) {
             $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position]);
-        }
-        foreach ((array) $request->file('images', []) as $i => $file) {
-            $entry->images()->create([
-                'subject_id' => $entry->subject_id,
-                'path' => $file->store("images/{$entry->subject_id}", 'local'),
-                'caption' => $captions[$i] ?? null,
-                'position' => ++$position,
-            ]);
         }
     }
 

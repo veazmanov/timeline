@@ -158,50 +158,55 @@ function photo(string $name): Illuminate\Http\UploadedFile
     return new Illuminate\Http\UploadedFile(base_path("tests/fixtures/{$name}"), $name, null, null, true);
 }
 
-it('stores photos for publications and letters, serves them only through the private link, and deletes them', function () {
-    Illuminate\Support\Facades\Storage::fake('local');
-    $this->post(($this->u)('/publications'), [
-        'year' => 1609, 'title' => 'Astronomia nova', 'title_translated' => 'New Astronomy',
-        'images' => [photo('title-page.jpg'), photo('figure.png')], 'new_captions' => ['Title page', 'Mars'],
-    ])->assertSessionHasNoErrors();
+it('refuses uploads: pictures are added by link only', function () {
+    $this->get(($this->u)('/publications/new'))->assertDontSee('type="file"', false)->assertSee('name="image_links"', false);
+    $this->post(($this->u)('/publications'), ['year' => 1609, 'title' => 'Astronomia nova', 'images' => [photo('title-page.jpg')]])
+        ->assertSessionHasErrors('images');
+    expect(Publication::count())->toBe(0);
+});
 
-    $p = Publication::firstOrFail();
-    expect($p->title_translated)->toBe('New Astronomy')->and($p->images)->toHaveCount(2)
-        ->and($p->images->pluck('caption')->all())->toBe(['Title page', 'Mars']);
-    $img = $p->images->first();
-    Illuminate\Support\Facades\Storage::disk('local')->assertExists($img->path);
+/** A picture uploaded before uploads were switched off. */
+function uploaded(App\Models\Entry $entry, string $caption): App\Models\Image
+{
+    $path = "images/{$entry->subject_id}/".uniqid().'.jpg';
+    Illuminate\Support\Facades\Storage::disk('local')->put($path, file_get_contents(base_path('tests/fixtures/title-page.jpg')));
+
+    return $entry->images()->create(['subject_id' => $entry->subject_id, 'path' => $path, 'caption' => $caption, 'position' => 1]);
+}
+
+it('still serves earlier uploads through the private link, and deletes their files with the entry', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    $p = $this->s->publications()->create(['year' => 1609, 'title' => 'Astronomia nova', 'title_translated' => 'New Astronomy']);
+    $img = uploaded($p, 'Title page');
 
     $this->get($img->url())->assertOk();
     $other = $this->subject(['name' => 'Tycho Brahe']);
     $this->get("/t/{$other->code}/images/{$img->id}")->assertNotFound();
+    expect($this->s->fresh()->toTimeline()['tracks']['publications'][0]['images'][0]['caption'])->toBe('Title page');
 
-    $data = $this->s->fresh()->toTimeline();
-    expect($data['tracks']['publications'][0]['translated'])->toBe('New Astronomy')
-        ->and($data['tracks']['publications'][0]['images'][0]['caption'])->toBe('Title page');
-
-    // captions edited, one removed
     $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1609, 'month' => '', 'title' => 'Astronomia nova',
-        'captions' => [$img->id => 'Title page, Prague 1609'], 'remove' => [$p->images->last()->id]])->assertSessionHasNoErrors();
-    expect($p->fresh()->images)->toHaveCount(1)->and($p->fresh()->images->first()->caption)->toBe('Title page, Prague 1609');
+        'captions' => [$img->id => 'Title page, Prague 1609']])->assertSessionHasNoErrors();
+    expect($img->fresh()->caption)->toBe('Title page, Prague 1609');
 
-    // deleting the publication deletes its photo files
     $this->delete(($this->u)("/publications/{$p->id}"));
     Illuminate\Support\Facades\Storage::disk('local')->assertMissing($img->path);
     expect(App\Models\Image::count())->toBe(0);
 });
 
-it('rejects files that are not images', function () {
-    $bad = Illuminate\Http\UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf');
-    $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'X', 'images' => [$bad]])
-        ->assertSessionHasErrors('images.0');
-});
-
-it('removes a timeline\'s photos when the timeline is deleted', function () {
+it('removes a timeline\'s uploaded files when the timeline is deleted', function () {
     Illuminate\Support\Facades\Storage::fake('local');
-    $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'X', 'images' => [photo('title-page.jpg')]]);
-    $path = App\Models\Image::firstOrFail()->path;
+    $l = $this->s->letters()->create(['year' => 1613, 'direction' => 'sent', 'correspondent' => 'X']);
+    $path = uploaded($l, 'Letter')->path;
     $this->delete(($this->u)(), ['confirm' => 'delete']);
     Illuminate\Support\Facades\Storage::disk('local')->assertMissing($path);
+});
+
+it('makes every picture openable full screen', function () {
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium']);
+    $p->images()->create(['subject_id' => $this->s->id, 'link' => 'https://drive.vjbe.net/m.webp', 'caption' => 'Title page', 'position' => 1]);
+    $this->get(($this->u)('/edit'))->assertSee('data-gallery', false)->assertSee('data-zoom', false)->assertSee('js/lightbox.js', false);
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('data-zoom', false);
+    $this->get(($this->u)())->assertSee('js/lightbox.js', false);
 });
 
 it('records major life events, with private notes', function () {

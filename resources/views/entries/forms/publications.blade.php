@@ -6,4 +6,4 @@
 <x-field name="url" label="Link" :model="$entry" type="url" />
 <x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode, e.g. The first two laws of planetary motion. Notes stay private." />
 <label class="check"><input type="hidden" name="present" value="0"><input type="checkbox" name="present" value="1" @checked(old('present', $entry->present ?? true))> In the presentation: a step of ← → in Present mode</label>
-@include('entries.forms._images', ['hint' => 'title page, figures, a page or two. JPEG, PNG or WebP.'])
+@include('entries.forms._images', ['hint' => 'Title page, figures, a page or two.'])

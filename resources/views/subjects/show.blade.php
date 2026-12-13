@@ -40,7 +40,10 @@
         <label class="qswitch" title="Show quotes from the secondary literature in Present mode, for everyone with the link">
           <input type="checkbox" id="quotes-on" @checked($subject->present_quotes ?? true) data-url="{{ route('subjects.present-quotes', $subject) }}"> Quotes in Present</label>
       @endif
-      <input id="slider" type="range" step="any" aria-label="Date">
+      <div class="slidewrap">
+        <input id="slider" type="range" step="any" aria-label="Date">
+        <div id="sticks" class="sticks" aria-hidden="true"></div>
+      </div>
       <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>
     </div>

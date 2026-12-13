@@ -126,13 +126,15 @@
     }).join('');
     return `<div class="track t-${type}"><span class="tname">${name} <span class="muted">${items.length}</span></span><div class="lane">${marks}</div></div>`;
   }).join('');
-  function ticks() {
-    const room = Math.max(2, $('ticks').clientWidth / 52);
+  // Year labels: under the tracks, and under the slider (shown when the timeline is minimised).
+  function yearLabels(el) {
+    const room = Math.max(2, el.clientWidth / 52);
     const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => span / s <= room) || 1000;
     let h = '';
     for (let y = Math.ceil(D.t0 / step) * step; y <= D.t1; y += step) h += `<span style="left:${pc(y)}">${y}</span>`;
-    $('ticks').innerHTML = h;
+    el.innerHTML = h;
   }
+  function ticks() { yearLabels($('ticks')); yearLabels($('sticks')); }
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
 
   Object.assign($('slider'), { min: D.t0, max: D.t1 - EPS });
@@ -151,6 +153,7 @@
   // ---------- minimise the timeline bar (remembered in this browser) ----------
   const setFold = folded => {
     $('tl').classList.toggle('folded', folded);
+    ticks();
     $('fold').textContent = folded ? '▴' : '▾';
     $('fold').title = folded ? 'Show the timeline' : 'Minimise the timeline';
     $('fold').setAttribute('aria-expanded', String(!folded));
@@ -287,6 +290,9 @@
       ${!pub && !ev && e.reference ? `<p class="src">${esc(e.reference)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}</div>`;
     o.querySelector('.ov-close').onclick = closeOverlay;
+    // the big picture opens full screen, starting at whichever one is showing
+    const main = o.querySelector('.ov-main img');
+    if (main) main.onclick = () => window.Lightbox?.open(imgs, Math.max(0, imgs.findIndex(im => im.url === main.getAttribute('src'))));
     o.querySelectorAll('.ov-thumbs button').forEach(b => b.onclick = () => {
       const im = imgs[+b.dataset.i];
       o.querySelector('.ov-main img').src = im.url;
