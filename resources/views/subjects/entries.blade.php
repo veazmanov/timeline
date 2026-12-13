@@ -81,7 +81,7 @@
     {{-- hover between two entries to add one there, dated like the one above --}}
     @php($d = $e instanceof App\Models\Location ? $e->startDate() : $e->date())
     @php($at = ['year' => $d->year, 'month' => $d->month, 'day' => $d->day])
-    <li class="gap"><span>Add here:</span>
+    <li class="gap" tabindex="-1"><span>Add here:</span>
       @foreach (['letters' => 'letter', 'quotes' => 'secondary lit', 'events' => 'event', 'publications' => 'book', 'locations' => 'place'] as $type => $label)
         <a class="t-{{ $type }}" href="{{ route('entries.create', [$subject, $type] + array_filter($at)) }}">+ {{ $label }}</a>
       @endforeach

@@ -67,6 +67,7 @@ details.more[open] summary { margin-bottom: 0.8rem; }
 .date .err { flex-basis: 100%; }
 .date label.circa { flex-direction: row; align-items: center; gap: 0.35rem; align-self: center; margin-top: 1rem; }
 .date label.circa small { color: var(--soft); }
+.date label.circa input { width: auto; margin: 0; }
 .dates, .latlon { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 @media (max-width: 560px) { .dates, .latlon { grid-template-columns: 1fr; } }
 .radios label, .check { display: flex; gap: 0.5rem; align-items: center; color: var(--ink); font-size: 0.9rem; }
@@ -574,3 +575,59 @@ body.presenter-view main { padding: 0; }
 .pv-steps button { all: unset; display: block; width: 100%; padding: 0.2rem 0.5rem; cursor: pointer; box-sizing: border-box; }
 .pv-steps button span { color: var(--soft); margin-right: 0.3rem; }
 @media (max-width: 800px) { .pv-main { grid-template-columns: 1fr; } .pv-side { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* ---------- phones (last, so it wins over the fullscreen sizes Present uses everywhere else) ---------- */
+@media (max-width: 640px) {
+  /* the top bar: brand and theme on one line, the page links in a row below that scrolls sideways */
+  .top { flex-wrap: wrap; row-gap: 0.4rem; padding: 0.5rem 0.9rem; }
+  .top nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; gap: 0.9rem; scrollbar-width: none; padding-bottom: 0.1rem; }
+  .top nav::-webkit-scrollbar { display: none; }
+  main { padding: 0 0.9rem 2.5rem; }
+
+  /* the timeline bar under the map */
+  #controls { padding: 0.45rem 0.7rem 0.6rem; }
+  .row1 { flex-wrap: wrap; row-gap: 0.4rem; gap: 0.4rem; }
+  .row1 .slidewrap { display: none; }
+  .row1 #fs { margin-left: auto; }
+  #all { font-size: 0.8rem; }
+  .qswitch { order: 9; }
+  .present-links { order: 10; flex-basis: 100%; white-space: normal; }
+  .track { grid-template-columns: 5.2rem 1fr; height: 1.2rem; }
+  .tname { font-size: 0.66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #ticks { margin-left: 5.2rem; }
+  .caption { left: 48px; max-width: calc(100% - 100px); padding: 0.25rem 0.5rem; }
+  .caption b { font-size: 1rem; }
+  .quick-edit { top: 10px; right: 56px; padding: 0.35rem 0.6rem; }
+  .caption { max-width: calc(100% - 160px); }
+
+  /* what opens over the map: full width, smaller type, room to scroll */
+  .overlay { padding: 0.6rem; }
+  body.fs .ov-panel { width: 100%; padding: 1rem 1.1rem; }
+  body.fs .ov-panel h2 { font-size: 1.35rem; }
+  body.fs .ov-main img { max-height: 40vh; }
+  body.fs .sheet { width: 100%; padding: 1.6rem 1.1rem; }
+  body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.1rem; } body.fs .sh-trans { font-size: 1rem; } body.fs .sh-date { font-size: 0.95rem; }
+  body.fs .lit { width: 100%; padding: 1.6rem 1.2rem 1.2rem; }
+  body.fs .lit-q { font-size: 1.25rem; } body.fs .lit-cite { font-size: 1rem; } body.fs .lit-full { font-size: 0.85rem; }
+  body.fs .book { height: 100%; }
+  body.fs .bk-note { font-size: 1.05rem; } body.fs .bk-extract .orig { font-size: 1.05rem; } body.fs .bk-extract .trans { font-size: 0.98rem; }
+  body.fs .ov-letter { font-size: 1.05rem; } body.fs .ov-letter.ov-trans { font-size: 1rem; }
+
+  /* forms and lists */
+  .date label.circa { flex-basis: 100%; margin-top: 0; align-self: auto; }
+  /* no hover on a phone: a faint "+" between entries; a tap opens the choices */
+  .with-gaps .gap { height: auto; min-height: 1.4rem; flex-wrap: wrap; gap: 0.3rem 0.7rem; padding: 0.15rem 0 0.15rem 0.7rem; outline: none; }
+  .with-gaps .gap > span { opacity: 0.55; font-size: 0; }
+  .with-gaps .gap > span::before { content: "+"; font-size: 0.9rem; }
+  .with-gaps .gap > a { display: none; }
+  .with-gaps .gap:focus-within > a { display: inline; opacity: 1; padding: 0.15rem 0; }
+  .with-gaps .gap:focus-within > span { display: none; }
+  .history li { grid-template-columns: 2.8rem 1fr; }
+  .history form { grid-column: 2; }
+
+  /* presenter view: rarely on a phone, but it shouldn't break */
+  .pv-bar { flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 0.8rem; }
+  .pv-timer { font-size: 1.2rem; }
+  .pv-now { padding: 0.8rem 1rem 2rem; }
+  .pv-q { font-size: 1.2rem; }
+}
