@@ -36,7 +36,7 @@
   // ---------- map ----------
   const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   const ESRI = 'Tiles © Esri';
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = document.documentElement.dataset.theme === 'dark'; // only the CARTO base map needs it; the rest follows the CSS
   const esri = name => `https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`;
   // [url, attribution, highest zoom the tiles exist at]. Beyond that Leaflet enlarges the last level.
   const BASE = {

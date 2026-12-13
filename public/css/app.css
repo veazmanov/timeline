@@ -1,4 +1,4 @@
-/* Timeline: plain CSS, no build step. Light and dark follow the system setting. */
+/* Timeline: plain CSS, no build step. Light or dark: the theme switch in the header (per browser), else the system setting. */
 
 /* ET Book (MIT, from tufte-css), served from here: Firefox won't let pages use uncommon installed fonts. */
 @font-face { font-family: "et-book"; src: url("../fonts/et-book/et-book-roman-line-figures.woff") format("woff"); font-weight: normal; font-style: normal; font-display: swap; }
@@ -10,15 +10,14 @@
   --locations: #2b5c9e; --events: #8a2f3c; --letters: #3f7d3c; --publications: #a2552a; --quotes: #7a4a94;
   --serif: "et-book", Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] {
     --bg: #151513; --ink: #e8e6dc; --soft: #9c9a90; --line: #34332e; --panel: #1e1d1a;
     --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95; --here: #ff6b5b; --came: #9c4a43;
     --locations: #7aa7e6; --events: #e88a96; --letters: #8cc488; --publications: #e09a6e; --quotes: #c09ad6;
   }
-}
 * { box-sizing: border-box; }
 html { font-size: 17px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); line-height: 1.45; }
@@ -271,7 +270,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 
 /* Natural Earth base map */
 :root { --sea: #dfe8ec; --land: #f4f1e6; --river: #9ab7c9; --border: #b9b2a0; }
-@media (prefers-color-scheme: dark) { :root { --sea: #1b2328; --land: #2a2925; --river: #3f5a6b; --border: #5a554a; } }
+:root[data-theme="dark"] { --sea: #1b2328; --land: #2a2925; --river: #3f5a6b; --border: #5a554a; }
 #map.natural { background: var(--sea); }
 .ne-land { fill: var(--land); }
 .ne-water { fill: var(--sea); }
@@ -293,10 +292,8 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .lbl::before { display: none; }
 .nolabels .lbl { display: none; }
 .route { stroke: var(--here); stroke-dasharray: 4 5; stroke-width: 1.5; fill: none; opacity: 0.6; }
-@media (prefers-color-scheme: dark) {
-  .lbl { color: #e8e6dc; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
-  .leaflet-control-layers { background: var(--panel); color: var(--ink); }
-}
+:root[data-theme="dark"] .lbl { color: #e8e6dc; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
+:root[data-theme="dark"] .leaflet-control-layers { background: var(--panel); color: var(--ink); }
 @media print {
   .top nav, #controls .row1, .filters, .adders, .edit { display: none; }
 }
@@ -463,3 +460,10 @@ body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.55rem; } bod
 body.fs .lit { width: min(60rem, 100%); padding: 4rem 5rem 3rem; }
 body.fs .lit-q { font-size: 2.2rem; } body.fs .lit-cite { font-size: 1.35rem; } body.fs .lit-full { font-size: 1.05rem; }
 @media (max-width: 700px) { .lit { padding: 2rem 1.4rem; } .lit-q { font-size: 1.3rem; } .lit-q::before { display: none; } }
+/* the light / dark switch, at the right of the header */
+.top nav { margin-left: auto; }
+.theme-toggle { font: 0.8rem var(--sans); padding: 0.15rem 0.6rem; background: none; color: var(--soft); border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.theme-toggle:hover { color: var(--ink); border-color: var(--soft); background: none; }
+:root[data-theme="dark"] .leaflet-bar a { background: var(--panel); color: var(--ink); border-bottom-color: var(--line); }
+:root[data-theme="dark"] .leaflet-bar a:hover { background: var(--line); }
+:root[data-theme="dark"] .leaflet-control-attribution { background: rgba(21, 21, 19, 0.7); color: var(--soft); }

@@ -10,6 +10,21 @@
      (Not no-referrer: OpenStreetMap's tile servers refuse requests without one.) --}}
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name') }}</title>
+<script>
+// Light or dark, chosen per browser (Auto follows the system). Set before the page draws, so it never flashes.
+(() => {
+  const key = 'theme', system = matchMedia('(prefers-color-scheme: dark)');
+  const get = () => { try { return localStorage.getItem(key) || 'auto'; } catch (e) { return 'auto'; } };
+  const apply = () => {
+    const choice = get(), el = document.documentElement;
+    el.dataset.theme = choice === 'auto' ? (system.matches ? 'dark' : 'light') : choice;
+    el.dataset.themeChoice = choice;
+  };
+  apply();
+  system.addEventListener?.('change', apply);
+  window.Theme = { get, set(choice) { try { localStorage.setItem(key, choice); } catch (e) {} apply(); document.dispatchEvent(new Event('themechange')); } };
+})();
+</script>
 @stack('head')
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
@@ -19,6 +34,7 @@
   <nav>
     @yield('nav')
   </nav>
+  <button type="button" class="theme-toggle" id="theme-toggle" title="Light or dark, for this browser"></button>
 </header>
 @if (session('status'))
   <p class="flash" role="status">{{ session('status') }}</p>
@@ -38,6 +54,16 @@ try {
 </script>
 @endif
 @endisset
+<script>
+{
+  // The header switch cycles Auto → Light → Dark.
+  const b = document.getElementById('theme-toggle'), order = ['auto', 'light', 'dark'];
+  const label = { auto: '◐ Auto', light: '☀ Light', dark: '☾ Dark' };
+  const show = () => { b.textContent = label[Theme.get()]; b.setAttribute('aria-label', 'Theme: ' + Theme.get()); };
+  b.onclick = () => { Theme.set(order[(order.indexOf(Theme.get()) + 1) % 3]); show(); };
+  show();
+}
+</script>
 <script src="{{ asset('js/lightbox.js') }}?v={{ filemtime(public_path('js/lightbox.js')) }}"></script>
 <script src="{{ asset('js/forms.js') }}?v={{ filemtime(public_path('js/forms.js')) }}"></script>
 @stack('scripts')
