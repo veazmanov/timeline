@@ -35,4 +35,4 @@ ssh -t hetzner bash /tmp/timeline-server-setup.sh
 
 echo "== 4. Check"
 sleep 3
-curl -sS -o /dev/null -w "https://$HOST/kepler -> HTTP %{http_code}\n" "https://$HOST/kepler" || true
+curl -sS -o /dev/null -w "https://$HOST/ -> HTTP %{http_code}\n" "https://$HOST/" || true

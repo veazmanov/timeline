@@ -12,4 +12,4 @@ fi
 
 git push origin main
 ssh -t hetzner bash /var/www/timeline.app.vjbe.net/deploy.sh
-curl -sS -o /dev/null -w "https://timeline.app.vjbe.net/kepler -> HTTP %{http_code}\n" https://timeline.app.vjbe.net/kepler
+curl -sS -o /dev/null -w "https://timeline.app.vjbe.net/ -> HTTP %{http_code}\n" https://timeline.app.vjbe.net/
