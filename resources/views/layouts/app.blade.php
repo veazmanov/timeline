@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+{{-- Timeline links are private keys: don't pass them on to sites linked from a page. --}}
+<meta name="referrer" content="no-referrer">
 <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name') }}</title>
 @stack('head')
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
@@ -12,11 +15,6 @@
   <a class="brand" href="{{ route('home') }}">{{ config('app.name') }}</a>
   <nav>
     @yield('nav')
-    @auth
-      <form method="POST" action="{{ route('logout') }}" class="inline">@csrf<button class="link">Sign out</button></form>
-    @else
-      <a href="{{ route('login') }}">Sign in</a>
-    @endauth
   </nav>
 </header>
 @if (session('status'))
@@ -25,6 +23,18 @@
 <main>
 @yield('content')
 </main>
+@isset($subject)
+@if ($subject->exists)
+<script>
+// Remember this timeline in this browser, so the home page can list it. Nothing is sent anywhere.
+try {
+  const k = 'timelines', t = JSON.parse(localStorage.getItem(k) || '[]').filter(x => x.code !== @json($subject->code));
+  t.unshift({ code: @json($subject->code), name: @json($subject->name), url: @json(route('subjects.show', $subject)) });
+  localStorage.setItem(k, JSON.stringify(t.slice(0, 50)));
+} catch (e) {}
+</script>
+@endif
+@endisset
 @stack('scripts')
 </body>
 </html>

@@ -11,7 +11,7 @@
 </div>
 @if ($data['t0'] === null)
   <p class="narrow">Nothing on this timeline yet.
-    @auth <a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>. @endauth</p>
+    <a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>.</p>
 @else
 <div id="tl">
   <div id="mapbox"><div id="map"></div></div>

@@ -15,9 +15,6 @@ cd "$APP"
 if [ ! -f .env ]; then
     cp .env.example .env
     sed -i 's|^APP_ENV=.*|APP_ENV=production|; s|^APP_DEBUG=.*|APP_DEBUG=false|; s|^APP_URL=.*|APP_URL=https://timeline.app.vjbe.net|' .env
-    # Same SMTP settings as reps.
-    sed -i '/^MAIL_/d' .env
-    grep '^MAIL_' /var/www/reps.vjbe.net/.env >> .env
     composer install -q --no-dev --optimize-autoloader
     php artisan key:generate --force
 fi

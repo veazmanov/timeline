@@ -3,24 +3,18 @@
 namespace Tests;
 
 use App\Models\Subject;
-use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        config(['timeline.editors' => ['editor@example.com']]);
-    }
-
-    protected function editor(): User
-    {
-        return User::firstOrCreate(['email' => 'editor@example.com']);
-    }
-
     protected function subject(array $attrs = []): Subject
     {
-        return Subject::create($attrs + ['slug' => 'kepler', 'name' => 'Johannes Kepler', 'basemap' => 'osm', 'born_year' => 1571, 'born_month' => 12, 'born_day' => 27]);
+        return Subject::start($attrs + ['name' => 'Johannes Kepler', 'born_year' => 1571, 'born_month' => 12, 'born_day' => 27]);
+    }
+
+    /** "/t/{code}" plus an optional path. */
+    protected function at(Subject $s, string $path = ''): string
+    {
+        return '/t/'.$s->code.$path;
     }
 }

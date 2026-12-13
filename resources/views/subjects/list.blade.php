@@ -6,13 +6,11 @@
   @if ($subject->subtitle)<p class="muted">{{ $subject->subtitle }}</p>@endif
   @if ($subject->description)<p>{{ $subject->description }}</p>@endif
 
-  @auth
   <p class="adders">Add:
     @foreach (App\Models\Subject::TYPES as $type => $class)
       <a class="tag t-{{ $type }}" href="{{ route('entries.create', [$subject, $type]) }}">{{ $class::label() }}</a>
     @endforeach
   </p>
-  @endauth
 
   <p class="filters" data-filters>Show:
     @foreach (App\Models\Subject::TYPES as $type => $class)
@@ -33,7 +31,7 @@
       <div class="what">
         <span class="kind">{{ $e::label() }}</span>
         @include('entries.show.'.$e::type(), ['e' => $e])
-        @auth <a class="edit" href="{{ route('entries.edit', [$subject, $e::type(), $e->id]) }}">edit</a> @endauth
+        <a class="edit" href="{{ route('entries.edit', [$subject, $e::type(), $e->id]) }}">edit</a>
       </div>
     </li>
   @endforeach

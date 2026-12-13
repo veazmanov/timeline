@@ -1,16 +1,14 @@
 <?php
 
-use App\Models\Location;
-
-it('shows timelines to everyone', function () {
+it('shows a timeline to anyone with the link', function () {
     $s = $this->subject();
     $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
     $s->letters()->create(['year' => 1599, 'month' => 4, 'direction' => 'sent', 'correspondent' => 'Mästlin']);
     $s->quotes()->create(['year' => 1600, 'text' => 'He left Graz.', 'source_full' => 'Author, Book (Place, 2000).', 'source_short' => 'Author, Book, 3.']);
 
-    $this->get('/')->assertOk()->assertSee('Johannes Kepler')->assertSee('1 letter');
-    $this->get('/kepler')->assertOk()->assertSee('tl-data', false)->assertSee('Graz')->assertDontSee('editUrls":{', false);
-    $this->get('/kepler/list')->assertOk()->assertSee('Apr 1599')->assertSee('To Mästlin')->assertSee('Author, Book, 3.')->assertDontSee('/edit');
+    $this->get($this->at($s))->assertOk()->assertSee('tl-data', false)->assertSee('Graz')->assertSee('editUrls', false);
+    $this->get($this->at($s, '/list'))->assertOk()->assertSee('Apr 1599')->assertSee('To Mästlin')->assertSee('Author, Book, 3.')
+        ->assertSee($this->at($s, '/letters/'), false);
 });
 
 it('gives the page decimal-year spans for every entry', function () {
@@ -25,16 +23,7 @@ it('gives the page decimal-year spans for every entry', function () {
         ->and($d['t1'])->toBe(1627.0);
 });
 
-it('keeps editing pages behind sign-in', function () {
-    $this->subject();
-    $this->get('/kepler/letters/new')->assertRedirect('/login');
-    $this->post('/kepler/letters', ['year' => 1600])->assertRedirect('/login');
-    $this->get('/subjects/new')->assertRedirect('/login');
-    $this->get('/kepler/edit')->assertRedirect('/login');
-});
-
-it('404s for unknown subjects and types', function () {
-    $this->subject();
-    $this->get('/nobody')->assertNotFound();
-    $this->actingAs($this->editor())->get('/kepler/diaries/new')->assertNotFound();
+it('404s for unknown types', function () {
+    $s = $this->subject();
+    $this->get($this->at($s, '/diaries/new'))->assertNotFound();
 });

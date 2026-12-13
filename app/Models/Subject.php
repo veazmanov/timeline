@@ -7,6 +7,7 @@ use App\Support\PartialDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\Rule;
+use Random\Randomizer;
 
 class Subject extends Model
 {
@@ -18,8 +19,11 @@ class Subject extends Model
         'quotes' => Quote::class,
     ];
 
-    /** Slugs that would clash with the app's own URLs. */
-    public const RESERVED = ['login', 'logout', 'subjects', 'up', 'css', 'js', 'favicon.ico', 'robots.txt', 'storage', 'build'];
+    /** Letters and digits that can't be mistaken for each other (no l, o, 0, 1), as in the feedback hat. */
+    public const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+
+    /** 32^10 ≈ 10^15 possible links: the link is the only key, so it is longer than the hat's 7. */
+    public const CODE_LENGTH = 10;
 
     /** Base map tiles, keyed by what the page script knows (public/js/timeline.js). */
     public const BASEMAPS = [
@@ -33,19 +37,36 @@ class Subject extends Model
         'none' => 'None: just the places',
     ];
 
-    protected $fillable = ['slug', 'name', 'subtitle', 'description', 'born_year', 'born_month', 'born_day',
+    protected $fillable = ['name', 'subtitle', 'description', 'born_year', 'born_month', 'born_day',
         'died_year', 'died_month', 'died_day', 'basemap'];
 
     public function getRouteKeyName(): string
     {
-        return 'slug';
+        return 'code';
     }
 
-    public static function rules(?Subject $subject = null): array
+    public static function newCode(): string
+    {
+        do {
+            $code = (new Randomizer)->getBytesFromString(self::ALPHABET, self::CODE_LENGTH);
+        } while (self::where('code', $code)->exists());
+
+        return $code;
+    }
+
+    /** A new timeline with its own private link. */
+    public static function start(array $attributes): self
+    {
+        $subject = new self($attributes + ['basemap' => 'plain']);
+        $subject->code = self::newCode();
+        $subject->save();
+
+        return $subject;
+    }
+
+    public static function rules(): array
     {
         return [
-            'slug' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9][a-z0-9-]*$/', Rule::notIn(self::RESERVED),
-                Rule::unique('subjects', 'slug')->ignore($subject?->id)],
             'name' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],

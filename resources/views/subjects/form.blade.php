@@ -1,13 +1,18 @@
-@extends('layouts.app', ['title' => $subject->exists ? 'Settings · '.$subject->name : 'New subject'])
-@section('nav') @if ($subject->exists) @include('subjects._nav') @endif @endsection
+@extends('layouts.app', ['title' => 'Settings · '.$subject->name])
+@section('nav') @include('subjects._nav') @endsection
 @section('content')
 <div class="narrow">
-  <h1>{{ $subject->exists ? $subject->name : 'New subject' }}</h1>
-  <form method="POST" action="{{ $subject->exists ? route('subjects.update', $subject) : route('subjects.store') }}" class="stack">
+  <h1>{{ $subject->name }}</h1>
+  <div class="privlink">
+    <span>Private link</span>
+    <input readonly value="{{ route('subjects.show', $subject) }}" id="privlink" onclick="this.select()">
+    <button type="button" class="secondary" onclick="navigator.clipboard?.writeText(document.getElementById('privlink').value).then(() => this.textContent = 'Copied')">Copy</button>
+    <small>The only way back to this timeline. Anyone with it can view and edit.</small>
+  </div>
+  <form method="POST" action="{{ route('subjects.update', $subject) }}" class="stack">
     @csrf
-    @if ($subject->exists) @method('PUT') @endif
+    @method('PUT')
     <x-field name="name" label="Name" :model="$subject" required />
-    <x-field name="slug" label="URL name" :model="$subject" required pattern="[a-z0-9][a-z0-9-]*" hint="Lowercase letters, digits and hyphens: /kepler" />
     <x-field name="subtitle" label="Subtitle" :model="$subject" />
     <x-field name="description" label="Description" :model="$subject" rows="4" />
     <div class="dates">
@@ -22,20 +27,18 @@
       </select>
       <small>The no-name maps show only the places you've entered. Picking coordinates for a location always uses OpenStreetMap.</small>
     </label>
-    <button>{{ $subject->exists ? 'Save' : 'Create' }}</button>
+    <button>Save</button>
   </form>
 
-  @if ($subject->exists)
     <details class="danger">
       <summary>Delete this subject</summary>
       <form method="POST" action="{{ route('subjects.destroy', $subject) }}" class="stack">
         @csrf @method('DELETE')
-        <p>This deletes {{ $subject->name }} with all its locations, letters, publications and quotes. Type <code>{{ $subject->slug }}</code> to confirm.</p>
-        <input name="confirm" autocomplete="off" aria-label="Type the URL name to confirm">
+        <p>This deletes {{ $subject->name }} with all its locations, letters, publications and quotes, for everyone with the link. Type <code>delete</code> to confirm.</p>
+        <input name="confirm" autocomplete="off" aria-label="Type delete to confirm">
         @error('confirm')<p class="err">{{ $message }}</p>@enderror
         <button class="bad">Delete for good</button>
       </form>
     </details>
-  @endif
 </div>
 @endsection
