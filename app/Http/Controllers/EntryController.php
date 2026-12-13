@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Entry;
+use App\Models\Image;
 use App\Models\Subject;
 use Illuminate\Http\Request;
 
@@ -27,8 +28,42 @@ class EntryController extends Controller
         if ($class::type() === 'locations') {
             $request->merge(['visit' => $request->boolean('visit')]);
         }
+        $photos = method_exists($class, 'images') ? [
+            'images' => ['nullable', 'array', 'max:20'],
+            'images.*' => ['image', 'mimes:jpeg,png,webp,gif', 'max:8192'],
+            'captions' => ['nullable', 'array'],
+            'captions.*' => ['nullable', 'string', 'max:1000'],
+            'new_captions' => ['nullable', 'array'],
+            'new_captions.*' => ['nullable', 'string', 'max:1000'],
+            'remove' => ['nullable', 'array'],
+        ] : [];
 
-        return $request->validate($class::rules());
+        return array_diff_key($request->validate($class::rules() + $photos), $photos);
+    }
+
+    /** Store new photos, update captions, remove ticked ones. Files go to storage/app/private/images/{subject}/. */
+    private function savePhotos(Request $request, Entry $entry): void
+    {
+        if (! method_exists($entry, 'images')) {
+            return;
+        }
+        $mine = $entry->images()->get()->keyBy('id');
+        foreach ((array) $request->input('remove', []) as $id) {
+            $mine->get((int) $id)?->delete();
+        }
+        foreach ((array) $request->input('captions', []) as $id => $caption) {
+            $mine->get((int) $id)?->update(['caption' => $caption]);
+        }
+        $position = (int) $entry->images()->max('position');
+        $captions = (array) $request->input('new_captions', []);
+        foreach ((array) $request->file('images', []) as $i => $file) {
+            $entry->images()->create([
+                'subject_id' => $entry->subject_id,
+                'path' => $file->store("images/{$entry->subject_id}", 'local'),
+                'caption' => $captions[$i] ?? null,
+                'position' => ++$position,
+            ]);
+        }
     }
 
     public function create(Request $request, Subject $subject, string $type)
@@ -69,7 +104,7 @@ class EntryController extends Controller
     private function done(Request $request, Subject $subject, Entry $entry, string $status)
     {
         $url = $request->input('from') === 'map'
-            ? route('subjects.show', $subject).'#'.number_format($entry->span()[0] + 0.001, 3, '.', '')
+            ? route('subjects.map', $subject).'#'.number_format($entry->span()[0] + 0.001, 3, '.', '')
             : route('subjects.entries', $subject).'#'.$entry::type().'-'.$entry->id;
 
         return redirect()->to($url)->with('status', $status);
@@ -80,6 +115,7 @@ class EntryController extends Controller
         $class = $this->model($type);
         $entry = new $class($this->input($request, $class));
         $entry->subject()->associate($subject)->save();
+        $this->savePhotos($request, $entry);
 
         return $request->boolean('another')
             ? redirect()->route('entries.create', [$subject, $type, 'year' => $entry->date()->year, 'from' => $request->input('from')])
@@ -98,6 +134,7 @@ class EntryController extends Controller
     {
         $entry = $this->find($subject, $type, $id);
         $entry->update($this->input($request, $entry::class));
+        $this->savePhotos($request, $entry);
 
         return $this->done($request, $subject, $entry, 'Saved.');
     }

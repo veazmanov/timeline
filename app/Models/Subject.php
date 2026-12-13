@@ -46,6 +46,12 @@ class Subject extends Model
         return 'code';
     }
 
+    protected static function booted(): void
+    {
+        // The database removes the rows (cascade); this removes the photo files.
+        static::deleted(fn (Subject $s) => \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory("images/{$s->id}"));
+    }
+
     public static function newCode(): string
     {
         do {
@@ -120,7 +126,7 @@ class Subject extends Model
     /** All entries of every type, oldest first. */
     public function everything()
     {
-        $this->loadMissing(array_keys(self::TYPES));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['letters.images', 'publications.images']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
@@ -148,7 +154,7 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_keys(self::TYPES));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['letters.images', 'publications.images']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
             $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();

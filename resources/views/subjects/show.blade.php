@@ -1,5 +1,5 @@
 @extends('layouts.app', ['title' => $subject->name])
-@section('body-class', 'full')
+@section('body-class', 'full '.($editing ? 'editing' : 'presenting'))
 @section('nav') @include('subjects._nav') @endsection
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
@@ -7,14 +7,14 @@
 @section('content')
 <div class="tl-head">
   <h1>{{ $subject->name }} <span class="muted">{{ $subject->lifespan() }}</span></h1>
-  @if ($subject->subtitle)<p class="muted">{{ $subject->subtitle }}</p>@endif
+  @if ($editing && $subject->subtitle)<p class="muted">{{ $subject->subtitle }}</p>@endif
 </div>
 @if ($data['t0'] === null)
   <p class="narrow">Nothing on this timeline yet.
-    <a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>.</p>
+    @if ($editing)<a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>.@else Switch to Edit to add places.@endif</p>
 @else
 <div id="tl">
-  <div id="mapbox"><div id="map"></div></div>
+  <div id="mapbox"><div id="map"></div><div id="overlay" class="overlay" hidden aria-live="polite"></div></div>
   <aside id="card" aria-live="polite">
     <div id="when"></div>
     <h2 id="where"></h2>
@@ -30,6 +30,7 @@
       <button id="next" aria-label="Next place">→</button>
       <span id="pos" class="muted"></span>
       <button id="all" class="secondary" title="Zoom out to every place">Whole map</button>
+      <label class="qswitch" title="Quotes from the secondary literature"><input type="checkbox" id="quotes-on" checked> Quotes</label>
       <input id="slider" type="range" step="any" aria-label="Date">
     </div>
     <div id="tracks"></div>

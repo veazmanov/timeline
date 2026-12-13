@@ -4,6 +4,8 @@ namespace App\Models;
 
 class Letter extends Entry
 {
+    use HasImages;
+
     protected $fillable = ['year', 'month', 'day', 'direction', 'correspondent', 'summary', 'reference', 'url'];
 
     public static function type(): string
@@ -34,6 +36,6 @@ class Letter extends Entry
 
     public function toTimeline(): array
     {
-        return parent::toTimeline() + ['summary' => $this->summary, 'reference' => $this->reference, 'url' => $this->url];
+        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all()] + ['summary' => $this->summary, 'reference' => $this->reference, 'url' => $this->url];
     }
 }

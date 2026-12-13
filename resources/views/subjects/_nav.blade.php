@@ -1,3 +1,10 @@
-<a href="{{ route('subjects.show', $subject) }}" @class(['on' => request()->routeIs('subjects.show')])>Map</a>
-<a href="{{ route('subjects.entries', $subject) }}" @class(['on' => request()->routeIs('subjects.entries')])>Edit</a>
-<a href="{{ route('subjects.edit', $subject) }}" @class(['on' => request()->routeIs('subjects.edit')])>Settings</a>
+@php($editMode = ! request()->routeIs('subjects.show'))
+@if ($editMode)
+  <a href="{{ route('subjects.map', $subject) }}" @class(['on' => request()->routeIs('subjects.map')])>Map</a>
+  <a href="{{ route('subjects.entries', $subject) }}" @class(['on' => request()->routeIs('subjects.entries')])>Entries</a>
+  <a href="{{ route('subjects.edit', $subject) }}" @class(['on' => request()->routeIs('subjects.edit')])>Settings</a>
+@endif
+<span class="modes" role="group" aria-label="Mode">
+  <a href="{{ route('subjects.show', $subject) }}" @class(['on' => ! $editMode])>Present</a>
+  <a href="{{ route('subjects.entries', $subject) }}" @class(['on' => $editMode])>Edit</a>
+</span>

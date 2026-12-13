@@ -4,7 +4,9 @@ namespace App\Models;
 
 class Publication extends Entry
 {
-    protected $fillable = ['year', 'month', 'day', 'title', 'short_title', 'note', 'url'];
+    use HasImages;
+
+    protected $fillable = ['year', 'month', 'day', 'title', 'title_translated', 'short_title', 'note', 'url'];
 
     public static function type(): string
     {
@@ -20,6 +22,7 @@ class Publication extends Entry
     {
         return [
             'title' => ['required', 'string', 'max:1000'],
+            'title_translated' => ['nullable', 'string', 'max:1000'],
             'short_title' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:10000'],
             'url' => ['nullable', 'url', 'max:2000'],
@@ -33,6 +36,6 @@ class Publication extends Entry
 
     public function toTimeline(): array
     {
-        return parent::toTimeline() + ['full' => $this->title, 'note' => $this->note, 'url' => $this->url];
+        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all()] + ['full' => $this->title, 'translated' => $this->title_translated, 'note' => $this->note, 'url' => $this->url];
     }
 }

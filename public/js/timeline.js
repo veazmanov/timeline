@@ -1,5 +1,7 @@
 // The map timeline. Data comes from the page as decimal years:
 // every entry has a (start) and b (end of the period its date names).
+// Two modes: Present (D.editing false) shows only the date and place, letters and publications as overlays,
+// and quotes if switched on. Edit (D.editing true) adds notes, sources, and edit and add links.
 (() => {
   const el = document.getElementById('tl-data');
   if (!el) return;
@@ -13,7 +15,7 @@
 
   // ---------- where is the subject at time t ----------
   // A visit wins over a home base; otherwise the stay that started most recently.
-  // Between stays the X moves in a straight line from the end of one to the start of the next.
+  // Between stays the position moves in a straight line from the end of one to the start of the next.
   function locate(t) {
     const here = L_.filter(s => t >= s.a && t < s.b);
     if (here.length) {
@@ -84,7 +86,7 @@
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
     .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
-    .on('click', () => setT(s.a + EPS, 'frame')).addTo(map));
+    .on('click', () => { setT(s.a + EPS, 'frame'); syncStep(); }).addTo(map));
   const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
   if (L_.length) {
     map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15)); // start with the whole life
@@ -130,11 +132,27 @@
     $('ticks').innerHTML = h;
   }
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
+
+  // ---------- quotes switch (secondary literature), remembered in this browser ----------
+  let quotesOn = true;
+  try { quotesOn = localStorage.getItem('timeline-quotes') !== '0'; } catch (e) {}
+  const applyQuotes = () => {
+    $('quotes-on').checked = quotesOn;
+    document.querySelector('.track.t-quotes').hidden = !quotesOn;
+  };
+  $('quotes-on').addEventListener('change', e => {
+    quotesOn = e.target.checked;
+    try { localStorage.setItem('timeline-quotes', quotesOn ? '1' : '0'); } catch (err) {}
+    applyQuotes(); setT(t);
+  });
+  applyQuotes();
   Object.assign($('slider'), { min: D.t0, max: D.t1 - EPS });
 
   $('tracks').addEventListener('click', e => {
     const b = e.target.closest('button[data-k]'); if (!b) return;
-    const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame', b.dataset.k);
+    const j = steps.findIndex(st => st.key === b.dataset.k);
+    if (j >= 0 && steps[j].kind !== 'place') return go(j);
+    const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame', b.dataset.k); syncStep();
   });
 
   // ---------- card ----------
@@ -158,7 +176,9 @@
     // Letters, publications and quotes in the calendar year of t.
     const y0 = Math.floor(t), y1 = y0 + 1;
     let h = '';
-    for (const type of ['letters', 'publications', 'quotes']) {
+    const types = D.editing ? ['letters', 'publications', 'quotes'] : ['quotes'];
+    for (const type of types) {
+      if (type === 'quotes' && !quotesOn) continue;
       const hits = D.tracks[type].filter(e => e.a < y1 && e.b > y0);
       if (!hits.length) continue;
       h += `<h3>${TRACKS[type]} in ${y0}</h3><ul class="t-${type}">` + hits.map(e =>
@@ -170,28 +190,75 @@
     $('around').querySelector('.focus')?.scrollIntoView({ block: 'nearest' });
   }
 
-  // ---------- stepping through places ----------
+  // ---------- stepping: places, letters and publications in date order ----------
   const stops = (() => { const seen = new Set();
     return [...L_].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
   const stopOf = s => stops.findIndex(x => x.a === s.a && x.b === s.b && x.visit === s.visit);
-  function step(dir) {
-    const loc = locate(t);
-    let j;
-    if (!loc) return;
-    if (loc.kind === 'travel') j = stopOf(dir > 0 ? loc.to : loc.from);
-    else if (loc.kind === 'at') j = stopOf(loc.s) + dir;
-    else j = dir > 0 ? stops.findIndex(s => s.a > t) : stops.map(s => s.a < t).lastIndexOf(true);
-    if (j >= 0 && j < stops.length) setT(stops[j].a + EPS, 'frame');
+  const ORDER = { place: 0, letters: 1, publications: 2 };
+  const steps = [
+    ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
+    ...D.tracks.letters.map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
+    ...D.tracks.publications.map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
+  ].sort((x, y) => x.a - y.a || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0));
+  let si = -1; // the current step
+
+  function go(j) {
+    if (j < 0 || j >= steps.length) return;
+    si = j;
+    const st = steps[j];
+    if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
+    else { setT(st.a + EPS, 'frame', st.key); openOverlay(st); }
+    showPos();
   }
-  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+  // After the slider or a click on the map: the current step is the last one at or before the date.
+  function syncStep() {
+    si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
+    closeOverlay(); showPos();
+  }
+  function showPos() {
+    $('pos').textContent = steps.length ? `${si + 1} of ${steps.length}` : '';
+    $('prev').disabled = si <= 0;
+    $('next').disabled = si >= steps.length - 1;
+  }
+  $('prev').onclick = () => go(si - 1); $('next').onclick = () => go(si + 1);
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input:not([type=range]),textarea,select') || e.metaKey || e.ctrlKey) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
+    if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,select') || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(si + (e.key === 'ArrowRight' ? 1 : -1)); }
+    if (e.key === 'Escape') closeOverlay();
   });
-  // While dragging, just keep the ✕ in view; when you let go, zoom to where he is.
-  $('slider').addEventListener('input', e => setT(+e.target.value, 'follow'));
-  $('slider').addEventListener('change', e => setT(+e.target.value, 'frame'));
+  // While dragging, just keep the place in view; when you let go, zoom to where he is.
+  $('slider').addEventListener('input', e => { setT(+e.target.value, 'follow'); closeOverlay(); });
+  $('slider').addEventListener('change', e => { setT(+e.target.value, 'frame'); syncStep(); });
   $('all').onclick = () => allBounds && (reduce ? map.fitBounds(allBounds) : map.flyToBounds(allBounds, { duration: 0.7 }));
+
+  // ---------- overlay: a letter or publication on top of the map ----------
+  function openOverlay(st) {
+    const e = st.e, o = $('overlay');
+    const pub = st.kind === 'publications';
+    const kind = pub ? 'Publication' : (e.title.startsWith('From ') ? 'Letter received' : 'Letter');
+    const title = pub
+      ? `<cite>${esc(e.full)}</cite>${e.translated ? ` <span class="tr">[${esc(e.translated)}]</span>` : ''}`
+      : esc(e.title);
+    const imgs = e.images || [];
+    const notes = D.editing ? (pub ? e.note : e.summary) : ''; // your notes stay out of Present mode
+    o.innerHTML = `<button class="ov-close" aria-label="Close">×</button>
+      <div class="ov-kind">${kind} · ${esc(e.when)}</div>
+      <h2>${title}</h2>
+      ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
+      ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
+      ${notes ? `<p class="ov-note">${rich(notes)}</p>` : ''}
+      ${!pub && e.reference ? `<p class="src">${esc(e.reference)}</p>` : ''}
+      ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}`;
+    o.querySelector('.ov-close').onclick = closeOverlay;
+    o.querySelectorAll('.ov-thumbs button').forEach(b => b.onclick = () => {
+      const im = imgs[+b.dataset.i];
+      o.querySelector('.ov-main img').src = im.url;
+      o.querySelector('.ov-main figcaption').textContent = im.caption || '';
+      o.querySelectorAll('.ov-thumbs button').forEach(x => x.classList.toggle('on', x === b));
+    });
+    o.hidden = false;
+  }
+  function closeOverlay() { $('overlay').hidden = true; }
 
   // ---------- render ----------
   function setT(x, mode, focus) {
@@ -206,15 +273,18 @@
     } else if (loc.kind === 'travel') {
       $('when').textContent = (yr(loc.from.b - EPS) === yr(loc.to.a) ? yr(loc.to.a) : `${yr(loc.from.b - EPS)}–${yr(loc.to.a)}`) + age(loc.from.b - EPS, loc.to.a);
       $('where').textContent = `${loc.from.place} → ${loc.to.place}`;
-      $('status').innerHTML = '<span class="pill">Between stays</span>';
+      $('status').innerHTML = D.editing ? '<span class="pill">Between stays</span>' : '';
       $('modern').textContent = ''; $('source').textContent = '';
-      $('note').textContent = `Left ${loc.from.place} (${loc.from.when}); next known at ${loc.to.place} (${loc.to.when}).`;
+      $('note').textContent = D.editing ? `Left ${loc.from.place} (${loc.from.when}); next known at ${loc.to.place} (${loc.to.when}).` : '';
       route.setLatLngs([[loc.from.lat, loc.from.lon], [loc.to.lat, loc.to.lon]]);
     } else {
       const g = loc.group, s = loc.s;
       $('when').textContent = s.when + age(s.a, s.b - EPS);
       $('where').textContent = g.map(x => x.place).join(', ');
       const srcs = [...new Set(g.map(x => (x.source || '').trim()).filter(Boolean))];
+      if (!D.editing) { // Present: just the date and the place
+        $('status').innerHTML = $('modern').textContent = $('note').textContent = $('source').textContent = '';
+      } else {
       $('status').innerHTML = (srcs.length ? '<span class="pill ok">Sourced</span>' : '<span class="pill prov">Provisional</span>')
         + (s.visit ? '<span class="pill">Visit</span>' : '')
         + (loc.kind === 'before' ? '<span class="pill">Not here yet</span>' : loc.kind === 'after' ? '<span class="pill">Last known place</span>' : '');
@@ -224,17 +294,14 @@
       $('note').innerHTML = g.length === 1 ? rich(s.note || '')
         : g.filter(x => x.note).map(x => `<span class="sc">${esc(x.place)}.</span> ${rich(x.note)}`).join('<br>');
       $('source').innerHTML = (srcs.length ? 'Source: ' + rich(srcs.join('; ')) : '') + editLine(g);
+      }
       if (loc.kind === 'at') active = new Set(g.map(x => 'locations' + x.id));
       route.setLatLngs([]);
     }
     if (loc) {
       if (mode === 'frame') frame(loc);
       else if (mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
-      const k = loc.kind === 'travel' ? -1 : stopOf(loc.s);
-      $('pos').textContent = k >= 0 ? `${k + 1} of ${stops.length}` : 'travelling';
-      $('prev').disabled = !stops.length || t <= stops[0].a + 1e-5;
-      $('next').disabled = !stops.length || t >= stops[stops.length - 1].a;
-    } else { $('pos').textContent = ''; $('prev').disabled = $('next').disabled = true; }
+    }
     L_.forEach((s, i) => dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id)));
     const y0 = Math.floor(t);
     for (const b of $('tracks').querySelectorAll('button[data-k]')) {
@@ -246,7 +313,9 @@
     history.replaceState(null, '', '#' + t.toFixed(3));
   }
 
-  // Start at the date in the URL (#1613.5), else the first place.
+  // Start at the date in the URL (#1613.5), else the first step.
   const fromHash = parseFloat(location.hash.slice(1));
-  setT(Number.isFinite(fromHash) ? fromHash : (stops[0] ? stops[0].a + EPS : D.t0));
+  if (Number.isFinite(fromHash)) { setT(fromHash); syncStep(); }
+  else if (steps.length) go(0);
+  else setT(D.t0);
 })();

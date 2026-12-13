@@ -3,9 +3,9 @@
 @section('nav') @include('subjects._nav') @endsection
 @section('content')
 <div class="narrow">
-  <p class="muted"><a href="{{ ($from ?? old('from')) === 'map' ? route('subjects.show', $subject) : route('subjects.entries', $subject) }}">← {{ $subject->name }}</a></p>
+  <p class="muted"><a href="{{ ($from ?? old('from')) === 'map' ? route('subjects.map', $subject) : route('subjects.entries', $subject) }}">← {{ $subject->name }}</a></p>
   <h1>{{ $entry->exists ? 'Edit '.$label : 'New '.$label }}</h1>
-  <form method="POST" class="stack"
+  <form method="POST" class="stack" enctype="multipart/form-data"
         action="{{ $entry->exists ? route('entries.update', [$subject, $type, $entry->id]) : route('entries.store', [$subject, $type]) }}">
     @csrf
     @if ($entry->exists) @method('PUT') @endif

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\EntryController;
+use App\Http\Controllers\ImageController;
 use App\Http\Controllers\SubjectController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,12 +10,15 @@ Route::view('/', 'home')->name('home');
 Route::post('/t', [SubjectController::class, 'store'])->middleware('throttle:10,1')->name('subjects.store');
 
 Route::prefix('/t/{subject}')->group(function () {
-    Route::get('/', [SubjectController::class, 'show'])->name('subjects.show');
+    Route::get('/', [SubjectController::class, 'show'])->name('subjects.show');        // Present
+    Route::get('/map', [SubjectController::class, 'mapEdit'])->name('subjects.map');   // Edit: the map with notes and edit links
     Route::get('/edit', [SubjectController::class, 'list'])->name('subjects.entries');
     Route::get('/list', fn (App\Models\Subject $subject) => redirect()->route('subjects.entries', $subject, 301)); // its old name
     Route::get('/settings', [SubjectController::class, 'edit'])->name('subjects.edit');
     Route::put('/', [SubjectController::class, 'update'])->name('subjects.update');
     Route::delete('/', [SubjectController::class, 'destroy'])->name('subjects.destroy');
+
+    Route::get('/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.show');
 
     Route::pattern('type', 'locations|letters|publications|quotes');
     Route::get('/{type}/new', [EntryController::class, 'create'])->name('entries.create');

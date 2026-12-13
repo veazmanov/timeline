@@ -10,3 +10,4 @@
 <x-field name="summary" label="Summary" :model="$entry" rows="5" />
 <x-field name="reference" label="Reference" :model="$entry" hint="Edition and letter number, e.g. KGW 17, no. 669" />
 <x-field name="url" label="Link" :model="$entry" type="url" />
+@include('entries.forms._images', ['hint' => 'The letter itself, or an edition's page. JPEG, PNG or WebP.'])

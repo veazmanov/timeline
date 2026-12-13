@@ -13,19 +13,32 @@ class SubjectController extends Controller
         $subject = Subject::start($request->validate(['name' => ['required', 'string', 'max:255']]));
 
         return redirect()->route('subjects.entries', $subject)->with('status',
-            'Your timeline is ready. Its link is the only way back to it, so bookmark this page. Anyone with the link can view and edit it.');
+            'Your timeline is ready, in Edit mode. Switch to Present to show it. Its link is the only way back to it, so bookmark this page. Anyone with the link can view and edit it.');
     }
 
-    /** The map and timeline. */
+    /** Present mode: the map and timeline, stripped back, with no notes and no edit links. */
     public function show(Subject $subject)
     {
-        $data = $subject->toTimeline();
-        // Edit links on the card (the 0 is swapped for each entry's id).
-        $data['editUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'map']));
-        // "Add in 1613": the 9999 is swapped for the year in view; saving comes back to the map.
-        $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
+        return $this->map($subject, editing: false);
+    }
 
-        return view('subjects.show', compact('subject', 'data'));
+    /** Edit mode: the same map with notes, sources, and edit and add links. */
+    public function mapEdit(Subject $subject)
+    {
+        return $this->map($subject, editing: true);
+    }
+
+    private function map(Subject $subject, bool $editing)
+    {
+        $data = $subject->toTimeline() + ['editing' => $editing, 'editUrls' => null, 'createUrls' => null];
+        if ($editing) {
+            // Edit links on the card (the 0 is swapped for each entry's id).
+            $data['editUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.edit', [$subject, $type, 0, 'from' => 'map']));
+            // "Add in 1613": the 9999 is swapped for the year in view; saving comes back to this map.
+            $data['createUrls'] = collect(Subject::TYPES)->map(fn ($class, $type) => route('entries.create', [$subject, $type, 'year' => 9999, 'from' => 'map']));
+        }
+
+        return view('subjects.show', compact('subject', 'data', 'editing'));
     }
 
     /** Everything in date order, as a readable page. */
