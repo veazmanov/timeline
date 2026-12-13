@@ -7,8 +7,9 @@ use App\Support\PartialDate;
 
 class Location extends Entry
 {
+    use HasSource;
     protected $fillable = ['place', 'modern', 'lat', 'lon', 'start_year', 'start_month', 'start_day',
-        'end_year', 'end_month', 'end_day', 'visit', 'label', 'note', 'source', 'caption'];
+        'end_year', 'end_month', 'end_day', 'visit', 'label', 'note', 'source_id', 'source_locator', 'caption'];
 
     protected $casts = ['lat' => 'float', 'lon' => 'float', 'visit' => 'boolean'];
 
@@ -44,7 +45,6 @@ class Location extends Entry
             'visit' => ['boolean'],
             'label' => ['required', 'in:'.implode(',', self::LABEL_SIDES)],
             'note' => ['nullable', 'string', 'max:10000'],
-            'source' => ['nullable', 'string', 'max:2000'],
             'caption' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -86,7 +86,7 @@ class Location extends Entry
     {
         return parent::toTimeline() + [
             'place' => $this->place, 'modern' => $this->modern, 'lat' => $this->lat, 'lon' => $this->lon,
-            'visit' => $this->visit, 'label' => $this->label, 'note' => $this->note, 'source' => $this->source,
+            'visit' => $this->visit, 'label' => $this->label, 'note' => $this->note, 'source' => $this->citation(),
         ];
     }
 }

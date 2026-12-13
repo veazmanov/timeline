@@ -5,3 +5,4 @@
   <blockquote class="extract-q">{!! App\Support\Rich::html($x->text) !!}@if ($x->translation)<span class="muted"> — {!! App\Support\Rich::html($x->translation) !!}</span>@endif @if ($x->locator)<span class="src">{{ $x->locator }}</span>@endif</blockquote>
 @endforeach
 @if ($e->url)<p class="src"><a href="{{ $e->url }}" rel="noopener">{{ $e->url }}</a></p>@endif
+@if ($e->citation())<p class="src">{!! App\Support\Rich::html($e->citation()) !!}</p>@endif

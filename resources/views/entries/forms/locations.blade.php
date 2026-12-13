@@ -16,8 +16,7 @@
 <label class="check"><input type="checkbox" name="visit" value="1" @checked(old('visit', $entry->visit))> A visit: a trip away that takes over from the home base while it lasts</label>
 <x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode under the place, e.g. Imperial mathematician at Rudolf II's court. Notes below stay private." />
 <x-field name="note" label="What happened there" :model="$entry" rows="5" />
-<x-field name="source" label="Source" :model="$entry" hint="Leave empty to mark the stay as provisional" list="loc-sources" autocomplete="off" />
-<datalist id="loc-sources">@foreach ($suggest['sources'] as $src)<option value="{{ $src }}">@endforeach</datalist>
+@include('entries.forms._source', ['hint' => 'Leave empty to mark the stay as provisional.'])
 <details class="more" @if ($errors->has('label')) open @endif>
   <summary>More options</summary>
   <label class="field"><span>Side of the dot for the place name</span>

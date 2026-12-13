@@ -188,9 +188,9 @@
     : 'Edit: ' + g.map(x => `<a href="${editHref('locations', x.id)}">${esc(x.place)}</a>`).join(' · ')) + '</span>';
   const ITEM = {
     events: e => `<b>${esc(e.title)}</b>${e.note ? ` — ${rich(e.note)}` : ''}`,
-    letters: e => `<b>${esc(e.title)}</b>${e.summary ? ` — ${rich(e.summary)}` : ''}${e.reference ? ` <span class="src">${esc(e.reference)}</span>` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
+    letters: e => `<b>${esc(e.title)}</b>${e.summary ? ` — ${rich(e.summary)}` : ''}${e.reference ? ` <span class="src">${rich(e.reference)}</span>` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
     publications: e => `<cite>${esc(e.full)}</cite>${e.note ? ` — ${rich(e.note)}` : ''}${e.url ? ` <a href="${esc(e.url)}" rel="noopener">link</a>` : ''}`,
-    quotes: e => `<blockquote>${rich(e.text)}</blockquote><span class="src" title="${esc(e.source_full)}">${esc(e.source_short)}</span>`,
+    quotes: e => `<blockquote>${rich(e.text)}</blockquote><span class="src" title="${esc((e.source_full || '').replace(/\*/g, ''))}">${rich(e.source_short || '')}</span>`,
   };
   function around(t, focus) {
     // Letters, publications and quotes in the calendar year of t.
@@ -222,7 +222,7 @@
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
     ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.a, e, key: 'events' + e.id })),
-    ...D.tracks.letters.filter(inShow).map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
+    ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
   ].sort((x, y) => x.a - y.a || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0));
   let si = -1; // the current step
@@ -276,6 +276,7 @@
   // ---------- overlay: a letter or publication on top of the map ----------
   function openOverlay(st, opts = {}) {
     if (st.kind === 'publications') return openBook(st, opts.closed);
+    if (st.kind === 'letters') return openLetter(st);
     const e = st.e, o = $('overlay');
     const pub = st.kind === 'publications', ev = st.kind === 'events';
     const kind = pub ? 'Publication' : ev ? 'Life event' : (e.title.startsWith('From ') ? 'Letter received' : 'Letter');
@@ -294,7 +295,7 @@
       ${e.body ? `<div class="ov-letter">${paras(e.body)}</div>` : ''}
       ${e.bodyTranslation ? `<div class="ov-letter ov-trans">${paras(e.bodyTranslation)}</div>` : ''}
       ${notes ? `<p class="ov-note">${rich(notes)}</p>` : ''}
-      ${!pub && !ev && e.reference ? `<p class="src">${esc(e.reference)}</p>` : ''}
+      ${e.reference && (!ev || D.editing) ? `<p class="src">${rich(e.reference)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}</div>`;
     o.querySelector('.ov-close').onclick = closeOverlay;
     // the big picture opens full screen, starting at whichever one is showing
@@ -309,11 +310,46 @@
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); }; // a click on the darkened map closes it
     o.hidden = false;
   }
+  // ---------- a letter: a folded sheet of paper ----------
+  // Dateline as the writer would put it: where it was written and when. A sent letter was written where he was;
+  // a received one where the correspondent was.
+  function letterSheet(l, inBook) {
+    const sent = l.direction !== 'received';
+    const here = locate(l.a), hisPlace = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
+    const from = sent ? hisPlace : l.place;
+    const addr = sent ? `To ${esc(l.correspondent)}${l.place ? `<span>, ${esc(l.place)}</span>` : ''}`
+      : `From ${esc(l.correspondent)}${D.name ? `<span> to ${esc(D.name)}</span>` : ''}`;
+    const imgs = l.images || [];
+    return `<div class="sh-head"><span class="sh-kind">${sent ? 'Letter' : 'Letter received'}</span><span class="sh-date">${from ? esc(from) + ', ' : ''}${esc(l.when)}</span></div>
+      <p class="sh-addr">${addr}</p>
+      ${l.caption ? `<p class="sh-cap">${rich(l.caption)}</p>` : ''}
+      ${l.body ? `<div class="sh-body">${paras(l.body)}</div>` : ''}
+      ${l.bodyTranslation ? `<div class="sh-body sh-trans">${paras(l.bodyTranslation)}</div>` : ''}
+      ${imgs.length ? `<div class="sh-thumbs">${imgs.map((im, i) => `<button data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
+      ${D.editing && l.summary ? `<p class="ov-note">${rich(l.summary)}</p>` : ''}
+      ${l.reference ? `<p class="src">${rich(l.reference)}</p>` : ''}
+      ${D.editing ? `<p class="ov-edit"><a href="${editHref('letters', l.id)}">edit${inBook ? ' letter' : ''}</a></p>` : ''}`;
+  }
+  // Pictures of a letter (the letter itself, an edition's page) open full screen.
+  function wireThumbs(root, imgs) {
+    root.querySelectorAll('.sh-thumbs button').forEach(b => b.onclick = () => window.Lightbox?.open(imgs, +b.dataset.i));
+  }
+  function openLetter(st) {
+    const o = $('overlay');
+    o.innerHTML = `<article class="sheet" role="dialog" aria-modal="false" aria-label="${esc(st.e.title)}"><button class="ov-close" aria-label="Close">×</button>${letterSheet(st.e)}</article>`;
+    o.querySelector('.ov-close').onclick = closeOverlay;
+    wireThumbs(o, st.e.images || []);
+    o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
+    o.hidden = false;
+  }
+  const letterById = id => D.tracks.letters.find(l => l.id === id);
+
   // A publication opens like a book: the title page on the left (pictures), the text on the right.
   // Text with blank lines between paragraphs; single line breaks kept (a letter's salutation, its close).
   const paras = text => text.trim().split(/\n\s*\n/).map(p => `<p>${rich(p).replace(/\n/g, '<br>')}</p>`).join('');
   function openBook(st, closed) {
     const e = st.e, o = $('overlay'), imgs = e.images || [], xs = e.extracts || [];
+    const inside = (e.letters || []).map(letterById).filter(Boolean); // letters about this book open inside it
     const here = locate(e.a), place = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
     const thumbs = imgs.length > 1 ? `<div class="bk-thumbs" aria-label="Pictures">${imgs.map((im, i) =>
       `<button class="bk-thumb${i ? '' : ' on'}${im.titlePage ? ' tp' : ''}" data-i="${i}" title="${esc(im.titlePage ? 'Title page' : im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : '';
@@ -328,6 +364,10 @@
         ${e.caption ? `<p class="bk-note">${rich(e.caption)}</p>` : ''}
         ${D.editing && e.note ? `<p class="bk-private">${rich(e.note)}</p>` : ''}
         ${xs.length ? `<div class="bk-extracts"><h2>Extracts</h2>${xs.map(x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}</blockquote>`).join('')}</div>` : ''}
+        ${inside.length ? `<div class="bk-letters"><h2>${inside.length > 1 ? 'Letters' : 'A letter'}</h2>${inside.map(l =>
+          `<details class="bk-letter"><summary><span class="who">${esc(l.title)}${l.place ? `, ${esc(l.place)}` : ''}</span> <span class="when">${esc(l.when)}</span>${l.caption ? `<span class="cap">${rich(l.caption)}</span>` : ''}</summary>
+           <div class="sheet in-book" data-letter="${l.id}">${letterSheet(l, true)}</div></details>`).join('')}</div>` : ''}
+        ${D.editing && e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}
         ${D.editing ? `<p class="ov-edit">${e.url ? `<a href="${esc(e.url)}" rel="noopener">link</a> · ` : ''}<a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}
       </section></article>`;
     const book = o.querySelector('.book'), cover = book.querySelector('.bk-cover');
@@ -353,6 +393,7 @@
       book.querySelector('.bk-plate img').onclick = () => window.Lightbox?.open(imgs, at); // full screen, from the one showing
       book.querySelectorAll('.bk-thumb').forEach(b => b.onclick = () => show(+b.dataset.i));
     }
+    book.querySelectorAll('[data-letter]').forEach(el => wireThumbs(el, letterById(+el.dataset.letter)?.images || []));
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
     o.hidden = false;
     if (closed) cover.focus({ preventScroll: true });

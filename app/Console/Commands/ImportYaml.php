@@ -48,6 +48,15 @@ class ImportYaml extends Command
                 'basemap' => 'natural', // the file's tile map is ignored: the self-hosted map needs no outside service
             ] + $date($y['born'] ?? null, 'born') + $date($y['died'] ?? null, 'died'));
 
+            // A reference in the old free-text form → a work in the central list, plus its page.
+            $cite = function (?string $text, ?string $full = null) use ($subject): array {
+                if (blank($text)) {
+                    return [];
+                }
+                [$short, $locator] = \App\Models\Source::split($text);
+
+                return ['source_id' => \App\Models\Source::findOrAdd($subject, $short, $full)->id, 'source_locator' => $locator];
+            };
             $prevTo = null;
             foreach ($y['stages'] ?? [] as $i => $s) {
                 // The old format allowed a missing from or to; fill it from the neighbouring stage.
@@ -60,8 +69,8 @@ class ImportYaml extends Command
                     'place' => $s['place'], 'modern' => $s['modern'] ?? null,
                     'lat' => $s['lat'], 'lon' => $s['lon'],
                     'visit' => (bool) ($s['visit'] ?? false), 'label' => $s['label'] ?? 'right',
-                    'note' => $s['note'] ?? null, 'source' => $s['source'] ?? null,
-                ] + $date($from, 'start') + $date($to, 'end'));
+                    'note' => $s['note'] ?? null,
+                ] + $cite($s['source'] ?? null) + $date($from, 'start') + $date($to, 'end'));
                 if (! ($s['visit'] ?? false)) {
                     $prevTo = $to;
                 }
@@ -70,13 +79,13 @@ class ImportYaml extends Command
                 $subject->events()->create(array_intersect_key($ev, array_flip(['title', 'note'])) + $date($ev['date']));
             }
             foreach ($y['letters'] ?? [] as $l) {
-                $subject->letters()->create(array_intersect_key($l, array_flip(['direction', 'correspondent', 'summary', 'reference', 'url'])) + $date($l['date']));
+                $subject->letters()->create(array_intersect_key($l, array_flip(['direction', 'correspondent', 'summary', 'url'])) + $cite($l['reference'] ?? null) + $date($l['date']));
             }
             foreach ($y['publications'] ?? [] as $p) {
                 $subject->publications()->create(array_intersect_key($p, array_flip(['title', 'short_title', 'note', 'url'])) + $date($p['date']));
             }
             foreach ($y['quotes'] ?? [] as $q) {
-                $subject->quotes()->create(array_intersect_key($q, array_flip(['text', 'source_full', 'source_short', 'note'])) + $date($q['date']));
+                $subject->quotes()->create(array_intersect_key($q, array_flip(['text', 'note'])) + $cite($q['source_short'] ?? null, $q['source_full'] ?? null) + $date($q['date']));
             }
             $this->info("Imported {$subject->name}: ".collect(array_keys(Subject::TYPES))
                 ->map(fn ($t) => $subject->{$t}()->count().' '.$t)->join(', '));

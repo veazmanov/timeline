@@ -24,6 +24,10 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::delete('/', [SubjectController::class, 'destroy'])->name('subjects.destroy');
     Route::post('/present-quotes', [SubjectController::class, 'presentQuotes'])->name('subjects.present-quotes');
 
+    Route::get('/references', [App\Http\Controllers\SourceController::class, 'index'])->name('sources.index');
+    Route::post('/references', [App\Http\Controllers\SourceController::class, 'store'])->name('sources.store');
+    Route::put('/references/{source}', [App\Http\Controllers\SourceController::class, 'update'])->whereNumber('source')->name('sources.update');
+    Route::delete('/references/{source}', [App\Http\Controllers\SourceController::class, 'destroy'])->whereNumber('source')->name('sources.destroy');
     Route::get('/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.show');
 
     Route::pattern('type', 'locations|events|letters|publications|quotes');

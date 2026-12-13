@@ -4,9 +4,9 @@ namespace App\Models;
 
 class Publication extends Entry
 {
-    use HasImages;
+    use HasImages, HasSource;
 
-    protected $fillable = ['year', 'month', 'day', 'title', 'title_translated', 'short_title', 'note', 'url', 'caption', 'present'];
+    protected $fillable = ['source_id', 'source_locator', 'year', 'month', 'day', 'title', 'title_translated', 'short_title', 'note', 'url', 'caption', 'present'];
 
     protected $casts = ['present' => 'boolean'];
 
@@ -38,6 +38,12 @@ class Publication extends Entry
         return $this->hasMany(Extract::class)->orderBy('position')->orderBy('id');
     }
 
+    /** Letters about this publication, which open inside the book in Present mode. */
+    public function letters(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Letter::class)->chronological();
+    }
+
     public function summaryLine(): string
     {
         return $this->short_title ?: $this->title;
@@ -45,6 +51,7 @@ class Publication extends Entry
 
     public function toTimeline(): array
     {
-        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all(), 'extracts' => $this->extracts->map->toTimeline()->all()] + ['full' => $this->title, 'translated' => $this->title_translated, 'note' => $this->note, 'url' => $this->url];
+        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all(), 'extracts' => $this->extracts->map->toTimeline()->all()] + ['full' => $this->title, 'translated' => $this->title_translated, 'note' => $this->note, 'url' => $this->url, 'reference' => $this->citation(),
+            'letters' => $this->letters->pluck('id')->all()];
     }
 }

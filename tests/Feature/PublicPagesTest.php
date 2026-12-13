@@ -4,10 +4,10 @@ it('shows a timeline to anyone with the link', function () {
     $s = $this->subject();
     $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
     $s->letters()->create(['year' => 1599, 'month' => 4, 'direction' => 'sent', 'correspondent' => 'Mästlin']);
-    $s->quotes()->create(['year' => 1600, 'text' => 'He left Graz.', 'source_full' => 'Author, Book (Place, 2000).', 'source_short' => 'Author, Book, 3.']);
+    $s->quotes()->create(['year' => 1600, 'text' => 'He left Graz.'] + $this->cites($s, 'Author, Book, 3.', 'Author, Book (Place, 2000).'));
 
     $this->get($this->at($s))->assertOk()->assertSee('tl-data', false)->assertSee('Graz')->assertSee('editUrls', false);
-    $this->get($this->at($s, '/edit'))->assertOk()->assertSee('Apr 1599')->assertSee('To Mästlin')->assertSee('Author, Book, 3.')
+    $this->get($this->at($s, '/edit'))->assertOk()->assertSee('Apr 1599')->assertSee('To Mästlin')->assertSee('Author, Book, 3')
         ->assertSee($this->at($s, '/letters/'), false);
 });
 
@@ -32,7 +32,7 @@ it('shows stays with the same dates as one entry, names in a row, with one line 
     $s = $this->subject();
     foreach (['Leonberg' => 'Moved here.', 'Adelberg' => 'School.', 'Maulbronn' => null] as $place => $note) {
         $s->locations()->create(['place' => $place, 'lat' => 48.8, 'lon' => 9.0, 'start_year' => 1575, 'end_year' => 1589,
-            'label' => 'right', 'note' => $note, 'source' => 'Knobloch, p. 17']);
+            'label' => 'right', 'note' => $note] + $this->cites($s, 'Knobloch, p. 17'));
     }
     $s->locations()->create(['place' => 'Tübingen', 'lat' => 48.5, 'lon' => 9.05, 'start_year' => 1589, 'end_year' => 1594, 'label' => 'right']);
 
@@ -46,11 +46,11 @@ it('shows stays with the same dates as one entry, names in a row, with one line 
 
 it('downloads the whole timeline as a .txt file', function () {
     $s = $this->subject(['name' => 'Johannes Kepler']);
-    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right', 'note' => "Taught at the\nseminary.", 'source' => 'Caspar, 50.']);
+    $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right', 'note' => "Taught at the\nseminary."] + $this->cites($s, 'Caspar, 50.'));
     $s->letters()->create(['year' => 1599, 'month' => 4, 'direction' => 'sent', 'correspondent' => 'Mästlin', 'summary' => 'On *Mysterium*.']);
     $p = $s->publications()->create(['year' => 1596, 'title' => 'Mysterium cosmographicum', 'title_translated' => 'The Cosmic Mystery']);
     $p->extracts()->create(['text' => 'Quid mundus', 'translation' => 'What the world', 'locator' => 'p. 3']);
-    $s->quotes()->create(['year' => 1600, 'text' => 'He left <Graz>.', 'source_full' => 'Author, Book (Place, 2000).', 'source_short' => 'Author, Book, 3.']);
+    $s->quotes()->create(['year' => 1600, 'text' => 'He left <Graz>.'] + $this->cites($s, 'Author, Book, 3.', 'Author, Book (Place, 2000).'));
 
     $this->get($this->at($s, '/edit'))->assertSee($this->at($s, '/download.txt'), false);
 
@@ -60,7 +60,7 @@ it('downloads the whole timeline as a .txt file', function () {
     $t = $r->getContent();
     expect($t)->toStartWith('Johannes Kepler')
         ->toContain("== 1594 ==")
-        ->toContain("1594 – 1600 · Location: Graz\n    Taught at the\n    seminary.\n    Source: Caspar, 50.")
+        ->toContain("1594 – 1600 · Location: Graz\n    Taught at the\n    seminary.\n    Source: Caspar, 50")
         ->toContain('Apr 1599 · Letter: To Mästlin')
         ->toContain('Publication: Mysterium cosmographicum [The Cosmic Mystery]')
         ->toContain('“Quid mundus” — What the world (p. 3)')

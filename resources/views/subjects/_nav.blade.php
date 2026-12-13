@@ -2,6 +2,7 @@
 @if ($editMode)
   <a href="{{ route('subjects.map', $subject) }}" @class(['on' => request()->routeIs('subjects.map')])>Map</a>
   <a href="{{ route('subjects.entries', $subject) }}" @class(['on' => request()->routeIs('subjects.entries')])>Entries</a>
+  <a href="{{ route('sources.index', $subject) }}" @class(['on' => request()->routeIs('sources.*')])>References</a>
   <a href="{{ route('subjects.edit', $subject) }}" @class(['on' => request()->routeIs('subjects.edit')])>Settings</a>
   <a href="{{ route('subjects.text', $subject) }}" download title="Everything in this timeline, as a plain-text file">.txt</a>
 @endif

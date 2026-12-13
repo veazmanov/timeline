@@ -46,6 +46,31 @@ class EntryController extends Controller
                 }
             }],
         ] : [];
+        if ($class === \App\Models\Letter::class && filled($request->input('publication_id'))) {
+            $photos['publication_id'] = ['integer', function ($attribute, $value, $fail) use ($request) {
+                if (! $request->route('subject')->publications()->whereKey((int) $value)->exists()) {
+                    $fail('Pick a publication from this timeline.');
+                }
+            }];
+        }
+        if (method_exists($class, 'source')) {
+            $photos += [
+                // an id from this timeline's list, "new" with a short form (and full citation), or nothing
+                'source_id' => [$class::sourceRequired() ? 'required' : 'nullable', function ($attribute, $value, $fail) use ($request) {
+                    if ($value === 'new') {
+                        if (blank($request->input('source_short'))) {
+                            $fail('Give the new reference a short form, e.g. Knobloch, Nova Stereometria.');
+                        }
+                    } elseif (! $request->route('subject')->sources()->whereKey((int) $value)->exists()) {
+                        $fail('Pick a reference from the list.');
+                    }
+                }],
+                'source_short' => ['nullable', 'string', 'max:255'],
+                'source_full' => ['nullable', 'string', 'max:2000'],
+            ];
+            $request->merge(['source_id' => $request->input('source_id') === 'new' && blank($request->input('source_short')) && ! $class::sourceRequired()
+                ? null : $request->input('source_id')]);
+        }
         if (method_exists($class, 'extracts')) {
             $photos += [
                 'extracts' => ['nullable', 'array', 'max:200'],
@@ -57,7 +82,18 @@ class EntryController extends Controller
             ];
         }
 
-        return array_diff_key($request->validate($class::rules() + $photos), $photos);
+        $data = $request->validate(array_merge($class::rules(), ['source_locator' => ['nullable', 'string', 'max:255']], $photos));
+        if (method_exists($class, 'source')) {
+            $id = $data['source_id'] ?? null;
+            $data['source_id'] = $id === 'new'
+                ? \App\Models\Source::findOrAdd($request->route('subject'), $data['source_short'], $data['source_full'] ?? null)->id
+                : ($id ? (int) $id : null);
+            $data['source_locator'] = $data['source_id'] ? ($data['source_locator'] ?? null) : null;
+            $photos = array_diff_key($photos, ['source_id' => 1]);
+        }
+        unset($photos['publication_id']); // keep it: it's a field of the letter
+
+        return array_diff_key($data, $photos);
     }
 
     /** "https://… optional caption" per line → [url, caption] pairs. */
@@ -164,13 +200,20 @@ class EntryController extends Controller
     private function suggestions(Subject $subject, string $type): array
     {
         return match ($type) {
-            'letters' => ['correspondents' => $subject->letters()->reorder()->distinct()->orderBy('correspondent')->pluck('correspondent')],
-            'quotes' => ['sources' => $subject->quotes()->reorder()->latest('id')->get(['source_short', 'source_full'])
-                ->unique('source_short')->sortBy('source_short')->pluck('source_full', 'source_short')],
+            'letters' => [
+                'correspondents' => $subject->letters()->reorder()->distinct()->orderBy('correspondent')->pluck('correspondent'),
+                // where each correspondent last wrote from or to, and every place the timeline knows, with coordinates
+                'whereabouts' => $subject->letters()->reorder()->whereNotNull('correspondent_place')->latest('id')
+                    ->get(['correspondent', 'correspondent_place', 'correspondent_lat', 'correspondent_lon'])->unique('correspondent')
+                    ->mapWithKeys(fn ($l) => [$l->correspondent => ['place' => $l->correspondent_place, 'lat' => $l->correspondent_lat, 'lon' => $l->correspondent_lon]]),
+                'places' => $subject->locations()->reorder()->latest('id')->get(['place', 'lat', 'lon'])
+                    ->concat($subject->letters()->reorder()->whereNotNull('correspondent_lat')->latest('id')->get(['correspondent_place as place', 'correspondent_lat as lat', 'correspondent_lon as lon']))
+                    ->unique('place')->sortBy('place')->keyBy('place')->map(fn ($p) => ['lat' => (float) $p->lat, 'lon' => (float) $p->lon]),
+                'publications' => $subject->publications()->get(['id', 'year', 'title', 'short_title']),
+            ],
             'locations' => [
                 'places' => $subject->locations()->reorder()->latest('id')->get(['place', 'lat', 'lon', 'modern'])
                     ->unique('place')->sortBy('place')->keyBy('place')->map->only(['lat', 'lon', 'modern']),
-                'sources' => $subject->locations()->reorder()->whereNotNull('source')->distinct()->orderBy('source')->pluck('source'),
             ],
             default => [],
         };

@@ -48,7 +48,8 @@ class TextExport
             'locations' => $g->pluck('place')->join(', ').($e->visit ? ' (visit)' : '')
                 .($g->count() === 1 && $e->modern ? ' · today '.$e->modern : ''),
             'publications' => $e->title.($e->title_translated ? " [{$e->title_translated}]" : ''),
-            'quotes' => $e->source_short,
+            'quotes' => $e->citation(),
+            'letters' => $e->summaryLine().($e->correspondent_place ? ' ('.$e->correspondent_place.')' : ''),
             default => $e->summaryLine(),
         };
     }
@@ -65,7 +66,7 @@ class TextExport
                     $lines[] = ($g->count() > 1 ? $l->place.'. ' : '').$l->note;
                 }
             }
-            foreach ($g->pluck('source')->filter()->map(fn ($s) => trim($s))->unique() as $src) {
+            foreach ($g->map->citation()->filter()->unique() as $src) {
                 $lines[] = 'Source: '.$src;
             }
 
@@ -73,11 +74,11 @@ class TextExport
         }
 
         $lines = match ($e::type()) {
-            'events' => [$e->note],
-            'letters' => [$e->summary, $e->body, $e->body_translation ? "Translation:\n".$e->body_translation : null, trim(($e->reference ? 'Source: '.$e->reference : '').' '.($e->url ?? ''))],
+            'events' => [$e->note, $e->citation() ? 'Source: '.$e->citation() : null],
+            'letters' => [$e->publication ? 'About: '.($e->publication->short_title ?: $e->publication->title) : null, $e->summary, $e->body, $e->body_translation ? "Translation:\n".$e->body_translation : null, trim(($e->citation() ? 'Source: '.$e->citation() : '').' '.($e->url ?? ''))],
             'publications' => array_merge([$e->note], $e->extracts->map(fn ($x) => '“'.$x->text.'”'
-                .($x->translation ? ' — '.$x->translation : '').($x->locator ? ' ('.$x->locator.')' : ''))->all(), [$e->url]),
-            'quotes' => ['“'.$e->text.'”', 'Source: '.$e->source_full, $e->note],
+                .($x->translation ? ' — '.$x->translation : '').($x->locator ? ' ('.$x->locator.')' : ''))->all(), [$e->url, $e->citation() ? 'Source: '.$e->citation() : null]),
+            'quotes' => ['“'.$e->text.'”', 'Source: '.($e->source?->full ?: $e->citation()), $e->note],
             default => [],
         };
         if ($e->caption ?? null) {

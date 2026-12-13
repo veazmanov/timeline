@@ -19,7 +19,7 @@ it('creates each type with only a year', function (string $type, array $fields, 
 })->with([
     'letter' => ['letters', ['year' => 1605, 'direction' => 'received', 'correspondent' => 'Fabricius'], Letter::class],
     'publication' => ['publications', ['year' => 1609, 'title' => 'Astronomia nova'], Publication::class],
-    'quote' => ['quotes', ['year' => 1615, 'text' => 'Wine barrels.', 'source_full' => 'Knobloch, Eberhard. Nova Stereometria. 2018.', 'source_short' => 'Knobloch, Nova Stereometria, 18.'], Quote::class],
+    'quote' => ['quotes', ['year' => 1615, 'text' => 'Wine barrels.', 'source_id' => 'new', 'source_short' => 'Knobloch, *Nova Stereometria*', 'source_full' => 'Knobloch, Eberhard. Nova Stereometria. 2018.', 'source_locator' => '18'], Quote::class],
 ]);
 
 it('creates a location with a range and a visit flag', function () {
@@ -33,7 +33,7 @@ it('creates a location with a range and a visit flag', function () {
 
 it('requires a year and the type\'s own required fields', function () {
     $this->post(($this->u)('/letters'), ['direction' => 'sent'])->assertSessionHasErrors(['year', 'correspondent']);
-    $this->post(($this->u)('/quotes'), ['year' => 1600, 'text' => 'x'])->assertSessionHasErrors(['source_full', 'source_short']);
+    $this->post(($this->u)('/quotes'), ['year' => 1600, 'text' => 'x'])->assertSessionHasErrors(['source_id']);
     $this->post(($this->u)('/locations'), ['place' => 'X', 'lat' => 1, 'lon' => 1, 'label' => 'right', 'start_year' => 1600])->assertSessionHasErrors('end_year');
 });
 
@@ -130,14 +130,15 @@ it('adds from the map with the year filled in, and goes back to the map at that 
 
 it('suggests what the timeline already has', function () {
     $this->s->letters()->create(['year' => 1613, 'direction' => 'sent', 'correspondent' => 'Matthias Bernegger']);
-    $this->s->quotes()->create(['year' => 1613, 'text' => 'x', 'source_short' => 'Knobloch, Nova Stereometria, 18.', 'source_full' => 'Knobloch, Eberhard. Nova Stereometria. Paris, 2018.']);
-    $this->s->locations()->create(['place' => 'Linz', 'modern' => 'Upper Austria', 'lat' => 48.3059, 'lon' => 14.2862, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right', 'source' => 'Knobloch, p. 18']);
+    $this->s->quotes()->create(['year' => 1613, 'text' => 'x'] + $this->cites($this->s, 'Knobloch, Nova Stereometria, 18.', 'Knobloch, Eberhard. Nova Stereometria. Paris, 2018.'));
+    $this->s->locations()->create(['place' => 'Linz', 'modern' => 'Upper Austria', 'lat' => 48.3059, 'lon' => 14.2862, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right'] + $this->cites($this->s, 'Knobloch, p. 18'));
 
     $this->get(($this->u)('/letters/new'))->assertSee('<option value="Matthias Bernegger">', false);
-    $this->get(($this->u)('/quotes/new'))->assertSee('<option value="Knobloch, Nova Stereometria, 18.">', false)
-        ->assertSee('Knobloch, Eberhard. Nova Stereometria. Paris, 2018.');
-    $this->get(($this->u)('/locations/new'))->assertSee('<option value="Linz">', false)->assertSee('48.3059')
-        ->assertSee('<option value="Knobloch, p. 18">', false)->assertSee('More options');
+    // one shared list of references: the quote's work and the place's work both appear in every form
+    foreach (['/quotes/new', '/locations/new', '/letters/new', '/events/new', '/publications/new'] as $form) {
+        $this->get(($this->u)($form))->assertSeeInOrder(['name="source_id"', 'Knobloch</option>', 'Knobloch, Nova Stereometria</option>', 'New reference'], false);
+    }
+    $this->get(($this->u)('/locations/new'))->assertSee('<option value="Linz">', false)->assertSee('48.3059')->assertSee('More options');
 });
 
 it('picks the month from a list', function () {
@@ -362,4 +363,36 @@ it('keeps the full text of a letter and its translation, shown in Present mode a
     expect($data['body'])->toContain('nuptias')->and($data['bodyTranslation'])->toContain('wedding');
     $this->get(($this->u)('/edit'))->assertSee('nuptias celebrabo');
     $this->get(($this->u)('/download.txt'))->assertSee('nuptias celebrabo')->assertSee('I shall celebrate my wedding.');
+});
+
+it('records where the correspondent was, and suggests it next time', function () {
+    $this->s->locations()->create(['place' => 'Strasbourg', 'lat' => 48.58, 'lon' => 7.75, 'start_year' => 1600, 'end_year' => 1600, 'label' => 'right', 'visit' => true]);
+    $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'Bernegger',
+        'correspondent_place' => 'Strasbourg', 'correspondent_lat' => 48.58, 'correspondent_lon' => 7.75])->assertSessionHasNoErrors();
+    $l = Letter::sole();
+    expect($l->correspondent_place)->toBe('Strasbourg')->and($l->correspondent_lat)->toBe(48.58);
+    $d = $this->s->fresh()->toTimeline()['tracks']['letters'][0];
+    expect($d['place'])->toBe('Strasbourg')->and($d['correspondent'])->toBe('Bernegger')->and($d['direction'])->toBe('sent');
+    $this->get(($this->u)('/letters/new'))->assertSee('"Bernegger":{"place":"Strasbourg"', false)->assertSee('<option value="Strasbourg">', false);
+    $this->get(($this->u)('/edit'))->assertSee('To Bernegger')->assertSee('· Strasbourg', false);
+    $this->get(($this->u)('/download.txt'))->assertSee('Letter: To Bernegger (Strasbourg)');
+    // half a pair of coordinates is refused
+    $this->post(($this->u)('/letters'), ['year' => 1613, 'direction' => 'sent', 'correspondent' => 'X', 'correspondent_lat' => 48])->assertSessionHasErrors('correspondent_lon');
+});
+
+it('puts a letter about a publication inside that book', function () {
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium cosmographicum', 'present' => true]);
+    $this->get(($this->u)('/letters/new'))->assertSee('About a publication')->assertSee('Mysterium cosmographicum (1596)');
+    $this->post(($this->u)('/letters'), ['year' => 1595, 'direction' => 'sent', 'correspondent' => 'Mästlin', 'publication_id' => $p->id, 'body' => 'De libro meo.'])->assertSessionHasNoErrors();
+    $l = Letter::sole();
+    expect($l->publication_id)->toBe($p->id);
+    $tl = $this->s->fresh()->toTimeline()['tracks'];
+    expect($tl['publications'][0]['letters'])->toBe([$l->id])->and($tl['letters'][0]['publicationId'])->toBe($p->id);
+    $this->get(($this->u)('/edit'))->assertSee('opens inside that book');
+    $this->get(($this->u)('/download.txt'))->assertSee('About: Mysterium cosmographicum');
+    // another timeline's publication can't be picked; deleting the book keeps the letter
+    $other = $this->subject(['name' => 'Galileo'])->publications()->create(['year' => 1610, 'title' => 'Sidereus nuncius']);
+    $this->post(($this->u)('/letters'), ['year' => 1610, 'direction' => 'sent', 'correspondent' => 'G', 'publication_id' => $other->id])->assertSessionHasErrors('publication_id');
+    $p->delete();
+    expect($l->fresh()->publication_id)->toBeNull();
 });

@@ -106,6 +106,11 @@ class Subject extends Model
         return $this->hasMany(Publication::class)->chronological();
     }
 
+    public function sources(): HasMany
+    {
+        return $this->hasMany(Source::class)->orderBy('short');
+    }
+
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class)->chronological();
@@ -136,7 +141,7 @@ class Subject extends Model
     /** All entries of every type, oldest first. */
     public function everything()
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
@@ -164,7 +169,7 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['events.images', 'letters.images', 'publications.images', 'publications.extracts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
             $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();

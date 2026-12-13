@@ -5,9 +5,9 @@ namespace App\Models;
 /** A major event in the subject's life: a marriage, a death in the family, an appointment. */
 class LifeEvent extends Entry
 {
-    use HasImages;
+    use HasImages, HasSource;
 
-    protected $fillable = ['year', 'month', 'day', 'title', 'note', 'caption', 'present'];
+    protected $fillable = ['source_id', 'source_locator', 'year', 'month', 'day', 'title', 'note', 'caption', 'present'];
 
     protected $casts = ['present' => 'boolean'];
 
@@ -38,6 +38,6 @@ class LifeEvent extends Entry
 
     public function toTimeline(): array
     {
-        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all(), 'note' => $this->note];
+        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all(), 'note' => $this->note, 'reference' => $this->citation()];
     }
 }
