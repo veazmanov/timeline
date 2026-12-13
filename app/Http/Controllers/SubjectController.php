@@ -59,6 +59,14 @@ class SubjectController extends Controller
         return redirect()->route('subjects.entries', $subject)->with('status', 'Saved.');
     }
 
+    /** The "Quotes in Present" switch on the Edit map. */
+    public function presentQuotes(Request $request, Subject $subject)
+    {
+        $subject->update(['present_quotes' => $request->boolean('on')]);
+
+        return response()->json(['present_quotes' => $subject->present_quotes]);
+    }
+
     public function destroy(Request $request, Subject $subject)
     {
         $request->validate(['confirm' => ['required', 'in:delete']], ['confirm.in' => 'Type delete to confirm.']);

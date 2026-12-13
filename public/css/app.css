@@ -209,6 +209,10 @@ body.presenting #card { display: none; }
 .row1 button { padding: 0.25rem 0.6rem; }
 #pos { font: 0.78rem var(--sans); min-width: 4.5rem; }
 #slider { flex: 1; padding: 0; border: 0; accent-color: var(--ink); background: none; }
+/* minimised timeline bar: arrows, counter and slider only; the map takes the room */
+.row1 .fold { padding: 0.2rem 0.6rem; }
+#tl.folded #tracks, #tl.folded #ticks { display: none; }
+#tl.folded { grid-template-rows: minmax(320px, calc(100vh - 230px)) auto; }
 #tracks { position: relative; margin-top: 0.5rem; --now: 0%; }
 .track { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; height: 1.35rem; }
 .tname { font: 0.72rem var(--sans); color: var(--c); }
@@ -230,7 +234,7 @@ body.presenting #card { display: none; }
 .ne-water { fill: var(--sea); }
 .ne-river { stroke: var(--river); fill: none; }
 .ne-border { stroke: var(--border); fill: none; }
-.hidenames .lbl, .lbl.ahead { display: none; } /* names off, or a place the story hasn't reached yet */
+.hidenames .lbl, .lbl.ahead { display: none; } /* names off, or not the place he is in now */
 .leaflet-control-layers { font: 0.8rem var(--sans); color: #222; }
 .leaflet-control-layers label { display: flex; align-items: center; gap: 0.4rem; margin: 0.15rem 0; }
 .leaflet-control-layers input { width: auto; padding: 0; margin: 0; border: 0; }

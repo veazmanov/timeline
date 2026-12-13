@@ -149,7 +149,7 @@ it('has a Present | Edit switch, and Present hides the subtitle and the editing 
     $this->s->update(['subtitle' => 'after Knobloch']);
     $this->s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
     $this->get(($this->u)())->assertOk()->assertSeeInOrder(['>Present</a>', '>Edit</a>'], false)
-        ->assertDontSee('after Knobloch')->assertDontSee('>Entries</a>', false)->assertSee('id="quotes-on"', false);
+        ->assertDontSee('after Knobloch')->assertDontSee('>Entries</a>', false)->assertDontSee('id="quotes-on"', false);
     $this->get(($this->u)('/map'))->assertOk()->assertSee('after Knobloch')->assertSee('>Entries</a>', false);
 });
 
@@ -244,3 +244,13 @@ it('adds images by link, with a caption after a space, and leaves the linked fil
 it('renders every entry form', function (string $type) {
     $this->get(($this->u)("/{$type}/new"))->assertOk();
 })->with(['locations', 'events', 'letters', 'publications', 'quotes']);
+
+it('decides in Edit mode whether Present shows quotes, for everyone with the link', function () {
+    $this->s->locations()->create(['place' => 'Prague', 'lat' => 50.09, 'lon' => 14.42, 'start_year' => 1600, 'end_year' => 1612, 'label' => 'right']);
+    $this->get(($this->u)())->assertDontSee('id="quotes-on"', false)->assertSee('"presentQuotes":true', false)->assertSee('id="fold"', false);
+    $this->get(($this->u)('/map'))->assertSee('id="quotes-on"', false)->assertSee('Quotes in Present');
+
+    $this->postJson(($this->u)('/present-quotes'), ['on' => false])->assertOk()->assertJson(['present_quotes' => false]);
+    expect($this->s->fresh()->present_quotes)->toBeFalse();
+    $this->get(($this->u)())->assertSee('"presentQuotes":false', false);
+});

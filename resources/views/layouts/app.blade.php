@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="csrf-token" content="{{ csrf_token() }}">
 {{-- Timeline links are private keys: other sites only ever see the bare origin, never /t/{code}.
      Our own pages still get the full address, which Laravel needs to send you back to a form with its errors.
      (Not no-referrer: OpenStreetMap's tile servers refuse requests without one.) --}}

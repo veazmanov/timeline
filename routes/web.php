@@ -17,6 +17,7 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/settings', [SubjectController::class, 'edit'])->name('subjects.edit');
     Route::put('/', [SubjectController::class, 'update'])->name('subjects.update');
     Route::delete('/', [SubjectController::class, 'destroy'])->name('subjects.destroy');
+    Route::post('/present-quotes', [SubjectController::class, 'presentQuotes'])->name('subjects.present-quotes');
 
     Route::get('/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.show');
 

@@ -40,7 +40,9 @@ class Subject extends Model
     ];
 
     protected $fillable = ['name', 'subtitle', 'description', 'born_year', 'born_month', 'born_day',
-        'died_year', 'died_month', 'died_day', 'basemap'];
+        'died_year', 'died_month', 'died_day', 'basemap', 'present_quotes'];
+
+    protected $casts = ['present_quotes' => 'boolean'];
 
     public function getRouteKeyName(): string
     {
@@ -178,6 +180,7 @@ class Subject extends Model
             't0' => $t0 === null ? null : min($t0, $spans->min('a') ?? $t0),
             't1' => $t1 === null ? null : max($t1, $spans->max('b') ?? $t1),
             'basemap' => $this->basemap,
+            'presentQuotes' => $this->present_quotes ?? true,
             'geoBase' => asset('geo'),
             'geoVersion' => @filemtime(public_path('geo/land.json')) ?: 0,
             'tilesBase' => asset('tiles'),

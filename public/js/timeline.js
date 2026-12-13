@@ -133,20 +133,34 @@
   }
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
 
-  // ---------- quotes switch (secondary literature), remembered in this browser ----------
-  let quotesOn = true;
-  try { quotesOn = localStorage.getItem('timeline-quotes') !== '0'; } catch (e) {}
-  const applyQuotes = () => {
-    $('quotes-on').checked = quotesOn;
-    document.querySelector('.track.t-quotes').hidden = !quotesOn;
-  };
-  $('quotes-on').addEventListener('change', e => {
-    quotesOn = e.target.checked;
-    try { localStorage.setItem('timeline-quotes', quotesOn ? '1' : '0'); } catch (err) {}
-    applyQuotes(); setT(t);
-  });
-  applyQuotes();
   Object.assign($('slider'), { min: D.t0, max: D.t1 - EPS });
+
+  // ---------- quotes: Present shows them if the timeline's setting says so; Edit always does ----------
+  // The switch on the Edit map saves the setting for everyone with the link.
+  let quotesOn = D.editing || D.presentQuotes;
+  const qs = $('quotes-on');
+  if (qs) qs.addEventListener('change', () => {
+    const token = document.querySelector('meta[name=csrf-token]').content;
+    fetch(qs.dataset.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ on: qs.checked }) }).catch(() => { qs.checked = !qs.checked; });
+  });
+  if (!quotesOn) document.querySelector('.track.t-quotes').hidden = true;
+
+  // ---------- minimise the timeline bar (remembered in this browser) ----------
+  const setFold = folded => {
+    $('tl').classList.toggle('folded', folded);
+    $('fold').textContent = folded ? '▴' : '▾';
+    $('fold').title = folded ? 'Show the timeline' : 'Minimise the timeline';
+    $('fold').setAttribute('aria-expanded', String(!folded));
+    setTimeout(() => map.invalidateSize(), 50);
+  };
+  let folded = false;
+  try { folded = localStorage.getItem('timeline-folded') === '1'; } catch (e) {}
+  setFold(folded);
+  $('fold').onclick = () => {
+    folded = !folded; setFold(folded);
+    try { localStorage.setItem('timeline-folded', folded ? '1' : '0'); } catch (e) {}
+  };
 
   $('tracks').addEventListener('click', e => {
     const b = e.target.closest('button[data-k]'); if (!b) return;
@@ -309,10 +323,11 @@
       if (mode === 'frame') frame(loc);
       else if (mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
     }
+    // Only the place he is in is named (both ends while travelling): other names would clutter the map.
+    const named = new Set(!loc ? [] : loc.kind === 'travel' ? [loc.from.id, loc.to.id] : loc.group.map(x => x.id));
     L_.forEach((s, i) => {
       dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id));
-      // A place is only named once the story has reached it.
-      dots[i].getTooltip()?.getElement()?.classList.toggle('ahead', s.a > t + EPS);
+      dots[i].getTooltip()?.getElement()?.classList.toggle('ahead', !named.has(s.id));
     });
     const y0 = Math.floor(t);
     for (const b of $('tracks').querySelectorAll('button[data-k]')) {
