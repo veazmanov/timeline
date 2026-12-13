@@ -134,7 +134,7 @@
     for (let y = Math.ceil(D.t0 / step) * step; y <= D.t1; y += step) h += `<span style="left:${pc(y)}">${y}</span>`;
     el.innerHTML = h;
   }
-  function ticks() { yearLabels($('ticks')); yearLabels($('sticks')); }
+  function ticks() { yearLabels($('ticks')); }
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
 
   Object.assign($('slider'), { min: D.t0, max: D.t1 - EPS });

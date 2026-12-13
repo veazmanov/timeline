@@ -42,7 +42,6 @@
       @endif
       <div class="slidewrap">
         <input id="slider" type="range" step="any" aria-label="Date">
-        <div id="sticks" class="sticks" aria-hidden="true"></div>
       </div>
       <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>

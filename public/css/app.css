@@ -253,13 +253,8 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 /* minimised timeline bar: arrows, counter and slider only; the map takes the room */
 .row1 .fold { padding: 0.2rem 0.6rem; }
 #tl.folded #tracks, #tl.folded #ticks { display: none; }
-/* the slider and its own year labels; the labels show only when the tracks (with theirs) are folded away.
-   8px in from each side: the centre of the slider's handle never reaches the very ends. */
 .slidewrap { flex: 1; position: relative; display: flex; flex-direction: column; }
 .slidewrap #slider { width: 100%; }
-.sticks { display: none; position: relative; height: 1.1rem; margin: 0 8px; font: 0.7rem var(--sans); color: var(--soft); }
-.sticks span { position: absolute; transform: translateX(-50%); top: 0; }
-#tl.folded .sticks { display: block; }
 #tl.folded { grid-template-rows: minmax(320px, calc(100vh - 230px)) auto; }
 #tracks { position: relative; margin-top: 0.5rem; --now: 0%; }
 .track { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; height: 1.35rem; }
@@ -308,7 +303,9 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .extracts > small { display: block; margin-top: 0.4rem; }
 
 /* ---------- a publication opens like a book (from mockups/open-book.html) ---------- */
-.book { position: relative; width: min(1000px, 100%); height: min(640px, 100%); display: grid; grid-template-columns: 1fr 1fr;
+/* Pages are always portrait (3 wide by 4 tall), so the spread is 3:2 and the closed cover never wider than tall:
+   the book is sized by its height, and if the window is too narrow it gets narrower, which only makes the pages taller. */
+.book { position: relative; height: min(640px, 100%); width: auto; max-width: 100%; aspect-ratio: 3 / 2; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: 1fr 1fr;
   background: var(--bg); color: var(--ink); border: 1px solid #cfcdbf; border-radius: 2px; box-shadow: 0 20px 60px rgba(0,0,0,.4); font-family: var(--serif); }
 .book::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 48px; transform: translateX(-50%); pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(60,50,30,.05) 45%, rgba(60,50,30,.1) 50%, rgba(60,50,30,.05) 55%, transparent); }
@@ -324,7 +321,8 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .bk-cover .cy { font-size: .92rem; opacity: .65; }
 .bk-cover:focus-visible { outline: 2px solid #ead9b4; outline-offset: -8px; }
 .book:not(.closed) .bk-cover { display: none; }
-.bk-page { min-width: 0; min-height: 0; padding: clamp(1.5rem, 3.4vw, 2.8rem) clamp(1.5rem, 3.6vw, 3rem); }
+/* margins in proportion to the page, as in a printed book */
+.bk-page { min-width: 0; min-height: 0; padding: 9% 8.5%; container-type: inline-size; }
 .bk-left { display: flex; flex-direction: column; }
 .bk-right { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .bk-close { position: absolute; z-index: 2; right: .6rem; top: .45rem; border: 0; background: none; color: var(--soft); font: 1.35rem/1 var(--sans); padding: .2rem .4rem; opacity: .7; }
@@ -346,7 +344,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .bk-thumb img { display: block; height: 2.8rem; border: 1px solid var(--line); border-bottom: 2px solid transparent; }
 .bk-thumb.on img { border-bottom-color: var(--ink); }
 /* right page: title block, caption, extracts */
-.bk-right h1 { margin: .5rem 0 0; font-size: clamp(1.6rem, 2.6vw, 2.05rem); line-height: 1.12; font-weight: 400; }
+.bk-right h1 { margin: .5rem 0 0; font-size: clamp(1.3rem, 7.5cqw, 2.9rem); line-height: 1.12; font-weight: 400; }
 .bk-right h1 cite { font-style: italic; }
 .bk-tr { margin: .2rem 0 0; font-size: 1.12rem; color: var(--soft); }
 .bk-byline { margin: .7rem 0 0; font-size: .98rem; } .bk-byline span { color: var(--soft); }
@@ -356,18 +354,26 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .bk-extract { display: grid; grid-template-columns: 4.4rem 1fr; gap: 0 1rem; margin: 0 0 1.15rem; padding: 0; border: 0; }
 .bk-extract .loc { grid-column: 1; grid-row: 1 / span 2; padding-top: .2rem; font-size: .8rem; line-height: 1.3; color: var(--soft); text-align: right; }
 .bk-extract p { margin: 0; grid-column: 2; }
+.bk-extract:not(:has(.loc)) p { grid-column: 1 / -1; } /* nothing in the margin: use the full measure */
 .bk-extract .orig { font-style: italic; font-size: 1.04rem; line-height: 1.5; }
 .bk-extract .trans { margin-top: .25rem; font-size: .96rem; line-height: 1.45; color: var(--soft); }
 .book .ov-edit { margin-top: 1.4rem; }
+/* a small page: the "where" goes above its extract rather than in the margin */
+@container (max-width: 300px) {
+  .bk-extract { grid-template-columns: 1fr; }
+  .bk-extract .loc { grid-row: auto; text-align: left; padding: 0; }
+  .bk-extract p { grid-column: 1; }
+  .bk-note { font-size: 1rem; }
+}
 /* no pictures: a single page */
-.book.single { width: min(560px, 100%); height: auto; max-height: 100%; grid-template-columns: 1fr; }
+.book.single { aspect-ratio: 3 / 4; grid-template-columns: 1fr; }
+.book.single .bk-right { min-height: 0; }
 .book.single::before { display: none; }
 .book.single.closed { transform: none; }
-.book.single .bk-cover { left: -1px; min-height: 22rem; }
-.book.single.closed { min-height: 22rem; }
+.book.single .bk-cover { left: -1px; }
 /* narrow windows: one column that scrolls */
 @media (max-width: 700px) {
-  .book { width: min(400px, 100%); height: 100%; display: block; overflow: auto; }
+  .book, .book.single { width: min(400px, 100%); height: 100%; aspect-ratio: auto; display: block; overflow: auto; }
   .book::before { display: none; }
   .book.closed { transform: none; }
   .book .bk-cover { left: -1px; }
@@ -379,10 +385,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
   .bk-extract p { grid-column: 1; }
 }
 /* fullscreen: more room, larger type */
-body.fs .book { width: min(1400px, 100%); height: min(900px, 100%); }
-body.fs .book.single { width: min(760px, 100%); height: auto; }
-body.fs .bk-page { padding: clamp(2rem, 4vw, 4rem); }
-body.fs .bk-right h1 { font-size: clamp(2.2rem, 3vw, 2.9rem); }
+body.fs .book { height: min(900px, 100%); }
 body.fs .bk-note { font-size: 1.3rem; }
 body.fs .bk-extract .orig { font-size: 1.25rem; }
 body.fs .bk-extract .trans { font-size: 1.12rem; }
