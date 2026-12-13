@@ -34,7 +34,7 @@ it('does not list timelines anywhere public', function () {
 it('shows the private link in settings and keeps links out of referrers and search engines', function () {
     $s = $this->subject();
     $this->get($this->at($s, '/settings'))->assertOk()->assertSee(url("/t/{$s->code}"))
-        ->assertSee('name="referrer" content="strict-origin"', false)->assertSee('name="robots" content="noindex"', false);
+        ->assertSee('name="referrer" content="strict-origin-when-cross-origin"', false)->assertSee('name="robots" content="noindex"', false);
 });
 
 it('lists all links for whoever runs the server', function () {

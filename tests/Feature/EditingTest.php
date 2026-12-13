@@ -91,3 +91,9 @@ it('offers the label-free base maps and rejects unknown ones', function () {
     expect($this->s->fresh()->basemap)->toBe('plain');
     $this->put(($this->u)(), $base + ['basemap' => 'google'])->assertSessionHasErrors('basemap');
 });
+
+it('sends you back to the form, with your input, when something is wrong', function () {
+    $form = ($this->u)('/letters/new');
+    $this->from($form)->post(($this->u)('/letters'), ['year' => 1613, 'day' => 30, 'correspondent' => 'Bernegger'])
+        ->assertRedirect($form)->assertSessionHasErrors('year')->assertSessionHasInput('correspondent', 'Bernegger');
+});

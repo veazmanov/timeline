@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 {{-- Timeline links are private keys: other sites only ever see the bare origin, never /t/{code}.
+     Our own pages still get the full address, which Laravel needs to send you back to a form with its errors.
      (Not no-referrer: OpenStreetMap's tile servers refuse requests without one.) --}}
-<meta name="referrer" content="strict-origin">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name') }}</title>
 @stack('head')
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
