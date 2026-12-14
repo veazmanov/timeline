@@ -1,19 +1,18 @@
-{{-- Pictures for a place, life event, letter or book, by link only (e.g. WebP files on drive.vjbe.net). Each needs a
-     caption and a source from the timeline's references; ones saved before that rule are marked until they have both. --}}
+{{-- Pictures for a place, life event, letter or book, by link only (e.g. WebP files on drive.vjbe.net). Each can
+     have a caption and a source from the timeline's references; neither is required. --}}
 @php($imageSources = $subject->sources()->get())
 <fieldset class="photos">
   <legend>Pictures <span class="opt">optional</span></legend>
   @if ($entry->exists && $entry->images->isNotEmpty())
     <div class="photo-list" data-gallery>
       @foreach ($entry->images as $img)
-        <div @class(['photo', 'needs' => blank($img->caption) || ! $img->source_id]) data-movable>
+        <div class="photo" data-movable>
           <input type="hidden" name="order[]" value="{{ $img->id }}">
           <img src="{{ $img->url() }}" alt="{{ $img->caption }}" data-zoom data-caption="{{ $img->caption }}">
           <span class="move"><button type="button" data-move="-1" aria-label="Earlier in the slideshow" title="Earlier">←</button><button type="button" data-move="1" aria-label="Later in the slideshow" title="Later">→</button></span>
           <input name="captions[{{ $img->id }}]" value="{{ old('captions.'.$img->id, $img->caption) }}" placeholder="Caption" aria-label="Caption">
           @include('entries.forms._image-source', ['name' => 'image_sources['.$img->id.']', 'selected' => old('image_sources.'.$img->id, $img->source_id),
             'locName' => 'image_locators['.$img->id.']', 'locator' => old('image_locators.'.$img->id, $img->source_locator)])
-          @if (blank($img->caption) || ! $img->source_id)<small class="err">Needs {{ blank($img->caption) ? 'a caption' : '' }}{{ blank($img->caption) && ! $img->source_id ? ' and ' : '' }}{{ $img->source_id ? '' : 'a source' }}.</small>@endif
           @if ($entry instanceof App\Models\Publication)
             <label class="check"><input type="radio" name="title_page" value="{{ $img->id }}" @checked($img->title_page)> Title page</label>
           @endif
@@ -30,7 +29,7 @@
     @endif
     @if ($entry->images->count() > 1)<small>← → change the order they appear in the slideshow.</small>@endif
   @endif
-  <label class="field links"><span>Add by link <span class="opt">one per line, the caption after a space</span></span>
+  <label class="field links"><span>Add by link <span class="opt">one per line; a caption, if you like, after a space</span></span>
     <textarea name="image_links" rows="3" placeholder="https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page&#10;https://drive.vjbe.net/2026-12-13-kepler-solids.webp The nested solids">{{ old('image_links') }}</textarea>
     <small>{{ $hint ?? 'Title pages, figures, the letter itself.' }}</small>
   </label>
@@ -38,13 +37,13 @@
     @include('entries.forms._part-select', ['name' => 'image_links_part', 'selected' => (string) old('image_links_part', ''), 'label' => $partWords['newFrom']])
   @endisset
   {{-- where the new ones come from: one source for all of them (add them in batches if they come from different works) --}}
-  @php($newSource = old('image_links_source', $imageSources->isEmpty() ? 'new' : ''))
+  @php($newSource = old('image_links_source', ''))
   <fieldset class="source-pick new-pics-source">
-    <legend>Source of the new pictures</legend>
+    <legend>Source of the new pictures <span class="opt">optional</span></legend>
     <div class="source-row">
       <label class="field"><span>Work</span>
         <select name="image_links_source" data-source-select>
-          <option value="">— pick one —</option>
+          <option value="">— none —</option>
           @foreach ($imageSources as $s)<option value="{{ $s->id }}" @selected((string) $newSource === (string) $s->id)>{{ str_replace('*', '', $s->short) }}</option>@endforeach
           <option value="new" @selected($newSource === 'new')>＋ New reference…</option>
         </select></label>

@@ -561,23 +561,35 @@ it('gives a place things to show, each with its own pictures', function () {
     expect($l->images()->whereNotNull('part_id')->count())->toBe(2);
 });
 
-it('wants a caption and a source for every new picture, and shows the source with it', function () {
+it('takes a picture as a bare link; a caption and a source are optional, and the source is shown with it', function () {
     $e = $this->s->events()->create(['year' => 1613, 'title' => 'Marries Susanna']);
     $url = ($this->u)('/events/'.$e->id);
-    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_links' => 'https://drive.vjbe.net/eferding.webp'])
-        ->assertSessionHasErrors(['image_links', 'image_links_source']);
+    // a bare link, dots and all, as the form sends it: no caption, no source
+    $comet = 'https://drive.vjbe.net/2026-12-14-von-einem-schrecklichen-vnd-wunderbarlichen-cometen-so-sich-den-dienstag-nach-martini-dieses-lauffenden-m.-d.-lxxvij.-jahrs-am-himmel-erzeiget-hat-grayscale.webp';
+    $blank = ['image_links_source' => '', 'image_links_source_short' => '', 'image_links_source_full' => '', 'image_links_locator' => ''];
+    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_links' => $comet] + $blank)->assertSessionHasNoErrors();
+    expect($e->fresh()->images->sole()->only(['link', 'caption', 'source_id']))->toBe(['link' => $comet, 'caption' => null, 'source_id' => null]);
+    $this->get($url.'/edit')->assertOk()->assertSee($comet)->assertDontSee('Needs a');
+    $this->get(($this->u)())->assertOk();
+    // "New reference" left blank is no reference; just a full citation names it
+    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_links' => $comet, 'image_links_source' => 'new'] + $blank)->assertSessionHasNoErrors();
+    expect($this->s->sources()->count())->toBe(0);
+    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_links' => $comet, 'image_links_source' => 'new', 'image_links_source_full' => 'Merian, 1649.'] + $blank)->assertSessionHasNoErrors();
+    expect($this->s->sources()->sole()->short)->toBe('Merian, 1649.');
+    $e->images()->delete();
+
     $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_links' => 'https://drive.vjbe.net/eferding.webp Eferding church',
         'image_links_source' => 'new', 'image_links_source_short' => 'Merian, *Topographia Austriae*', 'image_links_locator' => 'plate 12'])->assertSessionHasNoErrors();
     $img = $e->fresh()->images->sole();
     expect($img->caption)->toBe('Eferding church')->and($img->citation())->toBe('Merian, *Topographia Austriae*, plate 12');
     expect(collect($this->s->fresh()->toTimeline()['tracks']['events'])->first()['images'][0]['source'])->toBe('Merian, *Topographia Austriae*, plate 12');
 
-    // a saved picture's source can be changed (to another of this timeline's references only), and one without is flagged
+    // a saved picture's source can be changed (to another of this timeline's references only), or taken off
     $other = App\Models\Source::findOrAdd($this->s, 'Wikimedia Commons');
     $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_sources' => [$img->id => $other->id], 'image_locators' => [$img->id => '']]);
     expect($img->fresh()->citation())->toBe('Wikimedia Commons');
-    $img->update(['source_id' => null]);
-    $this->get($url.'/edit')->assertSee('Needs a source.');
+    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_sources' => [$img->id => '']])->assertSessionHasNoErrors();
+    expect($img->fresh()->source_id)->toBeNull();
     expect($other->fresh()->uses())->toBe(0); // (images count as uses too)
     $img->update(['source_id' => $other->id]);
     expect($other->fresh()->uses())->toBe(1);
@@ -596,8 +608,10 @@ it('has intro slides before the map, edited on their own page', function () {
     $this->get(($this->u)('/intro'))->assertOk()->assertSee('Add a slide');
     $this->put(($this->u)('/intro'), ['slides' => [
         ['heading' => 'Kepler’s second wedding', 'body' => 'Victor Azmanov · Descartes Colloquium'],
-        ['heading' => 'Linz, 1613', 'image_link' => 'https://drive.vjbe.net/linz.webp'], // a picture without caption or source
-    ]])->assertSessionHasErrors(['slides.1.image_caption', 'slides.1.source_id']);
+        ['heading' => 'Linz, 1613', 'image_link' => 'https://drive.vjbe.net/linz.webp', 'image_caption' => '', 'source_id' => ''], // a picture without caption or source
+    ]])->assertSessionHasNoErrors();
+    expect($this->s->fresh()->toTimeline()['intro'][1]['image'])->toBe(['url' => 'https://drive.vjbe.net/linz.webp', 'caption' => null, 'source' => null]);
+    $this->s->introSlides()->delete();
     $this->put(($this->u)('/intro'), ['slides' => [
         ['heading' => 'Kepler’s second wedding', 'body' => 'Victor Azmanov · Descartes Colloquium'],
         ['heading' => 'Linz, 1613', 'image_link' => 'https://drive.vjbe.net/linz.webp', 'image_caption' => 'Linz by Merian', 'source_id' => $src->id, 'source_locator' => 'plate 4'],

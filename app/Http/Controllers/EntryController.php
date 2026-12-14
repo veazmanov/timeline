@@ -7,7 +7,6 @@ use App\Models\Entry;
 use App\Models\Image;
 use App\Models\Subject;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /** Create, edit and delete locations, letters, publications and quotes; {type} picks the model. */
 class EntryController extends Controller
@@ -43,21 +42,19 @@ class EntryController extends Controller
             'order' => ['nullable', 'array'],
             'title_page' => ['nullable', 'integer'],
             'image_links' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
-                foreach (self::imageLinks($value) as [$url, $caption]) {
+                foreach (self::imageLinks($value) as [$url]) {
                     if (! filter_var($url, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $url)) {
                         $fail("\"{$url}\" isn't a web link (it should start with https://).");
-                    } elseif (blank($caption)) {
-                        $fail("Each picture needs a caption: put it after the link, after a space ({$url}).");
                     }
                 }
             }],
-            // every picture has a source from the references, with its page or plate
+            // optional: a picture's source from the references, with its page or plate
             'image_sources' => ['nullable', 'array'],
             'image_sources.*' => ['nullable', 'integer'],
             'image_locators' => ['nullable', 'array'],
             'image_locators.*' => ['nullable', 'string', 'max:255'],
-            'image_links_source' => [Rule::requiredIf(fn () => self::imageLinks($request->input('image_links')) !== []), 'nullable', 'string', 'max:20'],
-            'image_links_source_short' => [Rule::requiredIf(fn () => $request->input('image_links_source') === 'new' && self::imageLinks($request->input('image_links')) !== []), 'nullable', 'string', 'max:500'],
+            'image_links_source' => ['nullable', 'string', 'max:20'],
+            'image_links_source_short' => ['nullable', 'string', 'max:500'],
             'image_links_source_full' => ['nullable', 'string', 'max:2000'],
             'image_links_locator' => ['nullable', 'string', 'max:255'],
         ] : [];
@@ -277,10 +274,12 @@ class EntryController extends Controller
         $position = max($position, (int) $entry->images()->max('position'));
         $links = self::imageLinks($request->input('image_links'));
         $source = null;
-        if ($links) { // the source of the new pictures: one of the references, or a new one
+        if ($links) { // the source of the new pictures, if given: one of the references, or a new one
             $pick = $request->input('image_links_source');
+            $full = $request->input('image_links_source_full');
+            $short = $request->input('image_links_source_short') ?: mb_strimwidth((string) $full, 0, 250, '…'); // only a full citation: that names it
             $source = $pick === 'new'
-                ? \App\Models\Source::findOrAdd($entry->subject, $request->input('image_links_source_short'), $request->input('image_links_source_full'))?->id
+                ? (filled($short) ? \App\Models\Source::findOrAdd($entry->subject, $short, $full)->id : null)
                 : (in_array((int) $pick, $refs, true) ? (int) $pick : null);
         }
         foreach ($links as [$url, $caption]) {

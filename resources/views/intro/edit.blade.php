@@ -18,6 +18,6 @@
     @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
     <p><button>Save</button> <a href="{{ route('subjects.show', $subject) }}">See it in Present</a></p>
   </form>
-  <p class="muted">Pictures need a caption and a source; add a new source on the <a href="{{ route('sources.index', $subject) }}">References</a> page.</p>
+  <p class="muted">A picture’s caption and source are optional; add a new source on the <a href="{{ route('sources.index', $subject) }}">References</a> page.</p>
 </div>
 @endsection

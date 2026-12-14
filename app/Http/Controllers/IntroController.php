@@ -22,12 +22,9 @@ class IntroController extends Controller
             'slides.*.heading' => ['nullable', 'string', 'max:500'],
             'slides.*.body' => ['nullable', 'string', 'max:20000'],
             'slides.*.image_link' => ['nullable', 'url:http,https', 'max:2000'],
-            'slides.*.image_caption' => ['nullable', 'string', 'max:1000', 'required_with:slides.*.image_link'],
-            'slides.*.source_id' => ['nullable', 'integer', 'required_with:slides.*.image_link'],
+            'slides.*.image_caption' => ['nullable', 'string', 'max:1000'],
+            'slides.*.source_id' => ['nullable', 'integer'],
             'slides.*.source_locator' => ['nullable', 'string', 'max:255'],
-        ], [
-            'slides.*.image_caption.required_with' => 'A slide with a picture needs a caption for it.',
-            'slides.*.source_id.required_with' => 'A slide with a picture needs its source (from the references).',
         ]);
         $mine = $subject->introSlides()->get()->keyBy('id');
         $refs = $subject->sources()->pluck('id')->all();
@@ -42,7 +39,7 @@ class IntroController extends Controller
             }
             $link = trim((string) ($row['image_link'] ?? '')) ?: null;
             $fields = ['heading' => $heading, 'body' => trim((string) ($row['body'] ?? '')) ?: null, 'position' => ++$position,
-                'image_link' => $link, 'image_caption' => $link ? trim((string) ($row['image_caption'] ?? '')) : null,
+                'image_link' => $link, 'image_caption' => $link ? (trim((string) ($row['image_caption'] ?? '')) ?: null) : null,
                 'source_id' => $link && in_array((int) ($row['source_id'] ?? 0), $refs, true) ? (int) $row['source_id'] : null,
                 'source_locator' => $link ? (trim((string) ($row['source_locator'] ?? '')) ?: null) : null];
             $slide ? $slide->update($fields) : $subject->introSlides()->create($fields);

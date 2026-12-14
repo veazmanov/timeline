@@ -7,11 +7,11 @@
   <div class="extract-foot">
     <label class="field"><span>Picture <span class="opt">optional, by link</span></span>
       <input name="slides[{{ $i }}][image_link]" value="{{ $s['image_link'] ?? '' }}" placeholder="https://drive.vjbe.net/…webp"></label>
-    <label class="field"><span>Its caption</span>
+    <label class="field"><span>Its caption <span class="opt">optional</span></span>
       <input name="slides[{{ $i }}][image_caption]" value="{{ $s['image_caption'] ?? '' }}"></label>
   </div>
   <div class="extract-foot">
-    <label class="field"><span>Its source</span>
+    <label class="field"><span>Its source <span class="opt">optional</span></span>
       <select name="slides[{{ $i }}][source_id]">
         <option value="">—</option>
         @foreach ($sources as $src)<option value="{{ $src->id }}" @selected((string) ($s['source_id'] ?? '') === (string) $src->id)>{{ str_replace('*', '', $src->short) }}</option>@endforeach

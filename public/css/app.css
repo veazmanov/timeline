@@ -626,7 +626,6 @@ mark { background: none; color: inherit; font-weight: inherit; }
 .pv-hint { margin: 0; font: 0.78rem var(--sans); color: #fff; opacity: 0.85; }
 /* a picture's source, after its caption */
 cite.credit { display: block; margin-top: 0.15rem; font: normal 0.72rem var(--sans); color: var(--soft); }
-.needs { outline: 2px solid color-mix(in srgb, var(--bad) 40%, transparent); outline-offset: 2px; }
 .img-source { display: flex; gap: 0.3rem; } .img-source select { flex: 1; min-width: 0; font-size: 0.8rem; } .img-loc { width: 6rem; font-size: 0.8rem; }
 
 /* ---------- intro slides: before the map, covering it ---------- */
