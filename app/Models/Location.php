@@ -7,7 +7,7 @@ use App\Support\PartialDate;
 
 class Location extends Entry
 {
-    use HasSource;
+    use HasImages, HasSource; // pictures: a portrait of someone he met there, a view of the town
     protected $fillable = ['place_id', 'place', 'modern', 'lat', 'lon', 'start_year', 'start_month', 'start_day',
         'end_year', 'end_month', 'end_day', 'visit', 'label', 'note', 'source_id', 'source_locator', 'caption'];
 
@@ -109,6 +109,7 @@ class Location extends Entry
         return parent::toTimeline() + [
             'place' => $this->place, 'modern' => $this->modern, 'lat' => $this->lat, 'lon' => $this->lon,
             'visit' => $this->visit, 'label' => $this->label, 'note' => $this->note, 'source' => $this->citation(),
+            'images' => $this->images->map->toTimeline()->all(),
         ];
     }
 }

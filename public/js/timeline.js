@@ -480,6 +480,29 @@
   function openCover(book) { book.classList.remove('closed'); }
   function closeOverlay() { $('overlay').hidden = true; }
 
+  // A place's pictures (a portrait of his teacher in Tübingen, a view of the town) sit on the map below the caption
+  // while he's there: one at a time, the others as small thumbnails; a click shows it full screen.
+  let picsKey = '';
+  function placePictures(imgs) {
+    const box = $('place-pics'), key = imgs.map(im => im.url).join(' ');
+    if (key === picsKey) return; // same stay: leave it as it is (and which picture is showing)
+    picsKey = key;
+    box.hidden = !imgs.length;
+    if (!imgs.length) { box.innerHTML = ''; return; }
+    const show = i => {
+      box.querySelector('img.main').src = imgs[i].url;
+      box.querySelector('img.main').alt = imgs[i].caption || '';
+      box.querySelector('figcaption').innerHTML = rich(imgs[i].caption || '');
+      box.querySelectorAll('.pp-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+      box.dataset.at = i;
+    };
+    box.innerHTML = `<img class="main" alt=""><figcaption></figcaption>${imgs.length > 1 ? `<div class="pp-thumbs">${imgs.map((im, i) =>
+      `<button class="pp-thumb" data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt=""></button>`).join('')}</div>` : ''}`;
+    box.querySelector('img.main').onclick = () => window.Lightbox?.open(imgs, +box.dataset.at || 0);
+    box.querySelectorAll('.pp-thumb').forEach(b => b.onclick = () => show(+b.dataset.i));
+    show(0);
+  }
+
   // ---------- render ----------
   function setT(x, mode) {
     t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
@@ -528,6 +551,7 @@
     const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
     $('caption').innerHTML = `<b>${esc(where)}</b> <span>${esc(when)}</span>${links}`
       + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
+    placePictures(loc && loc.kind === 'at' ? loc.group.flatMap(x => x.images || []) : []);
     history.replaceState(null, '', '#' + t.toFixed(3));
   }
 

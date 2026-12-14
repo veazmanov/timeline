@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-/** Letters and publications can have photos. */
+/** Places, life events, letters and books can have pictures (by link). */
 trait HasImages
 {
     protected static function bootHasImages(): void

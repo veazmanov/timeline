@@ -513,3 +513,15 @@ it('gives a book its contents, with extracts and pictures under its parts', func
     expect($p->parts->pluck('heading')->all())->toBe(['Cap. II'])->and($p->extracts->first()->part_id)->toBeNull()
         ->and($p->images->first()->part_id)->toBe($cap2->id); // no parts list for pictures on this form: left as they were
 });
+
+it('gives a place pictures, shown on the map while he is there', function () {
+    $this->post(($this->u)('/locations'), ['place_id' => 'new', 'place' => 'Tübingen', 'lat' => 48.52, 'lon' => 9.06,
+        'start_year' => 1589, 'end_year' => 1594, 'caption' => 'Student at the Stift', 'label' => 'right',
+        'image_links' => 'https://drive.vjbe.net/maestlin.webp Michael Mästlin, his teacher'])->assertSessionHasNoErrors();
+    $l = $this->s->locations()->first();
+    expect($l->images->pluck('caption')->all())->toBe(['Michael Mästlin, his teacher']);
+    $d = collect($this->s->fresh()->toTimeline()['tracks']['locations'])->first();
+    expect($d['images'][0]['url'])->toBe('https://drive.vjbe.net/maestlin.webp');
+    $this->get(($this->u)('/locations/'.$l->id.'/edit'))->assertSee('maestlin.webp', false);
+    $this->get(($this->u)())->assertSee('id="place-pics"', false);
+});

@@ -32,6 +32,7 @@
 <p class="hint">A year or month on its own means the whole of it: “until 1600” runs to the end of 1600.</p>
 <label class="check"><input type="checkbox" name="visit" value="1" @checked(old('visit', $entry->visit))> A visit: a trip away that takes over from the home base while it lasts</label>
 <x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode under the place, e.g. Imperial mathematician at Rudolf II's court. Notes below stay private." />
+@include('entries.forms._images', ['hint' => 'Shown on the map while he is here: a portrait of someone he met (his teacher, a patron), a view of the town.'])
 <x-field name="note" label="What happened there" :model="$entry" rows="5" />
 @include('entries.forms._source', ['hint' => 'Leave empty to mark the stay as provisional.'])
 <details class="more" @if ($errors->has('label')) open @endif>

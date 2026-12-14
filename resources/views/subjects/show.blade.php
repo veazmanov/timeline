@@ -11,7 +11,10 @@
 @else
 <div id="tl">
   <div id="mapbox"><div id="map"></div>
-      <div id="caption" class="caption" aria-live="polite"></div>
+      <div class="map-corner">{{-- the place and dates, and under them the place's pictures --}}
+        <div id="caption" class="caption" aria-live="polite"></div>
+        <figure id="place-pics" class="place-pics" hidden></figure>
+      </div>
     <div id="overlay" class="overlay" hidden aria-live="polite"></div></div>
   <div id="controls">
     <div class="row1">
