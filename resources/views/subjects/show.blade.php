@@ -43,5 +43,7 @@
 @push('scripts')
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script src="{{ asset('js/cards.js') }}?v={{ filemtime(public_path('js/cards.js')) }}"></script>
-<script src="{{ asset('js/timeline.js') }}?v={{ filemtime(public_path('js/timeline.js')) }}"></script>
+@foreach (['js/basemap.js', 'js/overlays.js', 'js/timeline.js'] as $file)
+    <script src="{{ asset($file) }}?v={{ filemtime(public_path($file)) }}"></script>
+@endforeach
 @endpush

@@ -144,4 +144,4 @@ borders on and off.
 - `app/Models/` – `Subject` with `Location`, `LifeEvent`, `Letter`, `Publication`, `Quote` (all extend `Entry`);
   `Place`, `Person`, `Source` kept once per timeline; `Change` (History) recorded by the `Recorded` trait
 - `app/Http/Controllers/EntryController.php` – one controller for all five types
-- `public/js/timeline.js` – the map, tracks, steps and what opens over the map; `public/css/app.css` – all styles
+- `public/js/timeline.js` – tracks, steps and map navigation. `basemap.js` sets up map layers and `overlays.js` renders the cards over the map. Styles in `public/css/` load in the order listed in the app layout.

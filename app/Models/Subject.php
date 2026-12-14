@@ -26,7 +26,7 @@ class Subject extends Model
     /** 32^10 ≈ 10^15 possible links: the link is the only key, so it is longer than the hat's 7. */
     public const CODE_LENGTH = 10;
 
-    /** Base map tiles, keyed by what the page script knows (public/js/timeline.js). */
+    /** Base map tiles, keyed by what the page script knows (public/js/basemap.js). */
     public const BASEMAPS = [
         'natural' => 'Natural Earth: land, water and rivers, no names (from this server, no outside requests)',
         'plain' => 'Plain: land and water, no names (CARTO)',

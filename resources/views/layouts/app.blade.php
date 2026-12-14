@@ -26,7 +26,9 @@
 })();
 </script>
 @stack('head')
-<link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+@foreach (['css/app.css', 'css/timeline.css', 'css/reading.css', 'css/controls.css', 'css/responsive.css'] as $file)
+    <link rel="stylesheet" href="{{ asset($file) }}?v={{ filemtime(public_path($file)) }}">
+@endforeach
 </head>
 <body class="@yield('body-class')">
 <header class="top">
