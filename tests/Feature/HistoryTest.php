@@ -99,3 +99,31 @@ it('removes a part, extract or picture at once, and puts it back where it was on
     $this->postJson($undo)->assertStatus(409);
     $this->get($this->at($this->s, '/history'))->assertOk();
 });
+
+it('restores an entry whose reference, person or place has been deleted since', function () {
+    $ref = App\Models\Source::findOrAdd($this->s, 'KGW 13');
+    $l = $this->s->letters()->create(['year' => 1597, 'direction' => 'sent', 'correspondent' => 'Galileo', 'correspondent_place' => 'Padua',
+        'source_id' => $ref->id, 'source_locator' => 'p. 5']);
+    $l->images()->create(['subject_id' => $this->s->id, 'link' => 'https://drive.vjbe.net/m.webp', 'source_id' => $ref->id, 'source_locator' => 'pl. 2']);
+    $l->delete();
+    $ref->delete();
+    $this->s->people()->delete();
+    $this->s->places()->delete();
+
+    $this->post($this->at($this->s, '/history/'.Change::where('action', 'deleted')->sole()->id.'/undo'))->assertRedirect();
+    $back = Letter::sole();
+    expect($back->id)->toBe($l->id)->and($back->source_id)->toBeNull()->and($back->source_locator)->toBeNull()
+        ->and($back->person->name)->toBe('Galileo')
+        ->and($back->whereabouts()->name)->toBe('Padua')
+        ->and($back->images()->sole()->source_id)->toBeNull()
+        ->and(Change::where('action', 'updated')->count())->toBe(0);
+});
+
+it('undoes an edit whose old reference has been deleted since', function () {
+    $ref = App\Models\Source::findOrAdd($this->s, 'KGW 13');
+    $q = $this->s->quotes()->create(['year' => 1600, 'text' => 'old', 'source_id' => $ref->id, 'source_locator' => 'p. 5']);
+    $q->update(['text' => 'new', 'source_id' => null, 'source_locator' => null]);
+    $ref->delete();
+    $this->post($this->at($this->s, '/history/'.Change::where('action', 'updated')->sole()->id.'/undo'))->assertRedirect();
+    expect($q->fresh())->text->toBe('old')->source_id->toBeNull()->source_locator->toBeNull();
+});

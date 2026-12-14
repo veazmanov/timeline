@@ -104,7 +104,7 @@ class Change extends Model
                 $entry = $this->current();
             } elseif ($this->action === 'updated') {
                 $entry = $this->current();
-                $entry->forceFill($this->before)->save();
+                $entry->forceFill($this->stillThere($this->before))->save();
             } else { // created: undoing an addition takes it away again (and that, in turn, can be undone)
                 $this->current()->delete();
             }
@@ -114,13 +114,29 @@ class Change extends Model
         });
     }
 
+    /** A saved row may point to a reference, person, place or book deleted since: then it goes back without it. */
+    private function stillThere(array $row): array
+    {
+        $points = ['source_id' => 'sources', 'person_id' => 'people', 'publication_id' => 'publications',
+            'place_id' => 'places', 'correspondent_place_id' => 'places', 'sent_from_id' => 'places'];
+        foreach (array_intersect_key($points, array_filter($row)) as $field => $table) {
+            if (! DB::table($table)->where('subject_id', $this->subject_id)->where('id', $row[$field])->exists()) {
+                $row[$field] = null;
+                if ($field === 'source_id') {
+                    $row['source_locator'] = null; // a page of nothing
+                }
+            }
+        }
+
+        return $row;
+    }
+
     /** Something removed on a form back where it was, with its own id. */
     private function putBack(): void
     {
         $a = $this->before['attributes'];
-        // what it pointed to may have gone in the meantime
-        if (($a['source_id'] ?? null) && ! $this->subject->sources()->whereKey($a['source_id'])->exists()) {
-            $a['source_id'] = null;
+        if ($this->before['kind'] === 'images') {
+            $a = $this->stillThere($a);
         }
         if (($a['part_id'] ?? null) && ! $this->current()->parts()->whereKey($a['part_id'])->exists()) {
             $a['part_id'] = null;
@@ -142,14 +158,23 @@ class Change extends Model
     {
         $b = $this->before;
         $class = $this->entryClass();
-        $entry = (new $class)->forceFill($b['attributes']);
+        $attributes = $this->stillThere($b['attributes']);
+        $entry = (new $class)->forceFill($attributes);
         $entry->exists = false;
         $entry->saveQuietly(); // as it was: no hooks rewriting places or people
+        if ($attributes !== $b['attributes']) { // unless its place or person is gone: saving adds those again, by name
+            self::$paused = true;
+            try {
+                $entry->save();
+            } finally {
+                self::$paused = false;
+            }
+        }
         foreach ($b['parts'] ?? [] as $part) { // with their own ids, which the extracts and pictures below point to
             $entry->parts()->forceCreate(array_diff_key($part, array_flip(['publication_id'])));
         }
         foreach ($b['images'] ?? [] as $img) {
-            Image::forceCreate(array_diff_key($img, array_flip(['id'])) + ['imageable_type' => $entry->getMorphClass(), 'imageable_id' => $entry->id]);
+            Image::forceCreate(array_diff_key($this->stillThere($img), array_flip(['id'])) + ['imageable_type' => $entry->getMorphClass(), 'imageable_id' => $entry->id]);
         }
         foreach ($b['extracts'] ?? [] as $x) {
             $entry->extracts()->forceCreate(array_diff_key($x, array_flip(['id', 'publication_id'])));
