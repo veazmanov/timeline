@@ -6,7 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 
-/** One change to an entry, kept so it can be undone: see the History page. */
+/**
+ * One change to an entry, kept so it can be undone: see the History page.
+ * "removed" is something taken out of an entry on its form (a part, extract or picture), or an intro slide: those have
+ * entry_type "intro" and the slide's id.
+ */
 class Change extends Model
 {
     protected $fillable = ['subject_id', 'entry_type', 'entry_id', 'action', 'label', 'fields', 'before', 'undone_at'];
@@ -24,6 +28,31 @@ class Change extends Model
         return $this->belongsTo(Subject::class);
     }
 
+    /** Delete a part, extract, picture or intro slide, noting it here so it can be put back. */
+    public static function remove(Model $item, string $kind, Subject $subject, ?Entry $entry = null): self
+    {
+        return DB::transaction(function () use ($item, $kind, $subject, $entry) {
+            $what = trim((string) ($item->heading ?? $item->text ?? $item->caption)) ?: 'no caption';
+            $before = ['kind' => $kind, 'attributes' => $item->getRawOriginal()];
+            if ($kind === 'parts') { // what was in it stays with the whole, and goes back into it on undo
+                foreach (['images', 'extracts'] as $in) {
+                    $before[$in] = method_exists($entry, $in) ? $entry->{$in}()->where('part_id', $item->id)->pluck('id')->all() : [];
+                }
+            }
+            // An uploaded picture's file stays on the disk (deleteQuietly), or undo would bring back a broken picture.
+            $item instanceof Image ? $item->deleteQuietly() : $item->delete();
+
+            return self::create(['subject_id' => $subject->id, 'entry_type' => $entry ? $entry::type() : 'intro', 'entry_id' => $entry->id ?? $item->id,
+                'action' => 'removed', 'label' => mb_strimwidth(($entry ? $entry->summaryLine().' · ' : '').$what, 0, 250, '…'), 'before' => $before]);
+        });
+    }
+
+    /** The parts, extracts, pictures or intro slides that a "removed" item was one of. */
+    private function siblings(): \Illuminate\Database\Eloquent\Relations\Relation
+    {
+        return $this->entry_type === 'intro' ? $this->subject->introSlides() : $this->current()->{$this->before['kind']}();
+    }
+
     public function entryClass(): string
     {
         return Subject::TYPES[$this->entry_type];
@@ -32,11 +61,18 @@ class Change extends Model
     /** The entry as it is now, if it still exists. */
     public function current(): ?Entry
     {
+        if ($this->entry_type === 'intro') {
+            return null;
+        }
+
         return $this->entryClass()::withSuggestions()->where('subject_id', $this->subject_id)->find($this->entry_id);
     }
 
     public function verb(): string
     {
+        if ($this->entry_type === 'intro') {
+            return 'Removed intro slide';
+        }
         $label = $this->entryClass()::label();
 
         return match ($this->action) {
@@ -44,6 +80,7 @@ class Change extends Model
             'updated' => 'Edited '.$label,
             'deleted' => 'Deleted '.$label,
             'restored' => 'Restored '.$label,
+            'removed' => 'Removed '.['parts' => 'part', 'extracts' => 'extract', 'images' => 'picture'][$this->before['kind']].' from '.$label,
             default => ucfirst($this->action).' '.$label,
         };
     }
@@ -53,6 +90,9 @@ class Change extends Model
     {
         if ($this->undone_at || $this->action === 'restored') {
             return false;
+        }
+        if ($this->action === 'removed') {
+            return ($this->entry_type === 'intro' || $this->current()) && ! $this->siblings()->whereKey($this->before['attributes']['id'])->exists();
         }
 
         return $this->action === 'deleted' ? $this->current() === null : $this->current() !== null;
@@ -67,6 +107,9 @@ class Change extends Model
             $entry = null;
             if ($this->action === 'deleted') {
                 $entry = $this->recreate();
+            } elseif ($this->action === 'removed') {
+                $this->putBack();
+                $entry = $this->current();
             } elseif ($this->action === 'updated') {
                 $entry = $this->current();
                 $entry->forceFill($this->before)->save();
@@ -77,6 +120,29 @@ class Change extends Model
 
             return $entry;
         });
+    }
+
+    /** Something removed on a form back where it was, with its own id. */
+    private function putBack(): void
+    {
+        $a = $this->before['attributes'];
+        // what it pointed to may have gone in the meantime
+        if (($a['source_id'] ?? null) && ! $this->subject->sources()->whereKey($a['source_id'])->exists()) {
+            $a['source_id'] = null;
+        }
+        if (($a['part_id'] ?? null) && ! $this->current()->parts()->whereKey($a['part_id'])->exists()) {
+            $a['part_id'] = null;
+        }
+        if (($a['title_page'] ?? false) && $this->siblings()->where('title_page', true)->exists()) {
+            $a['title_page'] = false; // another one has been picked since
+        }
+        $item = $this->siblings()->getRelated()->newInstance()->forceFill($a);
+        $item->save();
+        foreach (['images', 'extracts'] as $in) {
+            if ($this->before[$in] ?? []) {
+                $this->current()->{$in}()->whereKey($this->before[$in])->whereNull('part_id')->update(['part_id' => $item->id]);
+            }
+        }
     }
 
     /** A deleted entry back, with its own id, pictures, extracts and the letters that were inside it. */

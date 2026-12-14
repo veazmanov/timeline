@@ -11,7 +11,7 @@
       @include('entries.forms._part-select', ['name' => 'extracts['.$i.'][part]', 'selected' => (string) ($x['part'] ?? '')])
     @endisset
     <span class="move"><button type="button" data-move="-1" aria-label="Move up" title="Earlier">↑</button><button type="button" data-move="1" aria-label="Move down" title="Later">↓</button></span>
-    @if (! empty($x['id']))<label class="check"><input type="checkbox" name="extracts[{{ $i }}][remove]" value="1"> Remove</label>@endif
+    <button type="button" class="link bad remove" data-remove="{{ ! empty($x['id']) ? route('entries.remove', [$subject, $type, $entry->id, 'extracts', $x['id']]) : '' }}">Remove</button>
   </div>
   @error("extracts.$i.text")<p class="err">{{ $message }}</p>@enderror
 </div>

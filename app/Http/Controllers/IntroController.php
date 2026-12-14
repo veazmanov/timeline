@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Source;
+use App\Models\Change;
 use App\Models\Subject;
 use Illuminate\Http\Request;
 
@@ -25,7 +25,6 @@ class IntroController extends Controller
             'slides.*.image_caption' => ['nullable', 'string', 'max:1000', 'required_with:slides.*.image_link'],
             'slides.*.source_id' => ['nullable', 'integer', 'required_with:slides.*.image_link'],
             'slides.*.source_locator' => ['nullable', 'string', 'max:255'],
-            'slides.*.remove' => ['nullable', 'boolean'],
         ], [
             'slides.*.image_caption.required_with' => 'A slide with a picture needs a caption for it.',
             'slides.*.source_id.required_with' => 'A slide with a picture needs its source (from the references).',
@@ -36,7 +35,7 @@ class IntroController extends Controller
         foreach (array_values((array) $request->input('slides', [])) as $row) {
             $slide = isset($row['id']) ? $mine->get((int) $row['id']) : null;
             $heading = trim((string) ($row['heading'] ?? ''));
-            if (! empty($row['remove']) || $heading === '') {
+            if ($heading === '') {
                 $slide?->delete();
 
                 continue;
@@ -50,5 +49,13 @@ class IntroController extends Controller
         }
 
         return redirect()->route('intro.edit', $subject)->with('status', 'Saved. The intro comes before the map in Present.');
+    }
+
+    /** Remove: the slide goes there and then, without saving the rest of the page. */
+    public function remove(Subject $subject, int $slide)
+    {
+        $change = Change::remove($subject->introSlides()->findOrFail($slide), 'intro', $subject);
+
+        return response()->json(['undo' => route('history.undo', [$subject, $change])]);
     }
 }

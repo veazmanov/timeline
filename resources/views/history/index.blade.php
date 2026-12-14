@@ -17,7 +17,7 @@
           </span>
           @if ($c->undoable())
             <form method="post" action="{{ route('history.undo', [$subject, $c]) }}">@csrf
-              <button class="secondary">{{ $c->action === 'deleted' ? 'Restore' : 'Undo' }}</button></form>
+              <button class="secondary">{{ in_array($c->action, ['deleted', 'removed'], true) ? 'Restore' : 'Undo' }}</button></form>
           @endif
         </li>
       @endforeach

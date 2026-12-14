@@ -244,8 +244,7 @@ it('adds images by link, with a caption after a space, and leaves the linked fil
         ->toBe('https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp');
     $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('https://drive.vjbe.net/solids.webp');
 
-    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'month' => '', 'title' => 'Mysterium cosmographicum', 'remove' => [$p->images->last()->id]])
-        ->assertSessionHasNoErrors();
+    $this->deleteJson(($this->u)("/publications/{$p->id}/images/{$p->images->last()->id}"))->assertOk();
     expect($p->fresh()->images)->toHaveCount(1);
 
     $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'X', 'image_links' => 'drive.vjbe.net/no-scheme.webp', 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons'])
@@ -323,10 +322,7 @@ it('keeps extracts from a publication, in order, and shows them in Present mode'
         ->and($p->fresh()->extracts->last()->id)->toBe($first->id);
     $this->get(($this->u)())->assertSee('"extracts":[{"text":"Ad maiorem Dei gloriam"', false);
 
-    $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'title' => 'Mysterium cosmographicum', 'extracts' => [
-        ['id' => $first->id, 'text' => 'Terra…', 'remove' => '1'],
-        ['id' => $p->fresh()->extracts->first()->id, 'text' => 'Ad maiorem Dei gloriam'],
-    ]])->assertSessionHasNoErrors();
+    $this->deleteJson(($this->u)("/publications/{$p->id}/extracts/{$first->id}"))->assertOk();
     expect($p->fresh()->extracts->pluck('text')->all())->toBe(['Ad maiorem Dei gloriam']);
 
     // saving without the extracts part of the form leaves them alone; deleting the publication takes them with it
@@ -524,9 +520,10 @@ it('gives a book its contents, with extracts and pictures under its parts', func
     // the form shows them back; reordering and removing a part leaves its extracts with the book
     $this->get(($this->u)('/publications/'.$p->id.'/edit'))->assertSee('value="id:'.$pref->id.'"', false)->assertSee('Praefatio');
     $this->put(($this->u)('/publications/'.$p->id), ['year' => 1596, 'title' => 'Mysterium cosmographicum',
-        'parts' => [['key' => 'id:'.$cap2->id, 'heading' => 'Cap. II'], ['key' => 'id:'.$pref->id, 'heading' => 'Praefatio', 'remove' => '1']],
+        'parts' => [['key' => 'id:'.$cap2->id, 'heading' => 'Cap. II'], ['key' => 'id:'.$pref->id, 'heading' => 'Praefatio']],
         'extracts' => [['id' => $p->extracts[0]->id, 'text' => 'Quid mundus', 'part' => 'id:'.$pref->id]],
     ])->assertSessionHasNoErrors();
+    $this->deleteJson(($this->u)('/publications/'.$p->id.'/parts/'.$pref->id))->assertOk();
     $p->refresh();
     expect($p->parts->pluck('heading')->all())->toBe(['Cap. II'])->and($p->extracts->first()->part_id)->toBeNull()
         ->and($p->images->first()->part_id)->toBe($cap2->id); // no parts list for pictures on this form: left as they were
@@ -612,7 +609,8 @@ it('has intro slides before the map, edited on their own page', function () {
 
     // reorder and remove
     $ids = $this->s->introSlides()->pluck('id')->all();
-    $this->put(($this->u)('/intro'), ['slides' => [['id' => $ids[1], 'heading' => 'Linz, 1613'], ['id' => $ids[0], 'heading' => 'x', 'remove' => '1']]]);
+    $this->put(($this->u)('/intro'), ['slides' => [['id' => $ids[1], 'heading' => 'Linz, 1613'], ['id' => $ids[0], 'heading' => 'x']]]);
+    $this->deleteJson(($this->u)('/intro/'.$ids[0]))->assertOk();
     expect($this->s->introSlides()->pluck('heading')->all())->toBe(['Linz, 1613']);
     $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
     $this->get(($this->u)())->assertSee('"intro":[{', false);

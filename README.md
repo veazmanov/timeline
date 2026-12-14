@@ -33,7 +33,7 @@ lists every timeline with its link. The app sends no email.
 - `/t/{code}/edit` (Entries) is where you add and change things: everything in date order, filterable by type.
   Hover between two entries to add one there; drag ⠿ to order entries that share a date.
 - `/t/{code}/references`, `/places`, `/people`: kept once, picked from lists in the forms.
-- `/t/{code}/history`: every addition, edit and deletion, with Undo / Restore (kept six months).
+- `/t/{code}/history`: every addition, edit, deletion and removal, with Undo / Restore (kept six months).
 - `/t/{code}/settings` has the name, dates, base map, the secondary-lit default, the links, downloads
   (everything, or just the secondary lit, as .txt), suggestions and deletion.
 

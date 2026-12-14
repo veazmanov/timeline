@@ -19,6 +19,6 @@
     <label class="field loc"><span>Page, plate</span>
       <input name="slides[{{ $i }}][source_locator]" value="{{ $s['source_locator'] ?? '' }}"></label>
     <span class="move"><button type="button" data-move="-1" aria-label="Move up" title="Earlier">↑</button><button type="button" data-move="1" aria-label="Move down" title="Later">↓</button></span>
-    @if (! empty($s['id']))<label class="check"><input type="checkbox" name="slides[{{ $i }}][remove]" value="1"> Remove</label>@endif
+    <button type="button" class="link bad remove" data-remove="{{ ! empty($s['id']) ? route('intro.remove', [$subject, $s['id']]) : '' }}">Remove</button>
   </div>
 </div>

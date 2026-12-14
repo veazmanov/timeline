@@ -1,5 +1,6 @@
 // Form helpers: ← → / ↑ ↓ buttons move a [data-movable] item among its siblings (the order is saved
 // as the order of the inputs), and [data-add] buttons add another copy of a <template>.
+// [data-remove] takes an item out at once, with an Undo (its value: the address to delete it at; empty if not saved yet).
 // Pickers: choosing "New …" in a list shows the fields for a new reference, place or person.
 document.addEventListener('change', e => {
   const sel = e.target.closest('[data-source-select], [data-pick]');
@@ -30,14 +31,61 @@ document.addEventListener('click', e => {
   }
 });
 
+// Remove: the item goes from the timeline and from the form there and then; the rest of the form stays as typed, unsaved.
+// An Undo under the list puts it back where it was (History has it too, later).
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-remove]');
+  if (!btn) return;
+  const item = btn.closest('[data-movable]'), list = item.parentElement;
+  const send = async (url, method) => {
+    const r = await fetch(url, { method, headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, Accept: 'application/json' } });
+    if (!r.ok) throw r;
+    return r.json();
+  };
+  const changed = () => list.dispatchEvent(new Event('change', { bubbles: true })); // the part lists and the preview follow
+  const note = document.createElement('p');
+  note.className = 'removed'; note.setAttribute('role', 'status');
+  const fail = text => { note.textContent = text; list.after(note); };
+
+  const typed = [...item.querySelectorAll('input:not([type=hidden]):not([type=radio]), textarea')].map(x => x.value.trim()).find(Boolean);
+  let undo = null;
+  btn.disabled = true;
+  try {
+    if (btn.dataset.remove) undo = (await send(btn.dataset.remove, 'DELETE')).undo;
+  } catch (err) {
+    return fail('Couldn’t remove that. Reload the page and try again.');
+  } finally { btn.disabled = false; }
+
+  // What pointed at a removed part (extracts, pictures), to point back at it on undo.
+  const key = item.querySelector('[data-part-key]')?.value;
+  const pointing = key ? [...document.querySelectorAll('[data-part-select]')].filter(s => s.value === key) : [];
+  const gap = document.createComment('');
+  item.replaceWith(gap);
+  changed();
+  if (!undo && !typed) return; // an empty new row: nothing to bring back
+
+  note.textContent = `Removed${typed ? ` “${typed.length > 60 ? typed.slice(0, 60) + '…' : typed}”` : ''}. `;
+  const back = document.createElement('button');
+  back.type = 'button'; back.className = 'link'; back.textContent = 'Undo';
+  back.onclick = async () => {
+    back.disabled = true;
+    try { if (undo) await send(undo, 'POST'); } catch (err) { return fail('Couldn’t undo that here: see History.'); }
+    gap.replaceWith(item);
+    note.remove();
+    changed();
+    pointing.forEach(s => { s.value = key; });
+  };
+  note.append(back);
+  list.after(note);
+});
+
 // A book's contents, or a place's things to show: every "Part" list (for extracts and pictures) follows the headings above, as you type,
-// in their order. A part ticked for removal drops out; whatever pointed at it goes back to the whole (book or place).
+// in their order. A removed part drops out; whatever pointed at it goes back to the whole (book or place).
 function syncParts() {
   const list = document.querySelector('[data-parts]');
   if (!list) return;
   const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
   const parts = [...list.querySelectorAll('.part')]
-    .filter(p => !p.querySelector('input[name$="[remove]"]')?.checked)
     .map(p => [p.querySelector('[data-part-key]').value, p.querySelector('[data-part-heading]').value.trim()])
     .filter(([, heading]) => heading);
   document.querySelectorAll('[data-part-select]').forEach(sel => {

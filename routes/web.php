@@ -33,6 +33,7 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::post('/suggestions/all', [App\Http\Controllers\SuggestionController::class, 'all'])->name('suggestions.all');
     Route::get('/intro', [App\Http\Controllers\IntroController::class, 'edit'])->name('intro.edit');
     Route::put('/intro', [App\Http\Controllers\IntroController::class, 'update'])->name('intro.update');
+    Route::delete('/intro/{slide}', [App\Http\Controllers\IntroController::class, 'remove'])->whereNumber('slide')->name('intro.remove');
     Route::get('/history', [App\Http\Controllers\HistoryController::class, 'index'])->name('history.index');
     Route::post('/history/{change}/undo', [App\Http\Controllers\HistoryController::class, 'undo'])->whereNumber('change')->name('history.undo');
     Route::get('/places', [App\Http\Controllers\PlaceController::class, 'index'])->name('places.index');
@@ -51,6 +52,8 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::get('/{type}/{id}/edit', [EntryController::class, 'edit'])->whereNumber('id')->name('entries.edit');
     Route::put('/{type}/{id}', [EntryController::class, 'update'])->whereNumber('id')->name('entries.update');
     Route::delete('/{type}/{id}', [EntryController::class, 'destroy'])->whereNumber('id')->name('entries.destroy');
+    // Remove, on the edit form: one part, extract or picture, at once
+    Route::delete('/{type}/{id}/{kind}/{item}', [EntryController::class, 'remove'])->whereNumber(['id', 'item'])->whereIn('kind', ['parts', 'extracts', 'images'])->name('entries.remove');
     Route::post('/{type}/{id}/confirm', [App\Http\Controllers\SuggestionController::class, 'confirm'])->whereNumber('id')->name('entries.confirm');
     Route::post('/{type}/{id}/present', [EntryController::class, 'togglePresent'])->whereNumber('id')->name('entries.present');
 });

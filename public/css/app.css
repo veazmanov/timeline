@@ -108,7 +108,9 @@ img[data-zoom], .ov-main img { cursor: zoom-in; }
 .extracts .extract { border-left: 3px solid var(--line); padding: 0.2rem 0 0.4rem 0.8rem; margin: 0.6rem 0; }
 .extract-foot { display: flex; align-items: end; gap: 0.8rem; flex-wrap: wrap; }
 .extract-foot .field { flex: 1 1 10rem; margin: 0; }
-.extract-foot .move, .extract-foot .check { padding-bottom: 0.4rem; }
+.extract-foot .move, .extract-foot .remove { margin-bottom: 0.4rem; }
+.remove { font: 0.8rem var(--sans); } .photo .remove { align-self: start; }
+.removed { font: 0.85rem var(--sans); color: var(--soft); margin: 0.3rem 0; }
 .parts .part { border-left-color: var(--publications); }
 .extract-foot .part-cap { flex: 3 1 14rem; }
 .part-pick { margin: 0.4rem 0 0; } .extract-foot .part-pick { flex: 2 1 12rem; margin: 0; }
@@ -544,7 +546,7 @@ mark { background: none; color: inherit; font-weight: inherit; }
 /* ---------- history: recent changes, undoable ---------- */
 .history-day { font: 600 0.8rem var(--sans); color: var(--soft); border-bottom: 1px solid var(--line); margin: 1.6rem 0 0.3rem; padding-bottom: 0.2rem; }
 .history { list-style: none; padding: 0; margin: 0; }
-.history li { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: 0.7rem; align-items: baseline; padding: 0.4rem 0 0.4rem 0.6rem; border-left: 3px solid var(--c); margin: 0.3rem 0; }
+.history li { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: 0.7rem; align-items: baseline; padding: 0.4rem 0 0.4rem 0.6rem; border-left: 3px solid var(--c, var(--line)); margin: 0.3rem 0; }
 .history li.undone { opacity: 0.5; }
 .history .h-time { font: 0.78rem var(--sans); color: var(--soft); }
 .history .h-what b { font: 600 0.8rem var(--sans); margin-right: 0.3rem; }

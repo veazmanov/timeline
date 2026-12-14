@@ -66,3 +66,45 @@ it('counts a confirmed suggestion as added', function () {
     $this->post($this->at($this->s, '/quotes/'.$q->id.'/confirm'));
     expect(Change::sole()->action)->toBe('created');
 });
+
+it('removes a part, extract or picture at once, and puts it back where it was on undo', function () {
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium']);
+    $part = $p->parts()->create(['heading' => 'Praefatio', 'position' => 1]);
+    $x = $p->extracts()->create(['text' => 'Quid mundus', 'position' => 1, 'part_id' => $part->id]);
+    $img = $p->images()->create(['subject_id' => $this->s->id, 'link' => 'https://drive.vjbe.net/m.webp', 'caption' => 'Solids', 'position' => 1, 'part_id' => $part->id]);
+    $at = fn ($path) => $this->at($this->s, "/publications/{$p->id}/{$path}");
+    $this->get($at('edit'))->assertSee('data-remove=', false)->assertSee($at('parts/'.$part->id).'"', false)->assertDontSee('[remove]', false);
+
+    // the part: what was in it stays with the book, and goes back into it
+    $undo = $this->deleteJson($at('parts/'.$part->id))->assertOk()->json('undo');
+    expect($p->parts()->count())->toBe(0)->and($x->fresh()->part_id)->toBeNull()->and($img->fresh()->part_id)->toBeNull();
+    $this->get($this->at($this->s, '/history'))->assertSee('Removed part from publication')->assertSee('Mysterium · Praefatio');
+    $this->postJson($undo)->assertOk();
+    expect($p->parts()->sole()->id)->toBe($part->id)->and($x->fresh()->part_id)->toBe($part->id)->and($img->fresh()->part_id)->toBe($part->id);
+    $this->postJson($undo)->assertStatus(409); // only once
+
+    foreach (['extracts' => $x, 'images' => $img] as $kind => $item) {
+        $undo = $this->deleteJson($at($kind.'/'.$item->id))->assertOk()->json('undo');
+        expect($item->fresh())->toBeNull();
+        $this->post($undo)->assertRedirect(); // from the History page
+        expect($item->fresh()->getAttributes())->toEqual($item->getAttributes() + $item->fresh()->getAttributes());
+    }
+    $this->deleteJson($at('images/999'))->assertNotFound();
+    $this->deleteJson($this->at($this->subject(), "/publications/{$p->id}/extracts/{$x->id}"))->assertNotFound(); // another timeline
+    $this->deleteJson($this->at($this->s, '/quotes/1/extracts/1'))->assertNotFound();
+
+    // once the book itself is gone, there is nothing to put it back into
+    $undo = $this->deleteJson($at('extracts/'.$x->id))->json('undo');
+    $p->delete();
+    $this->postJson($undo)->assertStatus(409);
+    $this->get($this->at($this->s, '/history'))->assertOk();
+});
+
+it('removes an intro slide at once, with undo', function () {
+    $slide = $this->s->introSlides()->create(['heading' => 'Linz, 1613', 'position' => 2]);
+    $undo = $this->deleteJson($this->at($this->s, '/intro/'.$slide->id))->assertOk()->json('undo');
+    expect($this->s->introSlides()->count())->toBe(0);
+    $this->get($this->at($this->s, '/history'))->assertOk()->assertSee('Removed intro slide')->assertSee('Linz, 1613')->assertSee('Restore');
+    $this->post($undo)->assertRedirect($this->at($this->s, '/intro'));
+    expect($this->s->introSlides()->sole()->only(['id', 'heading', 'position']))->toBe(['id' => $slide->id, 'heading' => 'Linz, 1613', 'position' => 2]);
+});

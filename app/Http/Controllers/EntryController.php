@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Change;
 use App\Models\Entry;
 use App\Models\Image;
 use App\Models\Subject;
@@ -39,7 +40,6 @@ class EntryController extends Controller
             'images' => ['prohibited'], // pictures are added by link only; uploads are switched off
             'captions' => ['nullable', 'array'],
             'captions.*' => ['nullable', 'string', 'max:1000'],
-            'remove' => ['nullable', 'array'],
             'order' => ['nullable', 'array'],
             'title_page' => ['nullable', 'integer'],
             'image_links' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
@@ -93,7 +93,6 @@ class EntryController extends Controller
                 'extracts.*.text' => ['nullable', 'string', 'max:20000'],
                 'extracts.*.translation' => ['nullable', 'string', 'max:20000'],
                 'extracts.*.locator' => ['nullable', 'string', 'max:255'],
-                'extracts.*.remove' => ['nullable', 'boolean'],
                 'extracts.*.part' => ['nullable', 'string', 'max:20'],
             ];
         }
@@ -105,7 +104,6 @@ class EntryController extends Controller
                 'parts.*.heading' => ['nullable', 'string', 'max:500'],
                 'parts.*.locator' => ['nullable', 'string', 'max:255'],
                 'parts.*.caption' => ['nullable', 'string', 'max:1000'],
-                'parts.*.remove' => ['nullable', 'boolean'],
                 'image_parts' => ['nullable', 'array'],
                 'image_parts.*' => ['nullable', 'string', 'max:20'],
                 'image_links_part' => ['nullable', 'string', 'max:20'],
@@ -211,9 +209,8 @@ class EntryController extends Controller
         return $out;
     }
 
-    /** Add pictures by link, update captions, remove ticked ones. (Earlier uploads live in storage/app/private/images.) */
     /**
-     * A book's contents, in the order shown on the form: blank or ticked "remove" parts go (their extracts and pictures
+     * A book's contents, in the order shown on the form: blank ones go (their extracts and pictures
      * stay, with the book as a whole). Returns each form key ("id:5", "new:2") with its part's id.
      */
     private function saveParts(Request $request, Entry $entry): array
@@ -231,7 +228,7 @@ class EntryController extends Controller
             $key = (string) ($row['key'] ?? '');
             $existing = str_starts_with($key, 'id:') ? $mine->get((int) substr($key, 3)) : null;
             $heading = trim((string) ($row['heading'] ?? ''));
-            if (! empty($row['remove']) || $heading === '') {
+            if ($heading === '') {
                 $existing?->delete();
 
                 continue;
@@ -252,15 +249,13 @@ class EntryController extends Controller
         return $parts[(string) $key] ?? null;
     }
 
+    /** Add pictures by link, and update the captions, sources and order of those there. (Earlier uploads live in storage/app/private/images.) */
     private function savePhotos(Request $request, Entry $entry, array $parts = []): void
     {
         if (! method_exists($entry, 'images')) {
             return;
         }
         $mine = $entry->images()->get()->keyBy('id');
-        foreach ((array) $request->input('remove', []) as $id) {
-            $mine->get((int) $id)?->delete();
-        }
         foreach ((array) $request->input('captions', []) as $id => $caption) {
             $mine->get((int) $id)?->update(['caption' => $caption]);
         }
@@ -313,7 +308,7 @@ class EntryController extends Controller
         $entry->unsetRelation('images');
     }
 
-    /** Extracts come as a list in the order shown on the form: blank or ticked "remove" ones go. */
+    /** Extracts come as a list in the order shown on the form: blank ones go. */
     private function saveExtracts(Request $request, Entry $entry, array $parts = []): void
     {
         if (! method_exists($entry, 'extracts') || ! $request->has('extracts')) {
@@ -324,7 +319,7 @@ class EntryController extends Controller
         foreach (array_values((array) $request->input('extracts')) as $row) {
             $existing = isset($row['id']) ? $mine->get((int) $row['id']) : null;
             $text = trim((string) ($row['text'] ?? ''));
-            if (! empty($row['remove']) || $text === '') {
+            if ($text === '') {
                 $existing?->delete();
 
                 continue;
@@ -425,6 +420,16 @@ class EntryController extends Controller
         $this->saveExtracts($request, $entry, $parts);
 
         return $this->done($request, $subject, $entry, 'Saved.');
+    }
+
+    /** Remove on the edit form: one part, extract or picture goes there and then, without saving the rest of the form. */
+    public function remove(Subject $subject, string $type, int $id, string $kind, int $item)
+    {
+        $entry = $this->find($subject, $type, $id);
+        abort_unless(method_exists($entry, $kind), 404);
+        $change = Change::remove($entry->{$kind}()->findOrFail($item), $kind, $subject, $entry);
+
+        return response()->json(['undo' => route('history.undo', [$subject, $change])]);
     }
 
     /** The quick "in the presentation" tick box on the Entries page. */

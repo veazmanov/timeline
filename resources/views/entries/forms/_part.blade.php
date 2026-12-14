@@ -10,6 +10,6 @@
     <label class="field part-cap"><span>Caption <span class="opt">shown in Present</span></span>
       <input name="parts[{{ $i }}][caption]" value="{{ $p['caption'] ?? '' }}" maxlength="1000"></label>
     <span class="move"><button type="button" data-move="-1" aria-label="Move up" title="Earlier">↑</button><button type="button" data-move="1" aria-label="Move down" title="Later">↓</button></span>
-    @if (str_starts_with($p['key'], 'id:'))<label class="check"><input type="checkbox" name="parts[{{ $i }}][remove]" value="1"> Remove</label>@endif
+    <button type="button" class="link bad remove" data-remove="{{ str_starts_with($p['key'], 'id:') ? route('entries.remove', [$subject, $type, $entry->id, 'parts', substr($p['key'], 3)]) : '' }}">Remove</button>
   </div>
 </div>

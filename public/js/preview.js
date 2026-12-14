@@ -19,9 +19,9 @@
   const ageText = (y0, y1) => P.born == null || !y0 ? '' : ` · age ${y0 - P.born}${y1 && y1 !== y0 ? '–' + (y1 - P.born) : ''}`;
 
   const cite = (work, page) => !work || /^— /.test(work) ? '' : page?.trim() ? `${work}, ${page.trim()}` : work;
-  // Pictures: those already saved (unless ticked for removal), then the links typed below, each with its part.
+  // Pictures: those already saved , then the links typed below, each with its part.
   function pictures() {
-    const saved = [...form.querySelectorAll('.photo')].filter(ph => !ph.querySelector('input[name="remove[]"]')?.checked).map(ph => ({
+    const saved = [...form.querySelectorAll('.photo')].map(ph => ({
       url: ph.querySelector('img')?.getAttribute('src'), caption: ph.querySelector('input[name^="captions["]')?.value || '',
       titlePage: !!ph.querySelector('input[name="title_page"]')?.checked, part: ph.querySelector('select[name^="image_parts["]')?.value || '',
       source: cite(optText(ph.querySelector('select[name^="image_sources["]')) , ph.querySelector('input[name^="image_locators["]')?.value) }));
@@ -34,7 +34,6 @@
   }
   // Parts (a book's contents, a place's things): as typed, in order, keyed like the form ("id:5", "new:…").
   const parts = () => [...form.querySelectorAll('[data-parts] .part')]
-    .filter(p => !p.querySelector('input[name$="[remove]"]')?.checked)
     .map(p => ({ id: p.querySelector('[data-part-key]').value, heading: p.querySelector('[data-part-heading]').value.trim(),
       locator: p.querySelector('input[name$="[locator]"]')?.value.trim() || '', caption: p.querySelector('input[name$="[caption]"]')?.value.trim() || '' }))
     .filter(p => p.heading);
@@ -62,7 +61,7 @@
     } else if (P.type === 'publications') {
       const ps = parts(), imgs = pictures();
       bookPage = Math.min(bookPage, ps.length);
-      const xs = [...form.querySelectorAll('.extract-list:not(.part-list) .extract')].filter(x => !x.querySelector('input[name$="[remove]"]')?.checked).map(x => ({
+      const xs = [...form.querySelectorAll('.extract-list:not(.part-list) .extract')].map(x => ({
         text: x.querySelector('textarea[name$="[text]"]')?.value.trim() || '', translation: x.querySelector('textarea[name$="[translation]"]')?.value.trim() || '',
         locator: x.querySelector('input[name$="[locator]"]')?.value.trim() || '', part: x.querySelector('select[name$="[part]"]')?.value || null })).filter(x => x.text);
       const e = { title: val('short_title') || val('title'), full: val('title'), translated: val('title_translated'), when: date(), caption: val('caption'), parts: ps, extracts: forParts(xs) };

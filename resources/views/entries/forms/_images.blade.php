@@ -20,7 +20,7 @@
           @isset($partRows)
             @include('entries.forms._part-select', ['name' => 'image_parts['.$img->id.']', 'selected' => (string) old('image_parts.'.$img->id, $partOf($img->part_id)), 'label' => $partWords['from']])
           @endisset
-          <label class="check"><input type="checkbox" name="remove[]" value="{{ $img->id }}"> Remove</label>
+          <button type="button" class="link bad remove" data-remove="{{ route('entries.remove', [$subject, $type, $entry->id, 'images', $img->id]) }}">Remove</button>
         </div>
       @endforeach
     </div>
