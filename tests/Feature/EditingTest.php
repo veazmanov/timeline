@@ -233,12 +233,12 @@ it('records major life events, with private notes', function () {
 it('adds images by link, with a caption after a space, and leaves the linked file alone when removed', function () {
     Illuminate\Support\Facades\Storage::fake('local');
     $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'Mysterium cosmographicum',
-        'image_links' => "https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page of the Mysterium\nhttps://drive.vjbe.net/solids.webp"])
+        'image_links' => "https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page of the Mysterium\nhttps://drive.vjbe.net/solids.webp The nested solids", 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons'])
         ->assertSessionHasNoErrors();
     $p = Publication::firstOrFail();
     expect($p->images->map->only(['link', 'caption'])->all())->toBe([
         ['link' => 'https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp', 'caption' => 'Title page of the Mysterium'],
-        ['link' => 'https://drive.vjbe.net/solids.webp', 'caption' => null],
+        ['link' => 'https://drive.vjbe.net/solids.webp', 'caption' => 'The nested solids'],
     ]);
     expect($this->s->fresh()->toTimeline()['tracks']['publications'][0]['images'][0]['url'])
         ->toBe('https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp');
@@ -248,7 +248,7 @@ it('adds images by link, with a caption after a space, and leaves the linked fil
         ->assertSessionHasNoErrors();
     expect($p->fresh()->images)->toHaveCount(1);
 
-    $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'X', 'image_links' => 'drive.vjbe.net/no-scheme.webp'])
+    $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'X', 'image_links' => 'drive.vjbe.net/no-scheme.webp', 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons'])
         ->assertSessionHasErrors('image_links');
 });
 
@@ -258,12 +258,12 @@ it('renders every entry form', function (string $type) {
 
 it('lets each Present window decide on secondary lit, starting from the setting', function () {
     $this->s->locations()->create(['place' => 'Prague', 'lat' => 50.09, 'lon' => 14.42, 'start_year' => 1600, 'end_year' => 1612, 'label' => 'right']);
-    $this->get(($this->u)())->assertSee('id="quotes-on"', false)->assertSee('"presentQuotes":true', false)->assertSee('id="fold"', false);
+    $this->get(($this->u)())->assertSee('id="quotes-on"', false)->assertSee('"presentQuotes":false', false)->assertSee('id="fold"', false); // off by default
     $this->get(($this->u)('/map'))->assertDontSee('id="quotes-on"', false); // Edit always shows it
     $this->postJson(($this->u)('/present-quotes'), ['on' => false])->assertNotFound(); // no longer saved for everyone from the bar
 
-    $this->s->update(['present_quotes' => false]);
-    $this->get(($this->u)())->assertSee('"presentQuotes":false', false);
+    $this->s->update(['present_quotes' => true]);
+    $this->get(($this->u)())->assertSee('"presentQuotes":true', false);
 });
 
 it('has public captions and an "in the presentation" tick box; new letters start out of it', function () {
@@ -291,13 +291,13 @@ it('has public captions and an "in the presentation" tick box; new letters start
 
 it('reorders pictures for the slideshow', function () {
     $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'Mysterium',
-        'image_links' => "https://drive.vjbe.net/a.webp A\nhttps://drive.vjbe.net/b.webp B\nhttps://drive.vjbe.net/c.webp C"])->assertSessionHasNoErrors();
+        'image_links' => "https://drive.vjbe.net/a.webp A\nhttps://drive.vjbe.net/b.webp B\nhttps://drive.vjbe.net/c.webp C", 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons'])->assertSessionHasNoErrors();
     $p = Publication::firstOrFail();
     [$a, $b, $c] = $p->images->pluck('id')->all();
     $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('name="order[]"', false)->assertSee('data-move="-1"', false);
 
     $this->put(($this->u)("/publications/{$p->id}"), ['year' => 1596, 'title' => 'Mysterium', 'order' => [$c, $a, $b],
-        'image_links' => 'https://drive.vjbe.net/d.webp D'])->assertSessionHasNoErrors();
+        'image_links' => 'https://drive.vjbe.net/d.webp D', 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons'])->assertSessionHasNoErrors();
     expect($p->fresh()->images->pluck('caption')->all())->toBe(['C', 'A', 'B', 'D'])
         ->and(collect($this->s->fresh()->toTimeline()['tracks']['publications'][0]['images'])->pluck('caption')->all())->toBe(['C', 'A', 'B', 'D']);
 });
@@ -337,7 +337,7 @@ it('keeps extracts from a publication, in order, and shows them in Present mode'
 
 it('lets one picture of a publication be its title page, which always comes first', function () {
     $this->post(($this->u)('/publications'), ['year' => 1596, 'title' => 'Mysterium',
-        'image_links' => "https://drive.vjbe.net/solids.webp The nested solids\nhttps://drive.vjbe.net/tp.webp Title page"])->assertSessionHasNoErrors();
+        'image_links' => "https://drive.vjbe.net/solids.webp The nested solids\nhttps://drive.vjbe.net/tp.webp Title page", 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons'])->assertSessionHasNoErrors();
     $p = Publication::firstOrFail();
     // captioned "Title page", so it becomes the title page by itself, and goes first
     expect($p->images->pluck('caption')->all())->toBe(['Title page', 'The nested solids'])
@@ -464,21 +464,38 @@ it('offers to add an entry between two others, dated like the one above', functi
     $this->get($this->at($this->s, '/locations/new?year=1613&month=10'))->assertOk();
 });
 
-it('puts entries with the same date in order, and never across dates', function () {
+it('orders entries within their own dates by dragging, as Present will show them', function () {
     $a = $this->s->events()->create(['year' => 1613, 'title' => 'A']);
     $b = $this->s->letters()->create(['year' => 1613, 'direction' => 'sent', 'correspondent' => 'B']);
     $c = $this->s->quotes()->create(['year' => 1613, 'text' => 'C'] + $this->cites($this->s, 'X, Y, 1.', 'X, Y.'));
     $d = $this->s->events()->create(['year' => 1614, 'title' => 'D']);
-    $html = $this->get($this->at($this->s, '/edit'))->getContent();
-    expect(substr_count($html, 'class="grip"'))->toBe(3);
+    expect(substr_count($this->get($this->at($this->s, '/edit'))->getContent(), 'class="grip"'))->toBe(3); // D overlaps nothing
 
     $this->postJson($this->at($this->s, '/order'), ['items' => ["quotes:{$c->id}", "events:{$a->id}", "letters:{$b->id}"]])->assertOk();
-    $order = $this->s->fresh()->everything()->map(fn ($e) => $e::type().':'.$e->id)->all();
-    expect($order)->toBe(["quotes:{$c->id}", "events:{$a->id}", "letters:{$b->id}", "events:{$d->id}"]);
+    $order = fn () => $this->s->fresh()->everything()->map(fn ($e) => $e::type().':'.$e->id)->all();
+    expect($order())->toBe(["quotes:{$c->id}", "events:{$a->id}", "letters:{$b->id}", "events:{$d->id}"]);
     expect(collect($this->s->fresh()->toTimeline()['tracks']['quotes'])->first()['pos'])->toBe(1);
-
-    $this->postJson($this->at($this->s, '/order'), ['items' => ["events:{$d->id}", "events:{$a->id}"]])->assertStatus(422);
     $this->postJson($this->at($this->s, '/order'), ['items' => ['events:99999']])->assertNotFound();
+});
+
+it('puts an entry dated just "1600" after a letter of 1 August 1600, but keeps dated letters in their months', function () {
+    $ev = $this->s->events()->create(['year' => 1600, 'title' => 'Moves to Prague']);
+    $aug = $this->s->letters()->create(['year' => 1600, 'month' => 8, 'day' => 1, 'direction' => 'sent', 'correspondent' => 'Mästlin']);
+    $mar = $this->s->letters()->create(['year' => 1600, 'month' => 3, 'direction' => 'sent', 'correspondent' => 'Herwart']);
+    $order = fn () => $this->s->fresh()->everything()->map(fn ($e) => $e::type().':'.$e->id)->all();
+    expect($order())->toBe(["events:{$ev->id}", "letters:{$mar->id}", "letters:{$aug->id}"]);
+
+    $this->postJson($this->at($this->s, '/order'), ['items' => ["letters:{$mar->id}", "letters:{$aug->id}", "events:{$ev->id}"]])->assertOk();
+    expect($order())->toBe(["letters:{$mar->id}", "letters:{$aug->id}", "events:{$ev->id}"])
+        ->and($ev->fresh()->sort_at)->toEqualWithDelta($aug->span()[0], 1e-8)->and($aug->fresh()->sort_at)->toBeNull();
+    // Present steps through it there too
+    expect(collect($this->s->fresh()->toTimeline()['tracks']['events'])->first()['sa'])->toEqualWithDelta($aug->span()[0], 1e-8);
+
+    // August can't go before March
+    $this->postJson($this->at($this->s, '/order'), ['items' => ["letters:{$aug->id}", "letters:{$mar->id}"]])->assertStatus(422)->assertJsonFragment(['message' => 'Mar 1600 · To Herwart can’t go there: that’s outside its date.']);
+    // and back to the start of the year
+    $this->postJson($this->at($this->s, '/order'), ['items' => ["events:{$ev->id}", "letters:{$mar->id}", "letters:{$aug->id}"]])->assertOk();
+    expect($ev->fresh()->sort_at)->toBeNull()->and($order()[0])->toBe("events:{$ev->id}");
 });
 
 it('gives a book its contents, with extracts and pictures under its parts', function () {
@@ -490,7 +507,7 @@ it('gives a book its contents, with extracts and pictures under its parts', func
             ['key' => 'new:c', 'heading' => ''], // blank: dropped
         ],
         'extracts' => [['text' => 'Quid mundus', 'part' => 'new:a'], ['text' => 'Whole-book passage', 'part' => '']],
-        'image_links' => "https://drive.vjbe.net/solids.webp The solids", 'image_links_part' => 'new:b',
+        'image_links' => "https://drive.vjbe.net/solids.webp The solids", 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons', 'image_links_part' => 'new:b',
     ])->assertSessionHasNoErrors();
 
     $p->refresh();
@@ -517,7 +534,7 @@ it('gives a book its contents, with extracts and pictures under its parts', func
 it('gives a place pictures, shown on the map while he is there', function () {
     $this->post(($this->u)('/locations'), ['place_id' => 'new', 'place' => 'Tübingen', 'lat' => 48.52, 'lon' => 9.06,
         'start_year' => 1589, 'end_year' => 1594, 'caption' => 'Student at the Stift', 'label' => 'right',
-        'image_links' => 'https://drive.vjbe.net/maestlin.webp Michael Mästlin, his teacher'])->assertSessionHasNoErrors();
+        'image_links' => 'https://drive.vjbe.net/maestlin.webp Michael Mästlin, his teacher', 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons'])->assertSessionHasNoErrors();
     $l = $this->s->locations()->first();
     expect($l->images->pluck('caption')->all())->toBe(['Michael Mästlin, his teacher']);
     $d = collect($this->s->fresh()->toTimeline()['tracks']['locations'])->first();
@@ -530,7 +547,7 @@ it('gives a place things to show, each with its own pictures', function () {
     $this->post(($this->u)('/locations'), ['place_id' => 'new', 'place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44,
         'start_year' => 1594, 'end_year' => 1600, 'label' => 'right',
         'parts' => [['key' => 'new:a', 'heading' => 'His calendar for 1595', 'caption' => 'The cold winter he foretold'], ['key' => 'new:b', 'heading' => 'The Stiftsschule']],
-        'image_links' => "https://drive.vjbe.net/cal1.webp January\nhttps://drive.vjbe.net/cal2.webp February", 'image_links_part' => 'new:a',
+        'image_links' => "https://drive.vjbe.net/cal1.webp January\nhttps://drive.vjbe.net/cal2.webp February", 'image_links_source' => 'new', 'image_links_source_short' => 'Wikimedia Commons', 'image_links_part' => 'new:a',
     ])->assertSessionHasNoErrors();
     $l = $this->s->locations()->first();
     expect($l->parts->pluck('heading')->all())->toBe(['His calendar for 1595', 'The Stiftsschule'])
@@ -544,4 +561,59 @@ it('gives a place things to show, each with its own pictures', function () {
     $p = $this->s->publications()->create(['year' => 1596, 'title' => 'M']);
     App\Models\BookPart::forceCreate(['id' => $l->parts->first()->id, 'publication_id' => $p->id, 'heading' => 'x'])->delete();
     expect($l->images()->whereNotNull('part_id')->count())->toBe(2);
+});
+
+it('wants a caption and a source for every new picture, and shows the source with it', function () {
+    $e = $this->s->events()->create(['year' => 1613, 'title' => 'Marries Susanna']);
+    $url = ($this->u)('/events/'.$e->id);
+    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_links' => 'https://drive.vjbe.net/eferding.webp'])
+        ->assertSessionHasErrors(['image_links', 'image_links_source']);
+    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_links' => 'https://drive.vjbe.net/eferding.webp Eferding church',
+        'image_links_source' => 'new', 'image_links_source_short' => 'Merian, *Topographia Austriae*', 'image_links_locator' => 'plate 12'])->assertSessionHasNoErrors();
+    $img = $e->fresh()->images->sole();
+    expect($img->caption)->toBe('Eferding church')->and($img->citation())->toBe('Merian, *Topographia Austriae*, plate 12');
+    expect(collect($this->s->fresh()->toTimeline()['tracks']['events'])->first()['images'][0]['source'])->toBe('Merian, *Topographia Austriae*, plate 12');
+
+    // a saved picture's source can be changed (to another of this timeline's references only), and one without is flagged
+    $other = App\Models\Source::findOrAdd($this->s, 'Wikimedia Commons');
+    $this->put($url, ['year' => 1613, 'title' => 'Marries Susanna', 'image_sources' => [$img->id => $other->id], 'image_locators' => [$img->id => '']]);
+    expect($img->fresh()->citation())->toBe('Wikimedia Commons');
+    $img->update(['source_id' => null]);
+    $this->get($url.'/edit')->assertSee('Needs a source.');
+    expect($other->fresh()->uses())->toBe(0); // (images count as uses too)
+    $img->update(['source_id' => $other->id]);
+    expect($other->fresh()->uses())->toBe(1);
+});
+
+it('starts a timeline with secondary lit off and pictures full screen, both switchable in Settings', function () {
+    $d = $this->s->fresh()->toTimeline();
+    expect($d['presentQuotes'])->toBeFalse()->and($d['presentPictures'])->toBeTrue();
+    $this->put(($this->u)(), ['name' => $this->s->name, 'basemap' => $this->s->basemap ?? 'natural', 'present_quotes' => '1', 'present_pictures' => '0'])->assertSessionHasNoErrors();
+    expect($this->s->fresh()->present_quotes)->toBeTrue()->and($this->s->fresh()->present_pictures)->toBeFalse();
+    $this->get(($this->u)('/settings'))->assertSee('Each picture full screen as the presentation goes on');
+});
+
+it('has intro slides before the map, edited on their own page', function () {
+    $src = App\Models\Source::findOrAdd($this->s, 'Wikimedia Commons');
+    $this->get(($this->u)('/intro'))->assertOk()->assertSee('Add a slide');
+    $this->put(($this->u)('/intro'), ['slides' => [
+        ['heading' => 'Kepler’s second wedding', 'body' => 'Victor Azmanov · Descartes Colloquium'],
+        ['heading' => 'Linz, 1613', 'image_link' => 'https://drive.vjbe.net/linz.webp'], // a picture without caption or source
+    ]])->assertSessionHasErrors(['slides.1.image_caption', 'slides.1.source_id']);
+    $this->put(($this->u)('/intro'), ['slides' => [
+        ['heading' => 'Kepler’s second wedding', 'body' => 'Victor Azmanov · Descartes Colloquium'],
+        ['heading' => 'Linz, 1613', 'image_link' => 'https://drive.vjbe.net/linz.webp', 'image_caption' => 'Linz by Merian', 'source_id' => $src->id, 'source_locator' => 'plate 4'],
+        ['heading' => ''], // blank: dropped
+    ]])->assertSessionHasNoErrors();
+    $intro = $this->s->fresh()->toTimeline()['intro'];
+    expect(array_column($intro, 'heading'))->toBe(['Kepler’s second wedding', 'Linz, 1613'])
+        ->and($intro[1]['image'])->toBe(['url' => 'https://drive.vjbe.net/linz.webp', 'caption' => 'Linz by Merian', 'source' => 'Wikimedia Commons, plate 4']);
+
+    // reorder and remove
+    $ids = $this->s->introSlides()->pluck('id')->all();
+    $this->put(($this->u)('/intro'), ['slides' => [['id' => $ids[1], 'heading' => 'Linz, 1613'], ['id' => $ids[0], 'heading' => 'x', 'remove' => '1']]]);
+    expect($this->s->introSlides()->pluck('heading')->all())->toBe(['Linz, 1613']);
+    $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
+    $this->get(($this->u)())->assertSee('"intro":[{', false);
+    $this->get('/v/'.$this->s->view_code)->assertSee('Linz, 1613'); // the audience sees it too
 });

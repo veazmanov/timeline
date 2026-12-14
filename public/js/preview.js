@@ -18,14 +18,17 @@
   const hisPlace = y => (P.stays.filter(s => s.y0 <= y && y <= s.y1).pop() || {}).place || '';
   const ageText = (y0, y1) => P.born == null || !y0 ? '' : ` · age ${y0 - P.born}${y1 && y1 !== y0 ? '–' + (y1 - P.born) : ''}`;
 
+  const cite = (work, page) => !work || /^— /.test(work) ? '' : page?.trim() ? `${work}, ${page.trim()}` : work;
   // Pictures: those already saved (unless ticked for removal), then the links typed below, each with its part.
   function pictures() {
     const saved = [...form.querySelectorAll('.photo')].filter(ph => !ph.querySelector('input[name="remove[]"]')?.checked).map(ph => ({
       url: ph.querySelector('img')?.getAttribute('src'), caption: ph.querySelector('input[name^="captions["]')?.value || '',
-      titlePage: !!ph.querySelector('input[name="title_page"]')?.checked, part: ph.querySelector('select[name^="image_parts["]')?.value || '' }));
+      titlePage: !!ph.querySelector('input[name="title_page"]')?.checked, part: ph.querySelector('select[name^="image_parts["]')?.value || '',
+      source: cite(optText(ph.querySelector('select[name^="image_sources["]')) , ph.querySelector('input[name^="image_locators["]')?.value) }));
     const newPart = val('image_links_part');
+    const newSource = cite(val('image_links_source') === 'new' ? val('image_links_source_short') : optText($f('image_links_source')), val('image_links_locator'));
     const typed = val('image_links').split('\n').map(l => l.trim()).filter(l => /^https?:\/\//i.test(l)).map(l => {
-      const [url, ...cap] = l.split(/\s+/); return { url, caption: cap.join(' '), part: newPart };
+      const [url, ...cap] = l.split(/\s+/); return { url, caption: cap.join(' '), part: newPart, source: newSource };
     });
     return [...saved, ...typed].sort((a, b) => b.titlePage - a.titlePage); // a title page comes first
   }
@@ -73,7 +76,7 @@
       const place = pick('place_id', 'place'), when = [date('start_'), date('end_')].filter(Boolean).join(' – ');
       const imgs = pictures(), ps = parts();
       const card = (title, caption, list) => (list.length || title) ? `<figure class="place-pics${title ? ' thing' : ''}">${title ? `<div class="pp-title">${rich(title)}</div>` : ''}${caption ? `<div class="pp-cap">${rich(caption)}</div>` : ''}
-        ${list.length ? `<img class="main" src="${esc(list[0].url)}" alt=""><figcaption>${rich(list[0].caption || '')}</figcaption>` : ''}${list.length > 1 ? `<div class="pp-thumbs">${list.map(im => `<span class="pp-thumb"><img src="${esc(im.url)}" alt=""></span>`).join('')}</div>` : ''}</figure>` : '';
+        ${list.length ? `<img class="main" src="${esc(list[0].url)}" alt=""><figcaption>${rich(list[0].caption || '')}${window.Cards.credit(list[0])}</figcaption>` : ''}${list.length > 1 ? `<div class="pp-thumbs">${list.map(im => `<span class="pp-thumb"><img src="${esc(im.url)}" alt=""></span>`).join('')}</div>` : ''}</figure>` : '';
       const own = imgs.filter(im => !im.part);
       html = `<div class="map-corner pv-corner"><div class="caption">${window.Cards.placeCaption(place, when + ageText(+val('start_year'), +val('end_year')), val('caption'))}</div>${card('', '', own)}</div>`
         + ps.map((p, i) => `<p class="pv-step">→ ${i + 1}</p><div class="map-corner pv-corner">${card(p.heading, p.caption, imgs.filter(im => im.part === p.id))}</div>`).join('');

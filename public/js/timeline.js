@@ -214,12 +214,14 @@
   const ORDER = { place: 0, events: 1, letters: 2, publications: 3, quotes: 4 };
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
-    ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.a, e, key: 'events' + e.id })),
-    ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.a, e, key: 'letters' + e.id })),
-    ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.a, e, key: 'publications' + e.id })),
+    ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.sa ?? e.a, e, key: 'events' + e.id })),
+    ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.sa ?? e.a, e, key: 'letters' + e.id })),
+    ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.sa ?? e.a, e, key: 'publications' + e.id })),
     // Edit: every passage is a step, so one left out can be switched back in from the map.
-    ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.a, e, key: 'quotes' + e.id })),
-  ].sort((x, y) => x.a - y.a || ((x.e ?? x.s).pos ?? 0) - ((y.e ?? y.s).pos ?? 0) || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0)); // same date: the order set by dragging on the Edit page
+    ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.sa ?? e.a, e, key: 'quotes' + e.id })),
+  ].sort((x, y) => Math.round((x.a - y.a) * 1e8) || ((x.e ?? x.s).pos ?? 0) - ((y.e ?? y.s).pos ?? 0) || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0)); // (a: where it falls; same date: the order set by dragging on the Edit page)
+  // The intro: slides before the map (the title, the speaker, the scene), always first.
+  steps.unshift(...(D.intro || []).map((x, i) => ({ kind: 'intro', a: -Infinity, x, key: 'intro' + x.id, n: i })));
   let si = -1; // the current step
 
   function go(j) {
@@ -229,11 +231,16 @@
     const st = steps[j];
     placeAt = st.kind === 'place' && back ? thingsAt(locate(st.a + EPS)).things.length : 0; // back into a place: its last thing
     if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
-    else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
+    else if (st.kind === 'intro') { // before the map: it waits, at the start, under the slide
+      const first = steps.find(x => x.kind !== 'intro');
+      if (first) setT(first.a + EPS, 'frame');
+      openOverlay(st);
+    } else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
     showPos(); quickEditLink();
   }
   // Present on the edit link: "edit" in the corner of the step on screen (E does the same), and back here afterwards.
-  const quickHref = st => { const [type, id] = st.kind === 'place' ? ['locations', st.s.id] : [st.kind, st.e.id];
+  const quickHref = st => { if (st.kind === 'intro') return D.editUrls ? D.introUrl : null;
+    const [type, id] = st.kind === 'place' ? ['locations', st.s.id] : [st.kind, st.e.id];
     return D.editUrls ? editHref(type, id) : null; };
   function quickEditLink() {
     if (D.editing || !D.editUrls) return; // Edit has its own links on each card
@@ -271,7 +278,34 @@
   const openBookOnScreen = () => document.querySelector('#overlay:not([hidden]) .book');
   // At a place: → shows each of its things in turn.
   const atPlace = () => steps[si]?.kind === 'place' && $('overlay').hidden;
+
+  // Pictures full screen as the presentation goes on (Present, if the timeline's setting is on): after a card,
+  // → shows each of its pictures full screen in turn, then moves on; ← goes back through them.
+  const picturesOn = () => !D.editing && D.presentPictures !== false && window.Lightbox;
+  function pictureView() { // the pictures of what's on screen now, and a key that changes when that changes
+    const o = $('overlay'), st = steps[si];
+    if (o.hidden) {
+      if (st?.kind !== 'place') return { key: 'none', imgs: [] };
+      const { own, things } = thingsAt(locate(t));
+      return { key: `${si}:${placeAt}`, imgs: placeAt ? things[placeAt - 1].imgs : own };
+    }
+    const b = o.querySelector('.book');
+    if (b) return { key: `${si}:book:${b.classList.contains('closed') ? 'c' : b.dataset.page}`, imgs: b.classList.contains('closed') ? [] : (b.pageImgs || []) };
+    return { key: `${si}:card`, imgs: st?.e?.images || [] };
+  }
+  let picAt = -1, picKey = '';
+  function stepPictures(dir) { // true if it moved through the pictures (so the step itself stays put)
+    if (!picturesOn()) return false;
+    const { key, imgs } = pictureView();
+    if (key !== picKey) { picKey = key; picAt = -1; }
+    const to = picAt + dir;
+    if (dir > 0 && to < imgs.length) { picAt = to; Lightbox.isOpen ? Lightbox.show(to) : Lightbox.open(imgs, to, { step: d => (d > 0 ? next() : prev()), onClose: () => { picAt = -1; } }); return true; }
+    if (dir < 0 && picAt >= 0) { picAt = to; to < 0 ? Lightbox.close() : Lightbox.show(to); return true; }
+    if (picAt >= 0) { Lightbox.close(); picAt = -1; } // past the last one: on to the next step
+    return false;
+  }
   function next() {
+    if (stepPictures(1)) return;
     const b = openBookOnScreen();
     if (b?.classList.contains('closed')) return openCover(b);
     if (b && +b.dataset.page < +b.dataset.pages) return b.turn(+b.dataset.page + 1);
@@ -279,6 +313,7 @@
     go(si + 1);
   }
   function prev() {
+    if (stepPictures(-1)) return;
     const b = openBookOnScreen();
     if (b && !b.classList.contains('closed') && +b.dataset.page > 0) return b.turn(+b.dataset.page - 1);
     if (atPlace() && placeAt > 0) { placeAt--; showPlace(locate(t)); return showPos(); }
@@ -310,11 +345,23 @@
 
   // ---------- what opens over the map: a book, a letter, secondary lit, or (below) a life event ----------
   function openOverlay(st, opts = {}) {
-    letterLine.clearLayers(); $('overlay').classList.remove('with-way');
+    letterLine.clearLayers(); $('overlay').classList.remove('with-way', 'covering');
+    if (st.kind === 'intro') return openIntro(st);
     if (st.kind === 'publications') return openBook(st, opts.closed, opts.back);
     if (st.kind === 'letters') return openLetter(st);
     if (st.kind === 'quotes') return openLit(st);
     openEvent(st);
+  }
+  // An intro slide: covers the map; a heading, text, and a picture beside them if it has one.
+  function openIntro(st) {
+    const x = st.x, o = $('overlay'), im = x.image;
+    o.innerHTML = `<section class="intro${im ? ' has-pic' : ''}${st.n === 0 ? ' first' : ''}" role="dialog" aria-label="${esc(x.heading)}">
+      ${im ? `<figure class="intro-pic"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"><figcaption>${rich(im.caption || '')}${Cards.credit(im)}</figcaption></figure>` : ''}
+      <div class="intro-text"><h1>${rich(x.heading)}</h1>${(x.body || '').trim() ? x.body.trim().split(/\n\s*\n/).map(p => `<p class="${Cards.hl(p).trim()}">${rich(p).replace(/\n/g, '<br>')}</p>`).join('') : ''}
+      ${D.editing ? `<p class="ov-edit"><a href="${esc(D.introUrl || '')}">edit the intro</a></p>` : ''}</div></section>`;
+    o.querySelector('.intro-pic img')?.addEventListener('click', () => window.Lightbox?.open([im], 0));
+    o.classList.add('covering');
+    o.hidden = false;
   }
   // A life event: a card with its age, caption and pictures.
   function openEvent(st) {
@@ -331,7 +378,7 @@
     o.querySelectorAll('.ov-thumbs button').forEach(b => b.onclick = () => {
       const im = imgs[+b.dataset.i];
       o.querySelector('.ov-main img').src = im.url;
-      o.querySelector('.ov-main figcaption').textContent = im.caption || '';
+      o.querySelector('.ov-main figcaption').innerHTML = rich(im.caption || '') + Cards.credit(im);
       o.querySelectorAll('.ov-thumbs button').forEach(x => x.classList.toggle('on', x === b));
     });
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); }; // a click on the darkened map closes it
@@ -451,7 +498,7 @@
         book.querySelector('.bk-plate img').src = im.url;
         book.querySelector('.bk-plate img').alt = im.caption || (im.titlePage ? 'Title page' : '');
         const cap = im.titlePage && /^title[ -]?page$/i.test((im.caption || '').trim()) ? '' : esc(im.caption || '');
-        book.querySelector('.bk-plate figcaption').innerHTML = label(im, i) + cap;
+        book.querySelector('.bk-plate figcaption').innerHTML = label(im, i) + cap + Cards.credit(im);
         book.querySelectorAll('.bk-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
       };
       book.querySelector('.bk-left').classList.toggle('empty', !shown.length);
@@ -468,7 +515,7 @@
       const right = book.querySelector('.bk-right'), part = parts[k - 1];
       right.classList.remove('turn'); void right.offsetWidth; right.classList.add('turn');
       if (!part) {
-        pictures(of(e.images, null));
+        pictures(book.pageImgs = of(e.images, null));
         right.innerHTML = `${Cards.bookFront(e, { name: D.name, place })}
           ${D.editing && e.note ? `<p class="bk-private">${rich(e.note)}</p>` : ''}
           ${inside.length ? `<div class="bk-letters"><h2>${inside.length > 1 ? 'Letters' : 'A letter'}</h2>${inside.map(l =>
@@ -478,7 +525,7 @@
           ${D.editing ? `<p class="ov-edit">${e.url ? `<a href="${esc(e.url)}" rel="noopener">link</a> · ` : ''}<a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}`;
         right.querySelectorAll('[data-letter]').forEach(el => wireThumbs(el, letterById(+el.dataset.letter)?.images || []));
       } else {
-        pictures(of(e.images, part.id));
+        pictures(book.pageImgs = of(e.images, part.id));
         right.innerHTML = Cards.bookPart(e, k);
       }
       right.scrollTop = 0;
@@ -494,7 +541,7 @@
     if (closed) cover.focus({ preventScroll: true });
   }
   function openCover(book) { book.classList.remove('closed'); }
-  function closeOverlay() { $('overlay').hidden = true; $('overlay').classList.remove('with-way'); letterLine.clearLayers(); }
+  function closeOverlay() { $('overlay').hidden = true; $('overlay').classList.remove('covering'); $('overlay').classList.remove('with-way'); letterLine.clearLayers(); }
 
   // ---------- what's shown at a place: its own pictures, then each of its things to show ----------
   // A stay can have things to show (his calendar, the school), each with a caption and its own pictures. In Present the
@@ -524,7 +571,7 @@
     const show = i => {
       box.querySelector('img.main').src = imgs[i].url;
       box.querySelector('img.main').alt = imgs[i].caption || '';
-      box.querySelector('figcaption').innerHTML = rich(imgs[i].caption || '');
+      box.querySelector('figcaption').innerHTML = rich(imgs[i].caption || '') + Cards.credit(imgs[i]);
       box.querySelectorAll('.pp-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
       box.dataset.at = i;
     };

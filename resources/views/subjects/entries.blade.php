@@ -45,8 +45,10 @@
       @endif
     </section>
   @endif
-  {{-- entries that share a date can be put in order by dragging (⠿); dates themselves never change --}}
-  @php($ties = $groups->countBy(fn ($g) => $g->first()->tieKey()))
+  {{-- ⠿ drags an entry up or down, within its own date: "1600" can go after "1 Aug 1600", but "1 Aug 1600" stays in
+       August. Only entries whose dates overlap another's get one. The order is the order in Present; dates never change. --}}
+  @php($spans = $groups->map(fn ($g) => $g->first()->span()))
+  @php($movable = $spans->map(fn ($s, $i) => $spans->contains(fn ($t, $j) => $j !== $i && $t[0] < $s[1] && $s[0] < $t[1])))
   <ol class="entries with-gaps" data-order-url="{{ route('subjects.order', $subject) }}">
   @php($year = null)
   @foreach ($groups as $g)
@@ -56,10 +58,10 @@
       <li class="year" data-year>{{ $y }}</li>
       @php($year = $y)
     @endif
-    @php($tied = $ties[$e->tieKey()] > 1)
+    @php($tied = $movable[$loop->index])
     <li @class(['entry', 't-'.$e::type(), 'out' => $e::hasPresentFlag() && ! $e->present, 'tied' => $tied]) id="{{ $e::type() }}-{{ $e->id }}" data-type="{{ $e::type() }}"
-      @if ($tied) data-tie="{{ $e->tieKey() }}" data-items="{{ $g->map(fn ($x) => $x::type().':'.$x->id)->join(',') }}" @endif>
-      <div class="when">@if ($tied)<span class="grip" draggable="true" title="Drag to put the entries of {{ $e->dateLabel() }} in order">⠿</span>@endif{{ $e->dateLabel() }}</div>
+      data-span="{{ $spans[$loop->index][0] }} {{ $spans[$loop->index][1] }}" data-items="{{ $g->map(fn ($x) => $x::type().':'.$x->id)->join(',') }}">
+      <div class="when">@if ($tied)<span class="grip" draggable="true" title="Drag to move it among the entries its date allows">⠿</span>@endif{{ $e->dateLabel() }}</div>
       <div class="what">
         {{-- anchors for the other places in a group, so links to them land here --}}
         @foreach ($g->skip(1) as $other)<span id="{{ $other::type() }}-{{ $other->id }}"></span>@endforeach
@@ -100,10 +102,12 @@ document.addEventListener('change', e => { // (on the document: the suggestions 
     .catch(() => { box.checked = !box.checked; });
 });
 
-// Entries with the same date: drag the ⠿ to put them in order. The new order is saved straight away.
+// Drag ⠿ to move an entry among those its date overlaps; the new order is saved straight away (and is Present's order).
 (() => {
   const list = document.querySelector('[data-order-url]'); if (!list) return;
   let dragged = null;
+  const span = li => li.dataset.span.split(' ').map(Number);
+  const overlap = (x, y) => { const [a, b] = span(x), [c, d] = span(y); return a < d && c < b; };
   const gapOf = li => li.nextElementSibling?.classList.contains('gap') ? li.nextElementSibling : null;
   list.addEventListener('dragstart', e => {
     const grip = e.target.closest?.('.grip'); if (!grip) return;
@@ -116,7 +120,7 @@ document.addEventListener('change', e => { // (on the document: the suggestions 
   list.addEventListener('dragover', e => {
     if (!dragged) return;
     const over = e.target.closest('li.entry');
-    if (!over || over === dragged || over.dataset.tie !== dragged.dataset.tie) return;
+    if (!over || over === dragged || !overlap(over, dragged)) return;
     e.preventDefault();
     const r = over.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
     const gap = gapOf(dragged);
@@ -127,11 +131,13 @@ document.addEventListener('change', e => { // (on the document: the suggestions 
   list.addEventListener('dragend', () => {
     if (!dragged) return;
     const li = dragged; dragged = null; li.classList.remove('dragging');
-    const items = [...list.querySelectorAll(`li.entry[data-tie="${li.dataset.tie}"]`)].flatMap(x => x.dataset.items.split(','));
+    // everything its date overlaps, top to bottom, as the server needs it to work out the new order
+    const items = [...list.querySelectorAll('li.entry')].filter(x => x === li || overlap(x, li)).map(x => x.dataset.items);
     fetch(list.dataset.orderUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
       'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items }) })
-      .then(r => { if (!r.ok) throw r; li.classList.add('moved'); setTimeout(() => li.classList.remove('moved'), 900); })
-      .catch(() => location.reload());
+      .then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'That move didn’t work.');
+        li.classList.add('moved'); setTimeout(() => li.classList.remove('moved'), 900); })
+      .catch(err => { alert(err.message); location.reload(); });
   });
 })();
 

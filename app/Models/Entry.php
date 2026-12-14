@@ -79,10 +79,13 @@ abstract class Entry extends Model
         return [$this->date()->start(), $this->date()->end()];
     }
 
-    /** Entries with the same start date ("1613", "1613-10") form a tie, ordered by dragging on the Edit page. */
-    public function tieKey(): string
+    /**
+     * Where it falls in the order (a year, as a fraction): the start of its date, unless dragging on the Edit page
+     * put it later within its own date (an event of "1600" after a letter of 1 August 1600).
+     */
+    public function sortKey(): float
     {
-        return $this->date()->iso();
+        return round($this->sort_at ?? $this->span()[0], 8); // rounded: a stored key comes back a hair off the date it copied
     }
 
     public function dateLabel(): string
@@ -104,6 +107,6 @@ abstract class Entry extends Model
         [$a, $b] = $this->span();
 
         return ['id' => $this->id, 'type' => static::type(), 'a' => $a, 'b' => $b, 'when' => $this->dateLabel(), 'title' => $this->summaryLine(),
-            'caption' => $this->caption, 'present' => $this->present ?? true, 'suggested' => (bool) $this->suggested, 'pos' => (int) $this->position];
+            'caption' => $this->caption, 'present' => $this->present ?? true, 'suggested' => (bool) $this->suggested, 'pos' => (int) $this->position, 'sa' => $this->sort_at];
     }
 }

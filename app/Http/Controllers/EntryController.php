@@ -6,6 +6,7 @@ use App\Models\Entry;
 use App\Models\Image;
 use App\Models\Subject;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Create, edit and delete locations, letters, publications and quotes; {type} picks the model. */
 class EntryController extends Controller
@@ -42,12 +43,23 @@ class EntryController extends Controller
             'order' => ['nullable', 'array'],
             'title_page' => ['nullable', 'integer'],
             'image_links' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
-                foreach (self::imageLinks($value) as [$url]) {
+                foreach (self::imageLinks($value) as [$url, $caption]) {
                     if (! filter_var($url, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $url)) {
                         $fail("\"{$url}\" isn't a web link (it should start with https://).");
+                    } elseif (blank($caption)) {
+                        $fail("Each picture needs a caption: put it after the link, after a space ({$url}).");
                     }
                 }
             }],
+            // every picture has a source from the references, with its page or plate
+            'image_sources' => ['nullable', 'array'],
+            'image_sources.*' => ['nullable', 'integer'],
+            'image_locators' => ['nullable', 'array'],
+            'image_locators.*' => ['nullable', 'string', 'max:255'],
+            'image_links_source' => [Rule::requiredIf(fn () => self::imageLinks($request->input('image_links')) !== []), 'nullable', 'string', 'max:20'],
+            'image_links_source_short' => [Rule::requiredIf(fn () => $request->input('image_links_source') === 'new' && self::imageLinks($request->input('image_links')) !== []), 'nullable', 'string', 'max:500'],
+            'image_links_source_full' => ['nullable', 'string', 'max:2000'],
+            'image_links_locator' => ['nullable', 'string', 'max:255'],
         ] : [];
         if ($class === \App\Models\Letter::class && filled($request->input('publication_id'))) {
             $photos['publication_id'] = ['integer', function ($attribute, $value, $fail) use ($request) {
@@ -252,6 +264,11 @@ class EntryController extends Controller
         foreach ((array) $request->input('captions', []) as $id => $caption) {
             $mine->get((int) $id)?->update(['caption' => $caption]);
         }
+        $refs = $entry->subject->sources()->pluck('id')->all(); // only this timeline's references
+        foreach ((array) $request->input('image_sources', []) as $id => $source) {
+            $mine->get((int) $id)?->update(['source_id' => in_array((int) $source, $refs, true) ? (int) $source : null,
+                'source_locator' => trim((string) $request->input("image_locators.{$id}")) ?: null]);
+        }
         if ($request->has('image_parts')) { // which part of the book each picture is from
             foreach ((array) $request->input('image_parts') as $id => $key) {
                 $mine->get((int) $id)?->update(['part_id' => self::partId($key, $parts)]);
@@ -263,9 +280,18 @@ class EntryController extends Controller
             $mine->get((int) $id)?->update(['position' => ++$position]);
         }
         $position = max($position, (int) $entry->images()->max('position'));
-        foreach (self::imageLinks($request->input('image_links')) as [$url, $caption]) {
+        $links = self::imageLinks($request->input('image_links'));
+        $source = null;
+        if ($links) { // the source of the new pictures: one of the references, or a new one
+            $pick = $request->input('image_links_source');
+            $source = $pick === 'new'
+                ? \App\Models\Source::findOrAdd($entry->subject, $request->input('image_links_source_short'), $request->input('image_links_source_full'))?->id
+                : (in_array((int) $pick, $refs, true) ? (int) $pick : null);
+        }
+        foreach ($links as [$url, $caption]) {
             $added[] = $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position,
-                'part_id' => self::partId($request->input('image_links_part'), $parts)]);
+                'part_id' => self::partId($request->input('image_links_part'), $parts),
+                'source_id' => $source, 'source_locator' => trim((string) $request->input('image_links_locator')) ?: null]);
         }
         $this->saveTitlePage($request, $entry, $added ?? []);
     }

@@ -54,6 +54,7 @@ class SubjectController extends Controller
             // Edit map only: "+ Letter" in the year in view, and the in-the-presentation switch on secondary lit
             'createUrls' => $editing ? $types->mapWithKeys(fn ($t) => [$t => route('entries.create', [$subject, $t, 'year' => 9999, 'from' => 'map'])]) : null,
             'presentUrl' => $editing ? route('entries.present', [$subject, 'quotes', 0]) : null,
+            'introUrl' => $viewOnly ? null : route('intro.edit', $subject),
         ];
 
         return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly'));
@@ -103,15 +104,33 @@ class SubjectController extends Controller
      */
     public function order(Request $request, Subject $subject)
     {
-        $request->validate(['items' => ['required', 'array', 'max:500'], 'items.*' => ['string', 'regex:/^(locations|events|letters|publications|quotes):\d+$/']]);
-        $entries = collect($request->input('items'))->map(function (string $item) use ($subject) {
-            [$type, $id] = explode(':', $item);
+        // items: the entries around the one moved, top to bottom; each "type:id", or several joined by commas (a group of places)
+        $request->validate(['items' => ['required', 'array', 'max:2000'], 'items.*' => ['string', 'regex:/^(locations|events|letters|publications|quotes):\d+(,(locations|events|letters|publications|quotes):\d+)*$/']]);
+        $rows = collect($request->input('items'))->map(function (string $row) use ($subject) {
+            return collect(explode(',', $row))->map(function (string $item) use ($subject) {
+                [$type, $id] = explode(':', $item);
 
-            return $subject->{$type}()->findOrFail((int) $id);
+                return $subject->{$type}()->findOrFail((int) $id);
+            });
         });
-        abort_if($entries->map->tieKey()->unique()->count() !== 1, 422, 'Only entries with the same date can be reordered.');
-        foreach ($entries as $i => $e) {
-            $e::query()->whereKey($e->id)->update(['position' => $i + 1]);
+        // Walk the new order: each row goes at the start of its own date, or just after the row before it if that's
+        // later. Going past the end of its own date isn't possible (a letter of 1 August can't move to March).
+        $keys = [];
+        $prev = -INF;
+        foreach ($rows as $i => $row) {
+            [$a, $b] = $row->first()->span();
+            $key = max($a, $prev);
+            if ($key >= $b) {
+                return response()->json(['message' => $row->first()->dateLabel().' · '.$row->first()->summaryLine()
+                    .' can’t go there: that’s outside its date.'], 422);
+            }
+            $keys[$i] = $key;
+            $prev = $key;
+        }
+        foreach ($rows as $i => $row) {
+            foreach ($row as $e) {
+                $e::query()->whereKey($e->id)->update(['sort_at' => $keys[$i] > $e->span()[0] ? $keys[$i] : null, 'position' => $i + 1]);
+            }
         }
 
         return response()->json(['ok' => true]);
@@ -135,7 +154,7 @@ class SubjectController extends Controller
 
     public function update(Request $request, Subject $subject)
     {
-        $request->merge(['present_quotes' => $request->boolean('present_quotes')]);
+        $request->merge(['present_quotes' => $request->boolean('present_quotes'), 'present_pictures' => $request->boolean('present_pictures')]);
         $subject->update($request->validate(Subject::rules()));
 
         return redirect()->route('subjects.entries', $subject)->with('status', 'Saved.');

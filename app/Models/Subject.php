@@ -40,9 +40,9 @@ class Subject extends Model
     ];
 
     protected $fillable = ['name', 'subtitle', 'description', 'born_year', 'born_month', 'born_day',
-        'died_year', 'died_month', 'died_day', 'basemap', 'present_quotes'];
+        'died_year', 'died_month', 'died_day', 'basemap', 'present_quotes', 'present_pictures'];
 
-    protected $casts = ['present_quotes' => 'boolean'];
+    protected $casts = ['present_quotes' => 'boolean', 'present_pictures' => 'boolean'];
 
     public function getRouteKeyName(): string
     {
@@ -84,6 +84,7 @@ class Subject extends Model
             'description' => ['nullable', 'string', 'max:10000'],
             'basemap' => ['required', Rule::in(array_keys(self::BASEMAPS))],
             'present_quotes' => ['boolean'],
+            'present_pictures' => ['boolean'],
         ] + DateFields::rules('born_', required: false) + DateFields::rules('died_', required: false, notBefore: 'born_');
     }
 
@@ -157,13 +158,19 @@ class Subject extends Model
     }
 
     /** All entries of every type, oldest first. */
+    /** Slides before the map in Present, in order. */
+    public function introSlides(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(IntroSlide::class)->orderBy('position')->orderBy('id');
+    }
+
     public function everything()
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
-            ->sortBy(fn (Entry $e) => [$e->span()[0], (int) $e->position, array_search($e::type(), array_keys(self::TYPES)), $e->id])
+            ->sortBy(fn (Entry $e) => [$e->sortKey(), (int) $e->position, array_search($e::type(), array_keys(self::TYPES)), $e->id])
             ->values();
     }
 
@@ -187,7 +194,7 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
             $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();
@@ -205,13 +212,15 @@ class Subject extends Model
             't0' => $t0 === null ? null : min($t0, $spans->min('a') ?? $t0),
             't1' => $t1 === null ? null : max($t1, $spans->max('b') ?? $t1),
             'basemap' => $this->basemap,
-            'presentQuotes' => $this->present_quotes ?? true,
+            'presentQuotes' => $this->present_quotes ?? false,
+            'presentPictures' => $this->present_pictures ?? true,
             'geoBase' => asset('geo'),
             'geoVersion' => @filemtime(public_path('geo/land.json')) ?: 0,
             'tilesBase' => asset('tiles'),
             // 0 until bin/build-relief has made the relief tiles; then the map shows them.
             'reliefVersion' => @filemtime(public_path('tiles/relief/0/0/0.webp')) ?: 0,
             'tracks' => $tracks,
+            'intro' => $this->introSlides()->with('source')->get()->map->toTimeline()->all(),
         ];
     }
 }

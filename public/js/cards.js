@@ -6,6 +6,7 @@ window.Cards = (() => {
   const rich = s => esc(s).replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>') // *italics*
     .replace(/==([^=\n](?:[^=]*?[^=\n])?)==/g, '<mark>$1</mark>'); // ==highlight==
   const hl = s => /==[^=\n][^=]*?==/.test(s || '') ? ' has-hl' : ''; // a text with highlights fades the rest
+  const credit = im => im?.source ? ` <cite class="credit">${rich(im.source)}</cite>` : ''; // a picture's source, small
   const thumbs = (imgs, cls) => imgs.length ? `<div class="${cls}">${imgs.map((im, i) =>
     `<button data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : '';
 
@@ -39,7 +40,7 @@ window.Cards = (() => {
     return `<div class="ov-kind">Life event · ${esc(e.when)}${esc(ageText)}</div>
       <h2>${esc(e.title)}</h2>
       ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
-      ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
+      ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${rich(imgs[0].caption || '')}${credit(imgs[0])}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}`;
   }
 
@@ -76,5 +77,5 @@ window.Cards = (() => {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dateLabel = (y, m, d, circa) => !y ? '' : (circa ? 'c. ' : '') + [m && d ? d : null, m ? MONTHS[m - 1] : null, y].filter(Boolean).join(' ');
 
-  return { esc, rich, hl, letter, lit, event, extract, ofPart, bookFront, bookPart, placeCaption, dateLabel };
+  return { esc, rich, hl, credit, letter, lit, event, extract, ofPart, bookFront, bookPart, placeCaption, dateLabel };
 })();

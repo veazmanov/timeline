@@ -31,6 +31,8 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::delete('/references/{source}', [App\Http\Controllers\SourceController::class, 'destroy'])->whereNumber('source')->name('sources.destroy');
     Route::post('/suggestions', [App\Http\Controllers\SuggestionController::class, 'store'])->middleware('throttle:30,1')->name('suggestions.store');
     Route::post('/suggestions/all', [App\Http\Controllers\SuggestionController::class, 'all'])->name('suggestions.all');
+    Route::get('/intro', [App\Http\Controllers\IntroController::class, 'edit'])->name('intro.edit');
+    Route::put('/intro', [App\Http\Controllers\IntroController::class, 'update'])->name('intro.update');
     Route::get('/history', [App\Http\Controllers\HistoryController::class, 'index'])->name('history.index');
     Route::post('/history/{change}/undo', [App\Http\Controllers\HistoryController::class, 'undo'])->whereNumber('change')->name('history.undo');
     Route::get('/places', [App\Http\Controllers\PlaceController::class, 'index'])->name('places.index');

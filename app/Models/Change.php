@@ -14,7 +14,7 @@ class Change extends Model
     protected $casts = ['fields' => 'array', 'before' => 'array', 'undone_at' => 'datetime'];
 
     /** Fields that change without meaning anything to you. */
-    public const QUIET = ['updated_at', 'created_at', 'position', 'suggested'];
+    public const QUIET = ['updated_at', 'created_at', 'position', 'sort_at', 'suggested'];
 
     /** While true (restoring, undoing in bulk), nothing is recorded. */
     public static bool $paused = false;
