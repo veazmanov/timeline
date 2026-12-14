@@ -33,7 +33,7 @@ class HistoryController extends Controller
             'created' => 'Took away again',
             default => 'Undid the edit to',
         };
-        $to = $change->entry_type === 'intro' ? route('intro.edit', $subject) : ($entry ? route('subjects.entries', $subject).'#'.$entry::type().'-'.$entry->id : route('history.index', $subject));
+        $to = $entry ? route('subjects.entries', $subject).'#'.$entry::type().'-'.$entry->id : route('history.index', $subject);
 
         return redirect()->to($to)->with('status', $done.': '.$change->label.'.');
     }

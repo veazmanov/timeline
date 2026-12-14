@@ -8,8 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * One change to an entry, kept so it can be undone: see the History page.
- * "removed" is something taken out of an entry on its form (a part, extract or picture), or an intro slide: those have
- * entry_type "intro" and the slide's id.
+ * "removed" is something taken out of an entry on its form: a part, extract or picture.
  */
 class Change extends Model
 {
@@ -28,8 +27,8 @@ class Change extends Model
         return $this->belongsTo(Subject::class);
     }
 
-    /** Delete a part, extract, picture or intro slide, noting it here so it can be put back. */
-    public static function remove(Model $item, string $kind, Subject $subject, ?Entry $entry = null): self
+    /** Delete a part, extract or picture, noting it here so it can be put back. */
+    public static function remove(Model $item, string $kind, Subject $subject, Entry $entry): self
     {
         return DB::transaction(function () use ($item, $kind, $subject, $entry) {
             $what = trim((string) ($item->heading ?? $item->text ?? $item->caption)) ?: 'no caption';
@@ -42,15 +41,15 @@ class Change extends Model
             // An uploaded picture's file stays on the disk (deleteQuietly), or undo would bring back a broken picture.
             $item instanceof Image ? $item->deleteQuietly() : $item->delete();
 
-            return self::create(['subject_id' => $subject->id, 'entry_type' => $entry ? $entry::type() : 'intro', 'entry_id' => $entry->id ?? $item->id,
-                'action' => 'removed', 'label' => mb_strimwidth(($entry ? $entry->summaryLine().' · ' : '').$what, 0, 250, '…'), 'before' => $before]);
+            return self::create(['subject_id' => $subject->id, 'entry_type' => $entry::type(), 'entry_id' => $entry->id,
+                'action' => 'removed', 'label' => mb_strimwidth($entry->summaryLine().' · '.$what, 0, 250, '…'), 'before' => $before]);
         });
     }
 
-    /** The parts, extracts, pictures or intro slides that a "removed" item was one of. */
+    /** The parts, extracts or pictures that a "removed" item was one of. */
     private function siblings(): \Illuminate\Database\Eloquent\Relations\Relation
     {
-        return $this->entry_type === 'intro' ? $this->subject->introSlides() : $this->current()->{$this->before['kind']}();
+        return $this->current()->{$this->before['kind']}();
     }
 
     public function entryClass(): string
@@ -61,18 +60,11 @@ class Change extends Model
     /** The entry as it is now, if it still exists. */
     public function current(): ?Entry
     {
-        if ($this->entry_type === 'intro') {
-            return null;
-        }
-
         return $this->entryClass()::withSuggestions()->where('subject_id', $this->subject_id)->find($this->entry_id);
     }
 
     public function verb(): string
     {
-        if ($this->entry_type === 'intro') {
-            return 'Removed intro slide';
-        }
         $label = $this->entryClass()::label();
 
         return match ($this->action) {
@@ -92,7 +84,7 @@ class Change extends Model
             return false;
         }
         if ($this->action === 'removed') {
-            return ($this->entry_type === 'intro' || $this->current()) && ! $this->siblings()->whereKey($this->before['attributes']['id'])->exists();
+            return $this->current() && ! $this->siblings()->whereKey($this->before['attributes']['id'])->exists();
         }
 
         return $this->action === 'deleted' ? $this->current() === null : $this->current() !== null;

@@ -158,12 +158,6 @@ class Subject extends Model
     }
 
     /** All entries of every type, oldest first. */
-    /** Slides before the map in Present, in order. */
-    public function introSlides(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(IntroSlide::class)->orderBy('position')->orderBy('id');
-    }
-
     public function everything()
     {
         $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace']));
@@ -220,7 +214,6 @@ class Subject extends Model
             // 0 until bin/build-relief has made the relief tiles; then the map shows them.
             'reliefVersion' => @filemtime(public_path('tiles/relief/0/0/0.webp')) ?: 0,
             'tracks' => $tracks,
-            'intro' => $this->introSlides()->with('source')->get()->map->toTimeline()->all(),
         ];
     }
 }

@@ -220,8 +220,6 @@
     // Edit, switched on: every passage is a step, so one left out can be switched back in from the map.
     ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.sa ?? e.a, e, key: 'quotes' + e.id })),
   ].sort((x, y) => Math.round((x.a - y.a) * 1e8) || ((x.e ?? x.s).pos ?? 0) - ((y.e ?? y.s).pos ?? 0) || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0)); // (a: where it falls; same date: the order set by dragging on the Edit page)
-  // The intro: slides before the map (the title, the speaker, the scene), always first.
-  steps.unshift(...(D.intro || []).map((x, i) => ({ kind: 'intro', a: -Infinity, x, key: 'intro' + x.id, n: i })));
   let si = -1; // the current step
 
   function go(j) {
@@ -231,15 +229,11 @@
     const st = steps[j];
     placeAt = st.kind === 'place' && back ? thingsAt(locate(st.a + EPS)).things.length : 0; // back into a place: its last thing
     if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
-    else if (st.kind === 'intro') { // before the map: it waits, at the start, under the slide
-      const first = steps.find(x => x.kind !== 'intro');
-      if (first) setT(first.a + EPS, 'frame');
-      openOverlay(st);
-    } else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
+    else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
     showPos(); quickEditLink();
   }
   // Present on the edit link: "edit" in the corner of the step on screen (E does the same), and back here afterwards.
-  const quickHref = st => { if (st.kind === 'intro') return D.editUrls ? D.introUrl : null;
+  const quickHref = st => {
     const [type, id] = st.kind === 'place' ? ['locations', st.s.id] : [st.kind, st.e.id];
     return D.editUrls ? editHref(type, id) : null; };
   function quickEditLink() {
@@ -345,23 +339,11 @@
 
   // ---------- what opens over the map: a book, a letter, secondary lit, or (below) a life event ----------
   function openOverlay(st, opts = {}) {
-    letterLine.clearLayers(); $('overlay').classList.remove('with-way', 'covering');
-    if (st.kind === 'intro') return openIntro(st);
+    letterLine.clearLayers(); $('overlay').classList.remove('with-way');
     if (st.kind === 'publications') return openBook(st, opts.closed, opts.back);
     if (st.kind === 'letters') return openLetter(st);
     if (st.kind === 'quotes') return openLit(st);
     openEvent(st);
-  }
-  // An intro slide: covers the map; a heading, text, and a picture beside them if it has one.
-  function openIntro(st) {
-    const x = st.x, o = $('overlay'), im = x.image;
-    o.innerHTML = `<section class="intro${im ? ' has-pic' : ''}${st.n === 0 ? ' first' : ''}" role="dialog" aria-label="${esc(x.heading)}">
-      ${im ? `<figure class="intro-pic"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"><figcaption>${rich(im.caption || '')}${Cards.credit(im)}</figcaption></figure>` : ''}
-      <div class="intro-text"><h1>${rich(x.heading)}</h1>${(x.body || '').trim() ? x.body.trim().split(/\n\s*\n/).map(p => `<p class="${Cards.hl(p).trim()}">${rich(p).replace(/\n/g, '<br>')}</p>`).join('') : ''}
-      ${D.editing ? `<p class="ov-edit"><a href="${esc(D.introUrl || '')}">edit the intro</a></p>` : ''}</div></section>`;
-    o.querySelector('.intro-pic img')?.addEventListener('click', () => window.Lightbox?.open([im], 0));
-    o.classList.add('covering');
-    o.hidden = false;
   }
   // A life event: a card with its age, caption and pictures.
   function openEvent(st) {
@@ -541,7 +523,7 @@
     if (closed) cover.focus({ preventScroll: true });
   }
   function openCover(book) { book.classList.remove('closed'); }
-  function closeOverlay() { $('overlay').hidden = true; $('overlay').classList.remove('covering'); $('overlay').classList.remove('with-way'); letterLine.clearLayers(); }
+  function closeOverlay() { $('overlay').hidden = true; $('overlay').classList.remove('with-way'); letterLine.clearLayers(); }
 
   // ---------- what's shown at a place: its own pictures, then each of its things to show ----------
   // A stay can have things to show (his calendar, the school), each with a caption and its own pictures. In Present the

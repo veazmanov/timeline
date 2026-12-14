@@ -602,31 +602,3 @@ it('starts a timeline with secondary lit off and pictures full screen, both swit
     expect($this->s->fresh()->present_quotes)->toBeTrue()->and($this->s->fresh()->present_pictures)->toBeFalse();
     $this->get(($this->u)('/settings'))->assertSee('Each picture full screen as the presentation goes on');
 });
-
-it('has intro slides before the map, edited on their own page', function () {
-    $src = App\Models\Source::findOrAdd($this->s, 'Wikimedia Commons');
-    $this->get(($this->u)('/intro'))->assertOk()->assertSee('Add a slide');
-    $this->put(($this->u)('/intro'), ['slides' => [
-        ['heading' => 'Kepler’s second wedding', 'body' => 'Victor Azmanov · Descartes Colloquium'],
-        ['heading' => 'Linz, 1613', 'image_link' => 'https://drive.vjbe.net/linz.webp', 'image_caption' => '', 'source_id' => ''], // a picture without caption or source
-    ]])->assertSessionHasNoErrors();
-    expect($this->s->fresh()->toTimeline()['intro'][1]['image'])->toBe(['url' => 'https://drive.vjbe.net/linz.webp', 'caption' => null, 'source' => null]);
-    $this->s->introSlides()->delete();
-    $this->put(($this->u)('/intro'), ['slides' => [
-        ['heading' => 'Kepler’s second wedding', 'body' => 'Victor Azmanov · Descartes Colloquium'],
-        ['heading' => 'Linz, 1613', 'image_link' => 'https://drive.vjbe.net/linz.webp', 'image_caption' => 'Linz by Merian', 'source_id' => $src->id, 'source_locator' => 'plate 4'],
-        ['heading' => ''], // blank: dropped
-    ]])->assertSessionHasNoErrors();
-    $intro = $this->s->fresh()->toTimeline()['intro'];
-    expect(array_column($intro, 'heading'))->toBe(['Kepler’s second wedding', 'Linz, 1613'])
-        ->and($intro[1]['image'])->toBe(['url' => 'https://drive.vjbe.net/linz.webp', 'caption' => 'Linz by Merian', 'source' => 'Wikimedia Commons, plate 4']);
-
-    // reorder and remove
-    $ids = $this->s->introSlides()->pluck('id')->all();
-    $this->put(($this->u)('/intro'), ['slides' => [['id' => $ids[1], 'heading' => 'Linz, 1613'], ['id' => $ids[0], 'heading' => 'x']]]);
-    $this->deleteJson(($this->u)('/intro/'.$ids[0]))->assertOk();
-    expect($this->s->introSlides()->pluck('heading')->all())->toBe(['Linz, 1613']);
-    $this->s->locations()->create(['place' => 'Linz', 'lat' => 48.3, 'lon' => 14.3, 'start_year' => 1612, 'end_year' => 1626, 'label' => 'right']);
-    $this->get(($this->u)())->assertSee('"intro":[{', false);
-    $this->get('/v/'.$this->s->view_code)->assertSee('Linz, 1613'); // the audience sees it too
-});

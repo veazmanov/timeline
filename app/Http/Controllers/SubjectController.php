@@ -54,7 +54,6 @@ class SubjectController extends Controller
             // Edit map only: "+ Letter" in the year in view, and the in-the-presentation switch on secondary lit
             'createUrls' => $editing ? $types->mapWithKeys(fn ($t) => [$t => route('entries.create', [$subject, $t, 'year' => 9999, 'from' => 'map'])]) : null,
             'presentUrl' => $editing ? route('entries.present', [$subject, 'quotes', 0]) : null,
-            'introUrl' => $viewOnly ? null : route('intro.edit', $subject),
         ];
 
         return view('subjects.show', compact('subject', 'data', 'editing', 'viewOnly'));

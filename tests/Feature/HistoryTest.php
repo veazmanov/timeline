@@ -99,12 +99,3 @@ it('removes a part, extract or picture at once, and puts it back where it was on
     $this->postJson($undo)->assertStatus(409);
     $this->get($this->at($this->s, '/history'))->assertOk();
 });
-
-it('removes an intro slide at once, with undo', function () {
-    $slide = $this->s->introSlides()->create(['heading' => 'Linz, 1613', 'position' => 2]);
-    $undo = $this->deleteJson($this->at($this->s, '/intro/'.$slide->id))->assertOk()->json('undo');
-    expect($this->s->introSlides()->count())->toBe(0);
-    $this->get($this->at($this->s, '/history'))->assertOk()->assertSee('Removed intro slide')->assertSee('Linz, 1613')->assertSee('Restore');
-    $this->post($undo)->assertRedirect($this->at($this->s, '/intro'));
-    expect($this->s->introSlides()->sole()->only(['id', 'heading', 'position']))->toBe(['id' => $slide->id, 'heading' => 'Linz, 1613', 'position' => 2]);
-});
