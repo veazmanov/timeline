@@ -25,7 +25,7 @@ lists every timeline with its link. The app sends no email.
 
 - `/` starts a timeline and lists the ones opened in this browser
 - `/t/{code}` is Present: the map fills the window above the timeline bar. ← → (or a clicker) steps through
-  the presentation; a click on a mark on the tracks jumps there. Each step zooms to the place and the home he
+  the presentation; it opens on the whole Holy Roman Empire, then the first place. A click on a mark on the tracks jumps there. Each step zooms to the place and the home he
   came from; **Whole map** zooms back out. The URL keeps the date (`#1613.832`) or the step (`#letters12`).
   On the edit link, **edit** (or E) opens what's on screen and saving comes back to it.
 - `/t/{code}/map` is the Edit map: the same, with notes, sources, edit links, **+ Letter**, and, with

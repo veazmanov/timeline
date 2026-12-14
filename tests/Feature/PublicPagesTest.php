@@ -121,3 +121,12 @@ it('sets the default for secondary lit in the presentation in Settings', functio
     $this->put($this->at($s), ['name' => $s->name, 'basemap' => $s->basemap ?? 'natural', 'present_quotes' => '1']);
     expect($s->fresh()->present_quotes)->toBeTrue();
 });
+
+it('opens Present on a view that holds the whole Holy Roman Empire', function () {
+    preg_match('/EMPIRE = L\.latLngBounds\(\[([\d.]+), ([\d.]+)\], \[([\d.]+), ([\d.]+)\]\)/', file_get_contents(public_path('js/timeline.js')), $m);
+    [, $south, $west, $north, $east] = array_map('floatval', $m);
+    $empire = collect(json_decode(file_get_contents(public_path('geo/borders1600.json')), true)['features'])->firstWhere('properties.hre', true);
+    $points = collect($empire['geometry']['coordinates'])->flatten()->chunk(2)->map->values();
+    expect($points->min(0))->toBeGreaterThan($west)->and($points->max(0))->toBeLessThan($east)
+        ->and($points->min(1))->toBeGreaterThan($south)->and($points->max(1))->toBeLessThan($north);
+});

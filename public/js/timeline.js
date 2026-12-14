@@ -164,7 +164,7 @@
     qs.checked = quotesOn;
     qs.addEventListener('change', () => { // the steps change, so start again at this date
       try { sessionStorage.setItem(LIT_KEY, qs.checked ? '1' : '0'); } catch (e) {}
-      location.hash = t.toFixed(3); location.reload();
+      location.hash = onEmpire() ? 'empire' : t.toFixed(3); location.reload();
     });
   }
   if (!quotesOn) { const tq = document.querySelector('.track.t-quotes'); if (tq) tq.hidden = true; }
@@ -220,20 +220,40 @@
     // Edit, switched on: every passage is a step, so one left out can be switched back in from the map.
     ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.sa ?? e.a, e, key: 'quotes' + e.id })),
   ].sort((x, y) => Math.round((x.a - y.a) * 1e8) || ((x.e ?? x.s).pos ?? 0) - ((y.e ?? y.s).pos ?? 0) || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0)); // (a: where it falls; same date: the order set by dragging on the Edit page)
+  // Present opens on the whole Holy Roman Empire (as in borders1600.json), before the first place.
+  const EMPIRE = L.latLngBounds([45.2, 5.3], [54.7, 19]);
+  if (!D.editing && steps.length) steps.unshift({ kind: 'empire', a: -Infinity, key: 'empire' });
   let si = -1; // the current step
+  const onEmpire = () => steps[si]?.kind === 'empire';
+  function frameEmpire(animate) {
+    const opts = { padding: [30, 30] };
+    animate && !reduce ? map.flyToBounds(EMPIRE, { ...opts, duration: 0.7 }) : map.fitBounds(EMPIRE, { ...opts, animate: false });
+  }
+  function showEmpire(animate) {
+    closeOverlay(); setT(D.t0); // the tracks wait at the start; nowhere in particular is marked on the map
+    dots.forEach(d => { d.getElement()?.classList.remove('on', 'prev'); d.getTooltip()?.getElement()?.classList.add('ahead'); });
+    route.setLatLngs([]); placeCard(null);
+    $('caption').innerHTML = Cards.placeCaption('The Holy Roman Empire', 'c. 1600', '');
+    history.replaceState(null, '', '#empire'); // so a reload opens here again
+    frameEmpire(animate);
+  }
+  map.on('resize', () => onEmpire() && frameEmpire(false)); // all of it still, after going fullscreen or folding the bar
 
   function go(j) {
     if (j < 0 || j >= steps.length) return;
     const fwd = si + 1, back = j === si - 1;
     si = j;
-    const st = steps[j];
+    const st = steps[j], opening = fwd === 0;
     placeAt = st.kind === 'place' && back ? thingsAt(locate(st.a + EPS)).things.length : 0; // back into a place: its last thing
-    if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
+    $('map').classList.toggle('empire', onEmpire());
+    if (onEmpire()) showEmpire(!opening);
+    else if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
     else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
     showPos(); quickEditLink();
   }
   // Present on the edit link: "edit" in the corner of the step on screen (E does the same), and back here afterwards.
   const quickHref = st => {
+    if (st.kind === 'empire') return null;
     const [type, id] = st.kind === 'place' ? ['locations', st.s.id] : [st.kind, st.e.id];
     return D.editUrls ? editHref(type, id) : null; };
   function quickEditLink() {
@@ -259,6 +279,7 @@
   }
   function syncStep() {
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
+    $('map').classList.toggle('empire', onEmpire());
     placeAt = 0; showPlace(locate(t));
     closeOverlay(); showPos(); quickEditLink();
   }

@@ -298,6 +298,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 :root { --hre: #8a6d3b; --hre-fill: rgba(138, 109, 59, 0.07); }
 :root[data-theme="dark"] { --hre: #c9a86a; --hre-fill: rgba(201, 168, 106, 0.08); }
 .ne-hre { stroke: var(--hre); fill: var(--hre-fill); }
+.empire .ne-hre { stroke-width: 3.5; } /* Present's opening view */
 .ne-1600 { stroke: var(--border); }
 .ne-state { width: auto !important; height: auto !important; transform-origin: center; white-space: nowrap; pointer-events: none;
   font: italic 0.78rem var(--serif); color: var(--soft); opacity: 0.85; translate: -50% -50%; }
