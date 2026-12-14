@@ -15,6 +15,16 @@ red=$(tput setaf 1 2>/dev/null || true); plain=$(tput sgr0 2>/dev/null || true)
 step() { printf '\n%s==> %s%s\n' "$bold" "$1" "$plain"; }
 fail() { printf '\n%s%sStopped: %s%s\n' "$bold" "$red" "$1" "$plain" >&2; exit 1; }
 
+# A copy of the database (and any uploaded photos) as it is before this deploy's migrations, apart from the nightly
+# ones: one folder per deploy, the last ten kept. No backup, no migration.
+backup_first() {
+    [ -s database/database.sqlite ] || return 0   # a first install: nothing to lose yet
+    local dir="$HOME/backups/timeline/before-deploy"
+    local to="$dir/$(date +%Y-%m-%d_%H%M%S)"
+    php artisan timeline:backup "$to" || fail "the backup failed, so the database was not migrated. The new code is in place: fix this and deploy again."
+    ls -1d "$dir"/????-??-??_?????? | sort -r | tail -n +11 | xargs -r rm -rf --
+}
+
 on_server() {
     cd "$REMOTE_PATH"
     if [ "${1:-}" != "pulled" ]; then
@@ -33,6 +43,9 @@ on_server() {
     # The SQLite database and storage dirs can be missing from a fresh checkout (only .gitignore files are tracked).
     touch database/database.sqlite
     mkdir -p storage/framework/{sessions,views,cache/data} storage/logs bootstrap/cache
+
+    step "Backing up the database"
+    backup_first
 
     step "Migrating and caching"
     php artisan migrate --force

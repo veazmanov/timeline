@@ -67,6 +67,9 @@ read from, and one without, on the projector.
 17 3 * * * cd /var/www/timeline.app.vjbe.net && php artisan timeline:backup ~/backups/timeline >> ~/backups/timeline.log 2>&1
 ```
 
+`./deploy.sh` also makes one just before it migrates, in `~/backups/timeline/before-deploy/<date_time>/` (the last ten
+are kept), and stops without migrating if that fails. All of these are on the server itself.
+
 To restore: stop with `php artisan down`, copy a day's `database.sqlite` over `database/database.sqlite` and
 its `images/` over `storage/app/private/images/`, then `php artisan up`.
 
