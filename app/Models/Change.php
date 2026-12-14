@@ -46,6 +46,96 @@ class Change extends Model
         });
     }
 
+    /**
+     * Save an entry's form as a whole: $work runs all or nothing, and what it does to the parts, extracts and pictures
+     * goes into History with the entry's own fields, as one edit.
+     */
+    public static function tracking(Entry $entry, callable $work): void
+    {
+        DB::transaction(function () use ($entry, $work) {
+            $before = self::contents($entry);
+            $last = (int) self::max('id');
+            $work();
+            $diff = self::compare($before, self::contents($entry));
+            if (! $diff || $entry->suggested || self::$paused) {
+                return;
+            }
+            $fields = array_map(fn ($kind) => $kind === 'images' ? 'pictures' : $kind, array_keys($diff));
+            $edit = self::where('id', '>', $last)->where('subject_id', $entry->subject_id)->where('entry_type', $entry::type())
+                ->where('entry_id', $entry->id)->where('action', 'updated')->latest('id')->first();
+            $edit ? $edit->update(['fields' => [...$edit->fields, ...$fields], 'before' => $edit->before + ['contents' => $diff]])
+                : $entry->record('updated', $fields, ['contents' => $diff]);
+        });
+    }
+
+    /** An entry's parts, extracts and pictures as saved, by id and in order. Parts first: the others point to them. */
+    private static function contents(Entry $entry): array
+    {
+        $rows = [];
+        foreach (['parts', 'extracts', 'images'] as $kind) {
+            if (method_exists($entry, $kind)) {
+                $rows[$kind] = $entry->{$kind}()->reorder('position')->orderBy('id')->toBase()->get()
+                    ->mapWithKeys(fn ($row) => [$row->id => (array) $row])->all();
+            }
+        }
+
+        return $rows;
+    }
+
+    /** What to do to get from $after back to $before, per kind: rows gone (in full), ids added, and the old values of what changed. */
+    private static function compare(array $before, array $after): array
+    {
+        $diff = [];
+        foreach ($before as $kind => $old) {
+            $new = $after[$kind];
+            $gone = array_diff_key($old, $new);
+            $stayed = array_intersect_key($old, $new);
+            // Saving numbers the rows afresh; that only means something when the order is different, or a gap is to be filled.
+            $moved = $gone || array_keys($stayed) !== array_keys(array_intersect_key($new, $old));
+            $was = [];
+            foreach ($stayed as $id => $row) {
+                foreach (array_diff_key($row, array_flip($moved ? ['created_at', 'updated_at'] : ['created_at', 'updated_at', 'position'])) as $field => $value) {
+                    if ($value !== $new[$id][$field]) {
+                        $was[$id][$field] = $value;
+                    }
+                }
+            }
+            $added = array_keys(array_diff_key($new, $old));
+            if ($gone || $was || $added) {
+                $diff[$kind] = compact('gone', 'added', 'was');
+            }
+        }
+
+        return $diff;
+    }
+
+    /** Undo what an edit did to the parts, extracts and pictures; those added or removed by later edits are left alone. */
+    private function putContentsBack(Entry $entry, array $contents): void
+    {
+        foreach ($contents as $kind => $diff) { // parts come first
+            // quietly, so an uploaded picture's file stays; a part's own hook lets go of what is in it
+            $entry->{$kind}()->whereKey($diff['added'])->get()->each(fn (Model $row) => $kind === 'images' ? $row->deleteQuietly() : $row->delete());
+            $here = $entry->{$kind}()->pluck('id')->flip();
+            $table = DB::table($entry->{$kind}()->getRelated()->getTable());
+            foreach (['gone' => $diff['gone'], 'was' => $diff['was']] as $how => $rows) {
+                foreach ($rows as $id => $row) {
+                    if ($here->has($id) === ($how === 'gone')) {
+                        continue; // back already, or removed since
+                    }
+                    $row = $this->stillThere($row);
+                    if (($row['part_id'] ?? null) && ! $entry->parts()->whereKey($row['part_id'])->exists()) {
+                        $row['part_id'] = null;
+                    }
+                    if ($row['title_page'] ?? false) { // there is only one
+                        $entry->images()->update(['title_page' => false]);
+                    }
+                    $how === 'gone' ? $table->clone()->insert($row) : $table->clone()->where('id', $id)->update($row);
+                }
+            }
+            $entry->unsetRelation($kind);
+        }
+    }
+
     /** The parts, extracts or pictures that a "removed" item was one of. */
     private function siblings(): \Illuminate\Database\Eloquent\Relations\Relation
     {
@@ -104,7 +194,10 @@ class Change extends Model
                 $entry = $this->current();
             } elseif ($this->action === 'updated') {
                 $entry = $this->current();
-                $entry->forceFill($this->stillThere($this->before))->save();
+                self::tracking($entry, function () use ($entry) { // so that this undo can itself be undone
+                    $entry->forceFill($this->stillThere(array_diff_key($this->before, ['contents' => 1])))->save();
+                    $this->putContentsBack($entry, $this->before['contents'] ?? []);
+                });
             } else { // created: undoing an addition takes it away again (and that, in turn, can be undone)
                 $this->current()->delete();
             }
@@ -170,14 +263,15 @@ class Change extends Model
                 self::$paused = false;
             }
         }
-        foreach ($b['parts'] ?? [] as $part) { // with their own ids, which the extracts and pictures below point to
+        // all with their own ids: the extracts and pictures point to the parts, and earlier changes to all of them
+        foreach ($b['parts'] ?? [] as $part) {
             $entry->parts()->forceCreate(array_diff_key($part, array_flip(['publication_id'])));
         }
         foreach ($b['images'] ?? [] as $img) {
-            Image::forceCreate(array_diff_key($this->stillThere($img), array_flip(['id'])) + ['imageable_type' => $entry->getMorphClass(), 'imageable_id' => $entry->id]);
+            Image::forceCreate($this->stillThere($img) + ['imageable_type' => $entry->getMorphClass(), 'imageable_id' => $entry->id]);
         }
         foreach ($b['extracts'] ?? [] as $x) {
-            $entry->extracts()->forceCreate(array_diff_key($x, array_flip(['id', 'publication_id'])));
+            $entry->extracts()->forceCreate(array_diff_key($x, array_flip(['publication_id'])));
         }
         if ($b['letters'] ?? null) {
             Letter::withSuggestions()->whereIn('id', $b['letters'])->where('subject_id', $entry->subject_id)->update(['publication_id' => $entry->id]);

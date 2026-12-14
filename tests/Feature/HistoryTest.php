@@ -127,3 +127,73 @@ it('undoes an edit whose old reference has been deleted since', function () {
     $this->post($this->at($this->s, '/history/'.Change::where('action', 'updated')->sole()->id.'/undo'))->assertRedirect();
     expect($q->fresh())->text->toBe('old')->source_id->toBeNull()->source_locator->toBeNull();
 });
+
+it('records what an edit does to parts, extracts and pictures, and undoes it', function () {
+    $ref = App\Models\Source::findOrAdd($this->s, 'KGW 1');
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium']);
+    [$a, $b, $c] = array_map(fn ($i) => $p->parts()->create(['heading' => 'Caput '.$i, 'position' => $i]), [1, 2, 3]);
+    $x = $p->extracts()->create(['text' => 'Quid mundus', 'translation' => 'What the world', 'position' => 1, 'part_id' => $b->id]);
+    $y = $p->extracts()->create(['text' => 'Deus', 'position' => 2]);
+    $img = $p->images()->create(['subject_id' => $this->s->id, 'link' => 'https://drive.vjbe.net/m.webp', 'caption' => 'Solids', 'position' => 1,
+        'part_id' => $b->id, 'source_id' => $ref->id, 'source_locator' => 'pl. 3']);
+    $state = fn () => json_encode([$p->parts()->get(['id', 'heading']), $p->extracts()->get(['id', 'text', 'translation', 'part_id']),
+        $p->images()->get(['id', 'caption', 'part_id', 'source_id', 'source_locator', 'title_page'])]);
+    $old = $state();
+    $at = $this->at($this->s, '/publications/'.$p->id);
+    $form = fn (array $over = []) => $over + ['year' => 1596, 'title' => 'Mysterium', 'present' => '1',
+        'parts' => array_map(fn ($q) => ['key' => 'id:'.$q->id, 'heading' => $q->heading], [$a, $b, $c]),
+        'extracts' => [['id' => $x->id, 'text' => 'Quid mundus', 'translation' => 'What the world', 'part' => 'id:'.$b->id], ['id' => $y->id, 'text' => 'Deus']],
+        'captions' => [$img->id => 'Solids'], 'image_sources' => [$img->id => $ref->id], 'image_locators' => [$img->id => 'pl. 3'], 'image_parts' => [$img->id => 'id:'.$b->id]];
+    Change::query()->delete();
+
+    // nothing changed: nothing in History
+    $this->put($at, $form())->assertRedirect();
+    expect(Change::count())->toBe(0)->and($state())->toBe($old);
+
+    // the second part and the first extract blanked, a caption and source changed, an extract and a picture added, and the title too
+    $this->put($at, $form(['title' => 'Mysterium cosmographicum',
+        'parts' => [['key' => 'id:'.$a->id, 'heading' => 'Caput 1'], ['key' => 'id:'.$b->id, 'heading' => ''], ['key' => 'id:'.$c->id, 'heading' => 'Caput 3']],
+        'extracts' => [['id' => $x->id, 'text' => ''], ['id' => $y->id, 'text' => 'Deus est'], ['text' => 'Nova']],
+        'captions' => [$img->id => 'The five solids'], 'image_sources' => [$img->id => ''], 'image_locators' => [],
+        'image_links' => 'https://drive.vjbe.net/n.webp Title page']))->assertRedirect();
+    $new = $state();
+    $edit = Change::sole();
+    expect($edit->action)->toBe('updated')->and($edit->fields)->toBe(['title', 'parts', 'extracts', 'pictures'])
+        ->and($p->parts()->count())->toBe(2)->and($img->fresh()->part_id)->toBeNull();
+    $this->get($this->at($this->s, '/history'))->assertSee('title, parts, extracts, pictures');
+
+    $this->post($this->at($this->s, '/history/'.$edit->id.'/undo'))->assertRedirect();
+    expect($state())->toBe($old)->and($p->fresh()->title)->toBe('Mysterium');
+
+    // and the undo undone
+    $redo = Change::latest('id')->first();
+    expect($redo->id)->not->toBe($edit->id);
+    $this->post($this->at($this->s, '/history/'.$redo->id.'/undo'))->assertRedirect();
+    expect($state())->toBe($new)->and($p->fresh()->title)->toBe('Mysterium cosmographicum');
+});
+
+it('undoes an order change, and leaves what was added later', function () {
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium']);
+    [$a, $b] = array_map(fn ($i) => $p->extracts()->create(['text' => (string) $i, 'position' => $i]), [1, 2]);
+    $row = fn ($e) => ['id' => $e->id, 'text' => $e->text];
+    $put = fn (array $extracts) => $this->put($this->at($this->s, '/publications/'.$p->id), ['year' => 1596, 'title' => 'Mysterium', 'present' => '1', 'extracts' => $extracts]);
+    $put([$row($b), $row($a)]);
+    $edit = Change::where('action', 'updated')->sole();
+    $put([$row($b), $row($a), ['text' => 'later']]);
+    $this->post($this->at($this->s, '/history/'.$edit->id.'/undo'));
+    expect($p->extracts()->pluck('text')->all())->toBe(['1', '2', 'later']);
+});
+
+it('saves all of an entry or nothing', function () {
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium']);
+    $x = $p->extracts()->create(['text' => 'Quid', 'position' => 1]);
+    Change::query()->delete();
+    App\Models\Extract::updating(fn () => throw new RuntimeException('disk full'));
+    $form = ['year' => 1597, 'title' => 'Changed', 'source_id' => 'new', 'source_short' => 'KGW 1', 'parts' => [['key' => 'new:1', 'heading' => 'Praefatio']]];
+    $this->put($this->at($this->s, '/publications/'.$p->id), $form + ['extracts' => [['id' => $x->id, 'text' => 'Quid mundus']]])->assertStatus(500);
+    expect($p->fresh()->title)->toBe('Mysterium')->and($p->parts()->count())->toBe(0)->and($this->s->sources()->count())->toBe(0)->and(Change::count())->toBe(0);
+
+    App\Models\Extract::creating(fn () => throw new RuntimeException('disk full'));
+    $this->post($this->at($this->s, '/publications'), $form + ['extracts' => [['text' => 'Nova']]])->assertStatus(500);
+    expect(Publication::count())->toBe(1)->and(Change::count())->toBe(0);
+});

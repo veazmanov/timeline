@@ -7,6 +7,7 @@ use App\Models\Entry;
 use App\Models\Image;
 use App\Models\Subject;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Create, edit and delete locations, letters, publications and quotes; {type} picks the model. */
 class EntryController extends Controller
@@ -206,6 +207,14 @@ class EntryController extends Controller
         return $out;
     }
 
+    /** Its parts, pictures and extracts, as far as this kind of entry has them. */
+    private function saveContents(Request $request, Entry $entry): void
+    {
+        $parts = $this->saveParts($request, $entry);
+        $this->savePhotos($request, $entry, $parts);
+        $this->saveExtracts($request, $entry, $parts);
+    }
+
     /**
      * A book's contents, in the order shown on the form: blank ones go (their extracts and pictures
      * stay, with the book as a whole). Returns each form key ("id:5", "new:2") with its part's id.
@@ -394,11 +403,13 @@ class EntryController extends Controller
     public function store(Request $request, Subject $subject, string $type)
     {
         $class = $this->model($type);
-        $entry = new $class($this->input($request, $class));
-        $entry->subject()->associate($subject)->save();
-        $parts = $this->saveParts($request, $entry);
-        $this->savePhotos($request, $entry, $parts);
-        $this->saveExtracts($request, $entry, $parts);
+        $entry = DB::transaction(function () use ($request, $subject, $class) { // all of it or nothing
+            $entry = new $class($this->input($request, $class));
+            $entry->subject()->associate($subject)->save();
+            $this->saveContents($request, $entry);
+
+            return $entry;
+        });
 
         return $request->boolean('another')
             ? redirect()->route('entries.create', [$subject, $type, 'year' => $entry->date()->year, 'from' => $request->input('from')])
@@ -416,10 +427,10 @@ class EntryController extends Controller
     public function update(Request $request, Subject $subject, string $type, int $id)
     {
         $entry = $this->find($subject, $type, $id);
-        $entry->update($this->input($request, $entry::class));
-        $parts = $this->saveParts($request, $entry);
-        $this->savePhotos($request, $entry, $parts);
-        $this->saveExtracts($request, $entry, $parts);
+        Change::tracking($entry, function () use ($request, $entry) {
+            $entry->update($this->input($request, $entry::class));
+            $this->saveContents($request, $entry);
+        });
 
         return $this->done($request, $subject, $entry, 'Saved.');
     }
