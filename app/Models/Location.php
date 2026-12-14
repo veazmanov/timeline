@@ -9,15 +9,18 @@ class Location extends Entry
 {
     use HasImages, HasSource; // pictures: a portrait of someone he met there, a view of the town
     protected $fillable = ['place_id', 'place', 'modern', 'lat', 'lon', 'start_year', 'start_month', 'start_day',
-        'end_year', 'end_month', 'end_day', 'visit', 'label', 'note', 'source_id', 'source_locator', 'caption'];
+        'end_year', 'end_month', 'end_day', 'visit', 'elsewhere', 'label', 'note', 'source_id', 'source_locator', 'caption'];
 
-    protected $casts = ['lat' => 'float', 'lon' => 'float', 'visit' => 'boolean'];
+    protected $casts = ['lat' => 'float', 'lon' => 'float', 'visit' => 'boolean', 'elsewhere' => 'boolean'];
 
     protected static function booted(): void
     {
         parent::booted();
         // However a stay is made (form, import, code), its place is one of the timeline's Places.
         static::saving(function (Location $l) {
+            if ($l->elsewhere) {
+                $l->visit = false; // not there at all
+            }
             if (! $l->place_id && filled($l->place) && $l->subject_id) {
                 $l->place_id = Place::findOrAdd(Subject::find($l->subject_id), $l->place, $l->lat, $l->lon, $l->modern)->id;
             }
@@ -55,6 +58,7 @@ class Location extends Entry
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lon' => ['nullable', 'numeric', 'between:-180,180'],
             'visit' => ['boolean'],
+            'elsewhere' => ['boolean'], // part of the story, but not where the person was
             'label' => ['required', 'in:'.implode(',', self::LABEL_SIDES)],
             'note' => ['nullable', 'string', 'max:10000'],
             'caption' => ['nullable', 'string', 'max:500'],
@@ -96,7 +100,7 @@ class Location extends Entry
 
     public function summaryLine(): string
     {
-        return $this->place.($this->visit ? ' (visit)' : '');
+        return $this->place.($this->elsewhere ? ' (elsewhere)' : ($this->visit ? ' (visit)' : ''));
     }
 
     /** Things to show while he's here, in order, each with its own pictures. */
@@ -109,7 +113,7 @@ class Location extends Entry
     {
         return parent::toTimeline() + [
             'place' => $this->place, 'modern' => $this->modern, 'lat' => $this->lat, 'lon' => $this->lon,
-            'visit' => $this->visit, 'label' => $this->label, 'note' => $this->note, 'source' => $this->citation(),
+            'visit' => $this->visit, 'elsewhere' => (bool) $this->elsewhere, 'label' => $this->label, 'note' => $this->note, 'source' => $this->citation(),
             'images' => $this->images->map->toTimeline()->all(), 'parts' => $this->parts->map->toTimeline()->all(),
         ];
     }

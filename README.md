@@ -5,7 +5,7 @@ there are four kinds of entry:
 
 | Type | Date | Other fields |
 |---|---|---|
-| **Location** | start and end | place, today's name, lat/lon, visit?, label side, note, source |
+| **Location** | start and end | place, today's name, lat/lon, visit?, elsewhere?, label side, note, source |
 | **Life event** | one (can be circa) | what happened, or for a **wedding** the two names and the place (shown as an invitation), note, caption, source |
 | **Letter** | one | sent/received, correspondent, summary, reference, link |
 | **Publication** | one | title, short title, note, link |
@@ -39,6 +39,11 @@ lists every timeline with its link. The app sends no email.
   (everything, or just the secondary lit, as .txt), suggestions and deletion.
 
 Where stays overlap, a visit wins, otherwise the stay that started most recently.
+
+A place ticked **Elsewhere** is part of the story but not where the person was (Tycho Brahe sees a comet on Hven, 1577).
+It is a step of its own, "Meanwhile at Hven", with no age; the person stays where they are, and a dotted line joins
+the two. A life event can be ticked Elsewhere too; it has no position, so it only says "Meanwhile" and drops the age.
+In a suggestions file: `"elsewhere": true`.
 
 ## Links and presenting
 

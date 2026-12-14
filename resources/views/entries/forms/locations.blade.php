@@ -30,6 +30,8 @@
   <x-date-input prefix="end" label="Until" :model="$entry" />
 </div>
 <p class="hint">A year or month on its own means the whole of it: “until 1600” runs to the end of 1600.</p>
+<label class="check"><input type="checkbox" name="elsewhere" value="1" @checked(old('elsewhere', $entry->elsewhere))> Elsewhere: {{ $subject->name }} wasn’t there, but it’s part of the story (Tycho Brahe sees a comet). Shown as “Meanwhile at …”</label>
+{{-- hidden while Elsewhere is ticked (app.css) --}}
 <label class="check"><input type="checkbox" name="visit" value="1" @checked(old('visit', $entry->visit))> A visit: a trip away that takes over from the home base while it lasts</label>
 <x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode under the place, e.g. Imperial mathematician at Rudolf II's court. Notes below stay private." />
 @php

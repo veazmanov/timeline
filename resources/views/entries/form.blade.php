@@ -35,7 +35,7 @@
 </aside>
 </div>
 {{-- one line on purpose: this page uses the short form of php blocks, which a long block would swallow --}}
-@php($preview = ['type' => $type, 'name' => $subject->name, 'born' => ($b = $subject->born()?->start()) !== null ? (int) floor($b) : null, 'stays' => $subject->locations()->where('visit', false)->orderBy('start_year')->get()->map(fn ($l) => ['y0' => $l->start_year, 'y1' => $l->end_year ?? $l->start_year, 'place' => $l->place])->values()])
+@php($preview = ['type' => $type, 'name' => $subject->name, 'born' => ($b = $subject->born()?->start()) !== null ? (int) floor($b) : null, 'stays' => $subject->locations()->where('visit', false)->where('elsewhere', false)->orderBy('start_year')->get()->map(fn ($l) => ['y0' => $l->start_year, 'y1' => $l->end_year ?? $l->start_year, 'place' => $l->place])->values()])
 <script type="application/json" id="preview-data">@json($preview)</script>
 @endsection
 @push('scripts')

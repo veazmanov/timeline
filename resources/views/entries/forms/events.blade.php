@@ -8,6 +8,7 @@
 {{-- one or the other, by kind (forms.js); the one that's off is disabled, so it isn't sent or asked for --}}
 <fieldset class="by-kind" data-kind="" @if ($wedding) hidden disabled @endif>
   <x-field name="title" label="What happened" :model="$entry" required hint="Short, as it should appear in the presentation, e.g. Barbara dies" />
+  <label class="check"><input type="checkbox" name="elsewhere" value="1" @checked(old('elsewhere', $entry->elsewhere))> Elsewhere: not in {{ $subject->name }}’s own life, but part of the story. Shown as “Meanwhile”, without an age. To put it on the map, add it as a place instead</label>
 </fieldset>
 <fieldset class="by-kind" data-kind="wedding" @if (! $wedding) hidden disabled @endif>
   <x-field name="name_1" label="First name on the invitation" :model="$entry" required maxlength="100" />

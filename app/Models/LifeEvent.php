@@ -10,9 +10,9 @@ class LifeEvent extends Entry
 {
     use HasImages, HasSource;
 
-    protected $fillable = ['source_id', 'source_locator', 'year', 'month', 'day', 'kind', 'name_1', 'name_2', 'place', 'title', 'note', 'caption', 'present', 'circa'];
+    protected $fillable = ['source_id', 'source_locator', 'year', 'month', 'day', 'kind', 'name_1', 'name_2', 'place', 'title', 'note', 'caption', 'present', 'circa', 'elsewhere'];
 
-    protected $casts = ['present' => 'boolean', 'circa' => 'boolean'];
+    protected $casts = ['present' => 'boolean', 'circa' => 'boolean', 'elsewhere' => 'boolean'];
 
     protected static function booted(): void
     {
@@ -20,6 +20,7 @@ class LifeEvent extends Entry
         // A wedding's title is made from the names, for lists, History and the download; other events have no names.
         static::saving(function (LifeEvent $e) {
             if ($e->isWedding()) {
+                $e->elsewhere = false;
                 $e->title = "Wedding of {$e->name_1} and {$e->name_2}";
             } else {
                 $e->fill(['name_1' => null, 'name_2' => null, 'place' => null]);
@@ -54,6 +55,7 @@ class LifeEvent extends Entry
             'caption' => ['nullable', 'string', 'max:500'],
             'present' => ['boolean'],
             'circa' => ['boolean'],
+            'elsewhere' => ['boolean'], // part of the story, but not something in the person's own life
         ];
     }
 
@@ -64,7 +66,7 @@ class LifeEvent extends Entry
 
     public function toTimeline(): array
     {
-        return parent::toTimeline() + ['kind' => $this->kind, 'name1' => $this->name_1, 'name2' => $this->name_2, 'place' => $this->place,
+        return parent::toTimeline() + ['kind' => $this->kind, 'elsewhere' => (bool) $this->elsewhere, 'name1' => $this->name_1, 'name2' => $this->name_2, 'place' => $this->place,
             'images' => $this->images->map->toTimeline()->all(), 'note' => $this->note, 'reference' => $this->citation()];
     }
 }

@@ -643,3 +643,34 @@ it('has weddings: a life event with two names, shown as an invitation', function
     $this->post(($this->u)('/suggestions'), ['json' => json_encode([['type' => 'wedding', 'date' => 'c. 1597-04-27', 'name_1' => 'Johannes Kepler', 'name_2' => 'Barbara Müller']])]);
     expect(App\Models\LifeEvent::withSuggestions()->where('suggested', true)->sole())->title->toBe('Wedding of Johannes Kepler and Barbara Müller')->dateLabel()->toBe('c. 27 Apr 1597');
 });
+
+it('has places and events elsewhere: in the story, but not where the person was', function () {
+    $home = $this->s->locations()->create(['place' => 'Leonberg', 'lat' => 48.8, 'lon' => 9.01, 'start_year' => 1576, 'end_year' => 1577, 'label' => 'right']);
+    $this->get(($this->u)('/locations/new'))->assertSee('name="elsewhere" value="1"', false)->assertSee('Meanwhile at');
+    $this->post(($this->u)('/locations'), ['place' => 'Hven', 'lat' => 55.9, 'lon' => 12.7, 'start_year' => 1577, 'end_year' => 1577, 'label' => 'right',
+        'elsewhere' => '1', 'visit' => '1', 'caption' => 'Tycho Brahe sees the comet', 'from' => 'map'])->assertSessionHasNoErrors()
+        ->assertRedirectContains('#locations'.($home->id + 1));
+    $hven = $this->s->locations()->where('place', 'Hven')->sole();
+    expect($hven)->elsewhere->toBeTrue()->visit->toBeFalse()->dateLabel()->toBe('1577'); // one year, once
+    expect(collect($this->s->fresh()->toTimeline()['tracks']['locations'])->pluck('elsewhere', 'place')->all())->toBe(['Leonberg' => false, 'Hven' => true]);
+    $this->get(($this->u)('/edit'))->assertSee('(elsewhere)');
+    $this->get(($this->u)('/download.txt'))->assertSee('1577 · Location: Hven (elsewhere)');
+    // never folded in with a stay of the same dates, nor taken for where the person was in a form's preview
+    $home->update(['start_year' => 1577]);
+    expect($this->s->fresh()->listing()->count())->toBe(2);
+    $this->get(($this->u)('/letters/new'))->assertSee('"stays":[{"y0":1577,"y1":1577,"place":"Leonberg"}]', false);
+
+    // unticked it's a stay again; History notes it and puts it back
+    $this->put(($this->u)('/locations/'.$hven->id), ['place_id' => $hven->place_id, 'start_year' => 1577, 'end_year' => 1577, 'label' => 'right', 'caption' => 'Tycho Brahe sees the comet']);
+    expect($hven->fresh()->elsewhere)->toBeFalse();
+    $c = App\Models\Change::where('action', 'updated')->latest('id')->first();
+    expect($c->fields)->toBe(['elsewhere']);
+    $this->post(($this->u)('/history/'.$c->id.'/undo'));
+    expect($hven->fresh()->elsewhere)->toBeTrue();
+
+    $this->post(($this->u)('/events'), ['year' => 1577, 'title' => 'A comet over Europe', 'elsewhere' => '1', 'present' => '1'])->assertSessionHasNoErrors();
+    expect($this->s->fresh()->toTimeline()['tracks']['events'][0]['elsewhere'])->toBeTrue();
+    $this->get(($this->u)('/download.txt'))->assertSee('A comet over Europe (elsewhere)');
+    $this->post(($this->u)('/suggestions'), ['json' => json_encode([['type' => 'location', 'from' => '1600', 'place' => 'Benátky', 'lat' => 50.3, 'lon' => 14.8, 'elsewhere' => true]])]);
+    expect(App\Models\Location::withSuggestions()->where('suggested', true)->sole()->elsewhere)->toBeTrue();
+});

@@ -176,7 +176,7 @@ class Subject extends Model
     {
         $groups = [];
         foreach ($this->everything() as $e) {
-            $key = $e instanceof Location
+            $key = $e instanceof Location && ! $e->elsewhere
                 ? 'loc:'.$e->startDate()->iso().':'.$e->endDate()->iso().':'.(int) $e->visit
                 : $e::type().':'.$e->id;
             ($groups[$key] ??= collect())->push($e);

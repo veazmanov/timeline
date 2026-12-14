@@ -37,7 +37,7 @@ window.Cards = (() => {
   // A life event: its date and his age, the title, the caption, the first picture large and the rest as thumbnails.
   function event(e, ageText = '') {
     if (e.kind === 'wedding') return wedding(e);
-    return `<div class="ov-kind">Life event · ${esc(e.when)}${esc(ageText)}</div>
+    return `<div class="ov-kind">${e.elsewhere ? 'Meanwhile' : 'Life event'} · ${esc(e.when)}${e.elsewhere ? '' : esc(ageText)}</div>
       <h2>${esc(e.title)}</h2>
       ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
       ${gallery(e.images || [])}`;
@@ -83,8 +83,9 @@ window.Cards = (() => {
   }
 
   // A place: the caption on the map (place, dates, caption).
-  function placeCaption(where, when, caption, links = '') {
-    return `<b>${esc(where)}</b> <span>${esc(when)}</span>${links}${caption ? `<div class="cap">${rich(caption)}</div>` : ''}`;
+  // meanwhile: a place in the story where the person wasn't.
+  function placeCaption(where, when, caption, links = '', meanwhile = false) {
+    return `${meanwhile ? '<span class="mw">Meanwhile at</span> ' : ''}<b>${esc(where)}</b> <span>${esc(when)}</span>${links}${caption ? `<div class="cap">${rich(caption)}</div>` : ''}`;
   }
 
   // A date as the app writes it: "13 Aug 1597", "Aug 1597", "1597", with "c." for a guess.

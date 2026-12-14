@@ -8,6 +8,7 @@
   const D = JSON.parse(el.textContent), $ = id => document.getElementById(id);
   const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Secondary lit' };
   const L_ = D.tracks.locations, EPS = 1e-6;
+  const STAYS = L_.filter(s => !s.elsewhere); // where the person was; the others are places in the story they weren't at
   const inShow = e => e.present !== false; // the entry's "in the presentation" tick box
   if (!D.editing) for (const type of ['events', 'letters', 'publications', 'quotes']) D.tracks[type] = D.tracks[type].filter(inShow);
   const { esc, rich } = window.Cards; // the cards themselves are in cards.js, shared with the form preview
@@ -18,13 +19,13 @@
   // A visit wins over a home base; otherwise the stay that started most recently.
   // Between stays the position moves in a straight line from the end of one to the start of the next.
   function locate(t) {
-    const here = L_.filter(s => t >= s.a && t < s.b);
+    const here = STAYS.filter(s => t >= s.a && t < s.b);
     if (here.length) {
       const s = here.find(s => s.visit) || here.reduce((x, y) => (y.a > x.a ? y : x));
       return { kind: 'at', s, group: here.filter(x => x.visit === s.visit && x.a === s.a && x.b === s.b), lat: s.lat, lon: s.lon };
     }
-    const prev = L_.filter(s => s.b <= t).sort((x, y) => y.b - x.b)[0];
-    const next = L_.filter(s => s.a > t).sort((x, y) => x.a - y.a)[0];
+    const prev = STAYS.filter(s => s.b <= t).sort((x, y) => y.b - x.b)[0];
+    const next = STAYS.filter(s => s.a > t).sort((x, y) => x.a - y.a)[0];
     if (!prev && !next) return null;
     if (!prev) return { kind: 'before', s: next, group: [next], lat: next.lat, lon: next.lon };
     if (!next) return { kind: 'after', s: prev, group: [prev], lat: prev.lat, lon: prev.lon };
@@ -99,9 +100,10 @@
     L.control.layers(null, { 'Place names': names, ...(D.reliefVersion ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Borders c. 1600': borders1600, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
   }
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
-  const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
+  const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.elsewhere ? ' away' : s.visit ? ' v' : '') })
     .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
-    .on('click', () => toPlace(s.a)).addTo(map));
+    .on('click', () => toPlace(s)).addTo(map));
+  const awayLine = L.polyline([], { className: 'away-way', interactive: false }).addTo(map); // from where the person is to a place elsewhere
   const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
   const letterLine = L.layerGroup().addTo(map); // a letter's way: from where it was written to where it went
   if (L_.length) {
@@ -112,9 +114,10 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const allBounds = L_.length ? L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15) : null;
   function frame(loc) {
-    if (!loc) return;
+    if (!loc && !away) return;
     let pts;
-    if (loc.kind === 'travel') pts = [loc.from, loc.to];
+    if (away) pts = [away, ...(placed(loc) ? [loc] : [])];
+    else if (loc.kind === 'travel') pts = [loc.from, loc.to];
     else {
       // the last home base before this one (a visit counts from the home it left)
       const from = loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
@@ -135,7 +138,7 @@
     const marks = items.map(e => {
       byKey[type + e.id] = e;
       const w = Math.max(0, (Math.min(e.b, D.t1) - Math.max(e.a, D.t0)) / span * 100);
-      return `<button class="m ${type === 'locations' && e.visit ? 'v' : ''} ${inShow(e) ? '' : 'out'}" data-k="${type}${e.id}" title="${esc(e.when + ': ' + e.title)}"
+      return `<button class="m ${type === 'locations' && e.elsewhere ? 'away' : type === 'locations' && e.visit ? 'v' : ''} ${inShow(e) ? '' : 'out'}" data-k="${type}${e.id}" title="${esc(e.when + ': ' + e.title)}"
         style="left:${pc(Math.max(e.a, D.t0))};width:max(${type === 'locations' ? 4 : 3}px,${w.toFixed(3)}%)"></button>`;
     }).join('');
     return `<div class="track t-${type}"><span class="tname">${name} <span class="muted">${items.length}</span></span><div class="lane">${marks}</div></div>`;
@@ -164,7 +167,7 @@
     qs.checked = quotesOn;
     qs.addEventListener('change', () => { // the steps change, so start again at this date
       try { sessionStorage.setItem(LIT_KEY, qs.checked ? '1' : '0'); } catch (e) {}
-      location.hash = onEmpire() ? 'empire' : t.toFixed(3); location.reload();
+      location.hash = onEmpire() ? 'empire' : away ? 'locations' + away.id : t.toFixed(3); location.reload();
     });
   }
   if (!quotesOn) { const tq = document.querySelector('.track.t-quotes'); if (tq) tq.hidden = true; }
@@ -193,7 +196,7 @@
     if (D.editing && D.editUrls && type) { location.href = editHref(type, +id); return; }
     const j = steps.findIndex(st => st.key === b.dataset.k);
     if (j >= 0 && steps[j].kind !== 'place') return go(j);
-    toPlace(byKey[b.dataset.k].a);
+    toPlace(byKey[b.dataset.k]);
   });
 
   // ---------- caption ----------
@@ -210,10 +213,11 @@
 
   // ---------- stepping: places, life events, letters, books and (if on) secondary lit, in date order ----------
   const stops = (() => { const seen = new Set();
-    return [...L_].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
+    return [...STAYS].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
   const ORDER = { place: 0, events: 1, letters: 2, publications: 3, quotes: 4 };
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
+    ...L_.filter(s => s.elsewhere).map(s => ({ kind: 'place', a: s.sa ?? s.a, s, key: 'locations' + s.id })),
     ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.sa ?? e.a, e, key: 'events' + e.id })),
     ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.sa ?? e.a, e, key: 'letters' + e.id })),
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.sa ?? e.a, e, key: 'publications' + e.id })),
@@ -224,6 +228,12 @@
   const EMPIRE = L.latLngBounds([45.2, 5.3], [54.7, 19]);
   if (!D.editing && steps.length) steps.unshift({ kind: 'empire', a: -Infinity, key: 'empire' });
   let si = -1; // the current step
+  // The place elsewhere on show, if the step is one. The person stays where they are then (locate), and the caption, the
+  // pictures and the things to show are that place's.
+  let away = null;
+  const placed = loc => loc?.kind === 'at' || loc?.kind === 'travel'; // not before the first stay or after the last
+  const sceneOf = (s, t) => s?.elsewhere ? { kind: 'at', s, group: [s] } : locate(t);
+  const scene = () => sceneOf(away, t);
   const onEmpire = () => steps[si]?.kind === 'empire';
   function frameEmpire(animate) {
     const opts = { padding: [30, 30] };
@@ -244,7 +254,8 @@
     const fwd = si + 1, back = j === si - 1;
     si = j;
     const st = steps[j], opening = fwd === 0;
-    placeAt = st.kind === 'place' && back ? thingsAt(locate(st.a + EPS)).things.length : 0; // back into a place: its last thing
+    away = st.s?.elsewhere ? st.s : null;
+    placeAt = st.kind === 'place' && back ? thingsAt(sceneOf(st.s, st.a + EPS)).things.length : 0; // back into a place: its last thing
     $('map').classList.toggle('empire', onEmpire());
     if (onEmpire()) showEmpire(!opening);
     else if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
@@ -268,15 +279,13 @@
       const href = steps[si] && quickHref(steps[si]); if (href) location.href = href;
     }
   });
-  // After a click on the map or a track: the current step is the last one at or before the date.
   // A click on a place (its dot, or its mark on the track) goes to that place's own step, not to whatever else
   // shares its date (secondary lit about Linz, say), so the edit button then edits the place.
-  function toPlace(a) {
-    let j = -1;
-    steps.forEach((st, i) => { if (st.kind === 'place' && st.a <= a + 1e-6) j = i; });
-    if (j >= 0 && steps[j].a > a - 1e-6) return go(j);
-    setT(a + EPS, 'frame'); syncStep();
+  function toPlace(s) {
+    go(steps.findIndex(({ kind, s: x }) => kind === 'place' && (x === s // or the stay it shares its dates with
+      || (!s.elsewhere && !x.elsewhere && x.a === s.a && x.b === s.b && x.visit === s.visit))));
   }
+  // Opened at a date: the current step is the last one at or before it.
   function syncStep() {
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
     $('map').classList.toggle('empire', onEmpire());
@@ -301,7 +310,7 @@
     const o = $('overlay'), st = steps[si];
     if (o.hidden) {
       if (st?.kind !== 'place') return { key: 'none', imgs: [] };
-      const { own, things } = thingsAt(locate(t));
+      const { own, things } = thingsAt(scene());
       return { key: `${si}:${placeAt}`, imgs: placeAt ? things[placeAt - 1].imgs : own };
     }
     const b = o.querySelector('.book');
@@ -324,14 +333,14 @@
     const b = openBookOnScreen();
     if (b?.classList.contains('closed')) return openCover(b);
     if (b && +b.dataset.page < +b.dataset.pages) return b.turn(+b.dataset.page + 1);
-    if (atPlace() && placeAt < thingsAt(locate(t)).things.length) { placeAt++; showPlace(locate(t)); return showPos(); }
+    if (atPlace() && placeAt < thingsAt(scene()).things.length) { placeAt++; showPlace(scene()); return showPos(); }
     go(si + 1);
   }
   function prev() {
     if (stepPictures(-1)) return;
     const b = openBookOnScreen();
     if (b && !b.classList.contains('closed') && +b.dataset.page > 0) return b.turn(+b.dataset.page - 1);
-    if (atPlace() && placeAt > 0) { placeAt--; showPlace(locate(t)); return showPos(); }
+    if (atPlace() && placeAt > 0) { placeAt--; showPlace(scene()); return showPos(); }
     go(si - 1);
   }
   $('prev').onclick = prev; $('next').onclick = next;
@@ -609,18 +618,24 @@
       if (loc.kind === 'at') active = new Set(g.map(x => 'locations' + x.id));
       route.setLatLngs([]);
     }
-    if (loc) {
+    if (away) { // the date once, and no age: it isn't about the person
+      when = away.when; where = away.place; links = editLine([away]);
+      active.add('locations' + away.id);
+    }
+    awayLine.setLatLngs(away && placed(loc) ? [[loc.lat, loc.lon], [away.lat, away.lon]] : []);
+    if (loc || away) {
       if (mode === 'frame') frame(loc);
-      else if (mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
+      else if (loc && mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
     }
     // Only the place he is in is named (both ends while travelling): other names would clutter the map.
-    const named = new Set(!loc ? [] : loc.kind === 'travel' ? [loc.from.id, loc.to.id] : loc.group.map(x => x.id));
+    const named = new Set(!loc || (away && !placed(loc)) ? [] : loc.kind === 'travel' ? [loc.from.id, loc.to.id] : loc.group.map(x => x.id));
+    if (away) named.add(away.id);
     // Where he came from, in a lighter red: the previous home (a visit counts from the home it left),
     // or, between stays, the place he is leaving.
-    const cameFrom = !loc ? null : loc.kind === 'travel' ? loc.from
+    const cameFrom = !loc || away ? null : loc.kind === 'travel' ? loc.from
       : loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
     const prev = new Set(cameFrom ? L_.filter(x => x.a === cameFrom.a && x.b === cameFrom.b && x.visit === cameFrom.visit).map(x => x.id) : []);
-    if (loc?.kind === 'travel') active = new Set(['locations' + loc.to.id]);
+    if (loc?.kind === 'travel') active.add('locations' + loc.to.id);
     L_.forEach((s, i) => {
       dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id));
       dots[i].getElement()?.classList.toggle('prev', prev.has(s.id) && !active.has('locations' + s.id));
@@ -634,10 +649,10 @@
     $('tracks').style.setProperty('--now', pc(t));
     if (D.createUrls && $('add-letter')) $('add-letter').href = D.createUrls.letters.replace('year=9999', 'year=' + Math.floor(t)); // "+ Letter" in the year in view
     // The place and dates sit discreetly on the map, in both modes.
-    const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
-    $('caption').innerHTML = Cards.placeCaption(where, when, caps.join(' · '), links);
-    showPlace(loc);
-    history.replaceState(null, '', '#' + t.toFixed(3));
+    const sc = scene(), caps = sc && sc.kind !== 'travel' ? [...new Set(sc.group.map(x => x.caption).filter(Boolean))] : [];
+    $('caption').innerHTML = Cards.placeCaption(where, when, caps.join(' · '), links, !!away);
+    showPlace(sc);
+    history.replaceState(null, '', '#' + (away ? 'locations' + away.id : t.toFixed(3)));
   }
 
   // Start at the step in the URL (#letters12, after editing it), or the date (#1613.5), else the first step.

@@ -36,6 +36,9 @@ class EntryController extends Controller
         if (array_key_exists('circa', $class::fieldRules())) {
             $request->merge(['circa' => $request->boolean('circa')]);
         }
+        if (array_key_exists('elsewhere', $class::fieldRules())) {
+            $request->merge(['elsewhere' => $request->boolean('elsewhere')]);
+        }
         $photos = method_exists($class, 'images') ? [
             'images' => ['prohibited'], // pictures are added by link only; uploads are switched off
             'captions' => ['nullable', 'array'],
@@ -392,7 +395,8 @@ class EntryController extends Controller
     private function done(Request $request, Subject $subject, Entry $entry, string $status)
     {
         $url = match ($request->input('from')) {
-            'map' => route('subjects.map', $subject).'#'.number_format($entry->span()[0] + 0.001, 3, '.', ''),
+            'map' => route('subjects.map', $subject).'#'.($entry instanceof \App\Models\Location && $entry->elsewhere
+                ? 'locations'.$entry->id : number_format($entry->span()[0] + 0.001, 3, '.', '')), // the date alone shows where the person was
             'present' => route('subjects.show', $subject).'#'.$entry::type().$entry->id, // Present opens at that step again
             default => route('subjects.entries', $subject).'#'.$entry::type().'-'.$entry->id,
         };

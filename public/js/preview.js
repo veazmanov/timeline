@@ -12,7 +12,8 @@
   // A list with "＋ New …": the typed name for a new one, else the chosen one's name.
   const pick = (idName, newName) => { const sel = $f(idName); if (!sel || !sel.value) return ''; return sel.value === 'new' ? val(newName) : optText(sel); };
   const date = (p = '', circa = false) => window.Cards.dateLabel(+val(p + 'year') || 0, +val(p + 'month') || 0, +val(p + 'day') || 0, circa);
-  const circa = () => !!form.querySelector('input[type=checkbox][name="circa"]')?.checked;
+  const ticked = name => !!form.querySelector(`input[type=checkbox][name="${name}"]`)?.checked;
+  const circa = () => ticked('circa');
 
   // Where he was living in a year: the last stay that had started by then.
   const hisPlace = y => (P.stays.filter(s => s.y0 <= y && y <= s.y1).pop() || {}).place || '';
@@ -58,7 +59,7 @@
       html = `<article class="lit">${window.Cards.lit({ when: date(), text: val('text'), source_short: s })}</article>`;
     } else if (P.type === 'events') {
       const kind = val('kind');
-      html = `<div class="${kind === 'wedding' ? 'invite' : 'ov-panel t-events'}">${window.Cards.event({ kind, name1: val('name_1'), name2: val('name_2'), place: val('place'), when: date('', circa()), title: val('title'), caption: val('caption'), images: pictures() }, ageText(y))}</div>`;
+      html = `<div class="${kind === 'wedding' ? 'invite' : 'ov-panel t-events'}">${window.Cards.event({ kind, elsewhere: ticked('elsewhere'), name1: val('name_1'), name2: val('name_2'), place: val('place'), when: date('', circa()), title: val('title'), caption: val('caption'), images: pictures() }, ageText(y))}</div>`;
     } else if (P.type === 'publications') {
       const ps = parts(), imgs = pictures();
       bookPage = Math.min(bookPage, ps.length);
@@ -73,12 +74,12 @@
         <section class="bk-page bk-right">${bookPage ? window.Cards.bookPart(e, bookPage) : window.Cards.bookFront(e, { name: P.name, place: hisPlace(y) })}</section></article>`
         + (ps.length ? note('Click a heading (or Contents) to turn the page, as in Present.') : '');
     } else if (P.type === 'locations') {
-      const place = pick('place_id', 'place'), when = [date('start_'), date('end_')].filter(Boolean).join(' – ');
+      const place = pick('place_id', 'place'), when = [...new Set([date('start_'), date('end_')].filter(Boolean))].join(' – '), away = ticked('elsewhere'); // the same date twice reads as one
       const imgs = pictures(), ps = parts();
       const card = (title, caption, list) => (list.length || title) ? `<figure class="place-pics${title ? ' thing' : ''}">${title ? `<div class="pp-title">${rich(title)}</div>` : ''}${caption ? `<div class="pp-cap">${rich(caption)}</div>` : ''}
         ${list.length ? `<img class="main" src="${esc(list[0].url)}" alt=""><figcaption>${rich(list[0].caption || '')}${window.Cards.credit(list[0])}</figcaption>` : ''}${list.length > 1 ? `<div class="pp-thumbs">${list.map(im => `<span class="pp-thumb"><img src="${esc(im.url)}" alt=""></span>`).join('')}</div>` : ''}</figure>` : '';
       const own = imgs.filter(im => !im.part);
-      html = `<div class="map-corner pv-corner"><div class="caption">${window.Cards.placeCaption(place, when + ageText(+val('start_year'), +val('end_year')), val('caption'))}</div>${card('', '', own)}</div>`
+      html = `<div class="map-corner pv-corner"><div class="caption">${window.Cards.placeCaption(place, when + (away ? '' : ageText(+val('start_year'), +val('end_year'))), val('caption'), '', away)}</div>${card('', '', own)}</div>`
         + ps.map((p, i) => `<p class="pv-step">→ ${i + 1}</p><div class="map-corner pv-corner">${card(p.heading, p.caption, imgs.filter(im => im.part === p.id))}</div>`).join('');
     }
     box.querySelector('.pv-stage').innerHTML = html;

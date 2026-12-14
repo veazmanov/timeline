@@ -6,7 +6,7 @@
 @font-face { font-family: "et-book"; src: url("../fonts/et-book/et-book-bold-line-figures.woff") format("woff"); font-weight: bold; font-style: normal; font-display: swap; }
 :root {
   --bg: #fffff8; --ink: #111; --soft: #6b6b63; --line: #dcdcd2; --panel: #f6f5ec;
-  --link: #1f4e8c; --bad: #a3271f; --ok: #2f6b3a; --here: #c0392b; --came: #eba59d;
+  --link: #1f4e8c; --bad: #a3271f; --ok: #2f6b3a; --away: #0f7a80; --here: #c0392b; --came: #eba59d;
   --locations: #2b5c9e; --events: #8a2f3c; --letters: #3f7d3c; --publications: #a2552a; --quotes: #7a4a94;
   --serif: "et-book", Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -15,7 +15,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="dark"] {
     --bg: #151513; --ink: #e8e6dc; --soft: #9c9a90; --line: #34332e; --panel: #1e1d1a;
-    --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95; --here: #ff6b5b; --came: #9c4a43;
+    --link: #8fb4e8; --bad: #f08a7e; --ok: #8fcf95; --away: #5cc5c9; --here: #ff6b5b; --came: #9c4a43;
     --locations: #7aa7e6; --events: #e88a96; --letters: #8cc488; --publications: #e09a6e; --quotes: #c09ad6;
   }
 * { box-sizing: border-box; }
@@ -234,6 +234,7 @@ body.full main { padding: 0; }
   background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1px solid var(--line); border-radius: 6px;
   padding: 0.3rem 0.7rem; font: 0.8rem var(--sans); color: var(--soft); }
 .caption b { font: 1.15rem var(--serif); color: var(--ink); margin-right: 0.4rem; }
+.caption .mw { font: italic 1rem var(--serif); color: var(--ink); }
 .caption .edits { pointer-events: auto; margin-left: 0.3rem; }
 .caption .cap { font: italic 0.95rem var(--serif); color: var(--ink); margin-top: 0.15rem; }
 /* a place's pictures, on the map below the caption */
@@ -282,6 +283,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .lane .m { position: absolute; top: 0.3rem; bottom: 0.3rem; padding: 0; border-radius: 2px; background: var(--c); opacity: 0.35; }
 .t-locations .lane .m { box-shadow: inset 2px 0 0 var(--bg); }
 .lane .m.v { top: 0.15rem; bottom: 0.15rem; background: none; border: 1.5px solid var(--c); opacity: 0.8; }
+.lane .m.away { top: 0.15rem; bottom: 0.15rem; background: none; border: 1.5px solid var(--away); opacity: 0.8; }
 .lane .m.on { opacity: 1; }
 .lane .m:hover, .lane .m:focus-visible { opacity: 0.9; outline: 1px solid var(--ink); }
 #ticks { position: relative; height: 1.2rem; margin-left: 7.5rem; font: 0.7rem var(--sans); color: var(--soft); }
@@ -317,6 +319,9 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .stg.v { fill: none; stroke-dasharray: 3 2; }
 .stg.on { fill: var(--here); stroke: var(--here); fill-opacity: 1; stroke-width: 2.5; }
 .stg.prev { fill: var(--came); stroke: var(--came); fill-opacity: 1; stroke-width: 2; } /* where he came from */
+.stg.away { fill: none; stroke: var(--away); stroke-width: 2; } /* in the story, but not where the person was */
+.stg.away.on { fill: var(--away); fill-opacity: 0.35; stroke-width: 3; }
+.away-way { stroke: var(--away); stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; fill: none; opacity: 0.7; }
 .lbl { background: none; border: 0; box-shadow: none; padding: 0; font: 600 11px var(--sans); color: #222; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
 .lbl::before { display: none; }
 .nolabels .lbl { display: none; }
@@ -650,3 +655,6 @@ body.fs .invite { width: min(46rem, 100%); }
 body.fs .invite .iv-names { font-size: clamp(2.2rem, 6vh, 4.2rem); }
 body.fs .iv-small, body.fs .iv-when, body.fs .iv-where { font-size: 1.5rem; } body.fs .iv-cap { font-size: 1.2rem; }
 @media (max-width: 640px) { .iv-in { padding: 1.6rem 0.8rem 1.2rem; } .invite .iv-names, body.fs .invite .iv-names { font-size: 2rem; } }
+
+/* A place can't be a visit while it's elsewhere (forms/locations) */
+.check:has([name="elsewhere"]:checked) + .check:has([name="visit"]) { display: none; }

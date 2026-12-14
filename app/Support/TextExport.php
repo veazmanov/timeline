@@ -45,8 +45,9 @@ class TextExport
         $e = $g->first();
 
         return match ($e::type()) {
-            'locations' => $g->pluck('place')->join(', ').($e->visit ? ' (visit)' : '')
+            'locations' => $g->pluck('place')->join(', ').($e->elsewhere ? ' (elsewhere)' : ($e->visit ? ' (visit)' : ''))
                 .($g->count() === 1 && $e->modern ? ' · today '.$e->modern : ''),
+            'events' => $e->summaryLine().($e->elsewhere ? ' (elsewhere)' : ''),
             'publications' => $e->title.($e->title_translated ? " [{$e->title_translated}]" : ''),
             'quotes' => $e->citation(),
             'letters' => $e->summaryLine().($e->correspondent_place ? ' ('.$e->correspondent_place.')' : ''),
