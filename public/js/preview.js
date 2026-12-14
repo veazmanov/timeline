@@ -47,6 +47,7 @@
 
   let bookPage = 0; // the page of the book on show in the preview
   function render() {
+    let plates;
     const y = +val('year') || +val('start_year') || 0;
     let html = '';
     if (P.type === 'letters') {
@@ -68,21 +69,23 @@
         locator: x.querySelector('input[name$="[locator]"]')?.value.trim() || '', part: x.querySelector('select[name$="[part]"]')?.value || null })).filter(x => x.text);
       const e = { title: val('short_title') || val('title'), full: val('title'), translated: val('title_translated'), when: date(), caption: val('caption'), parts: ps, extracts: forParts(xs) };
       const part = ps[bookPage - 1];
-      const left = (part ? imgs.filter(im => im.part === part.id) : imgs.filter(im => !im.part))[0] || imgs.find(im => im.titlePage);
-      html = `<article class="book${left ? '' : ' single'}">
-        ${left ? `<section class="bk-page bk-left"><figure class="bk-plate${left.titlePage ? ' tp' : ''}"><div class="frame"><img src="${esc(left.url)}" alt=""></div><figcaption>${left.titlePage ? '<span class="n">Title page</span>' : esc(left.caption || '')}</figcaption></figure></section>` : ''}
+      plates = imgs.filter(im => part ? im.part === part.id : !im.part);
+      if (!plates.length) plates = imgs.filter(im => im.titlePage).slice(0, 1);
+      html = `<article class="book${plates.length ? '' : ' single'}">
+        ${plates.length ? '<section class="bk-page bk-left"></section>' : ''}
         <section class="bk-page bk-right">${bookPage ? window.Cards.bookPart(e, bookPage) : window.Cards.bookFront(e, { name: P.name, place: hisPlace(y) })}</section></article>`
         + (ps.length ? note('Click a heading (or Contents) to turn the page, as in Present.') : '');
     } else if (P.type === 'locations') {
-      const place = pick('place_id', 'place'), when = [...new Set([date('start_'), date('end_')].filter(Boolean))].join(' – '), away = ticked('elsewhere'); // the same date twice reads as one
+      const place = pick('place_id', 'place'), away = ticked('elsewhere'); // the same date twice reads as one
       const imgs = pictures(), ps = parts();
       const card = (title, caption, list) => (list.length || title) ? `<figure class="place-pics${title ? ' thing' : ''}">${title ? `<div class="pp-title">${rich(title)}</div>` : ''}${caption ? `<div class="pp-cap">${rich(caption)}</div>` : ''}
         ${list.length ? `<img class="main" src="${esc(list[0].url)}" alt=""><figcaption>${rich(list[0].caption || '')}${window.Cards.credit(list[0])}</figcaption>` : ''}${list.length > 1 ? `<div class="pp-thumbs">${list.map(im => `<span class="pp-thumb"><img src="${esc(im.url)}" alt=""></span>`).join('')}</div>` : ''}</figure>` : '';
       const own = imgs.filter(im => !im.part);
-      html = `<div class="map-corner pv-corner"><div class="caption">${window.Cards.placeCaption(place, when + (away ? '' : ageText(+val('start_year'), +val('end_year'))), val('caption'), '', away)}</div>${card('', '', own)}</div>`
+      html = `<div class="map-corner pv-corner"><div class="caption">${window.Cards.placeCaption(place, '', val('caption'), '', away)}</div>${card('', '', own)}</div>`
         + ps.map((p, i) => `<p class="pv-step">→ ${i + 1}</p><div class="map-corner pv-corner">${card(p.heading, p.caption, imgs.filter(im => im.part === p.id))}</div>`).join('');
     }
     box.querySelector('.pv-stage').innerHTML = html;
+    if (plates) window.Cards.bookPictures(box.querySelector('.book'), plates, i => window.Lightbox?.open(plates, i));
     box.querySelectorAll('.bk-right button[data-page]').forEach(b => b.onclick = () => { bookPage = +b.dataset.page; render(); });
   }
   let t;

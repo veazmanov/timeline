@@ -5,6 +5,7 @@
 @endphp
 <fieldset class="extracts">
   <legend>Extracts <span class="opt">optional</span></legend>
+  <p class="hint">Wrap words in ==double equals== to highlight them and mute the surrounding text. Works in both the passage and its translation.</p>
   <div class="extract-list">
     @foreach (array_values($rows) as $i => $x)
       @include('entries.forms._extract', ['i' => $i, 'x' => $x])

@@ -1,7 +1,7 @@
 {{-- Pictures for a place, life event, letter or book, by link only (e.g. WebP files on drive.vjbe.net). Each can
      have a caption and a source from the timeline's references; neither is required. --}}
 @php($imageSources = $subject->sources()->get())
-<fieldset class="photos">
+<fieldset class="photos" @if ($entry instanceof App\Models\Publication) data-book-pictures @endif>
   <legend>Pictures <span class="opt">optional</span></legend>
   @if ($entry->exists && $entry->images->isNotEmpty())
     <div class="photo-list" data-gallery>
@@ -50,6 +50,9 @@
       <label class="field loc"><span>Page, plate <span class="opt">optional</span></span>
         <input name="image_links_locator" value="{{ old('image_links_locator') }}" placeholder="plate 3"></label>
     </div>
+    @if ($entry instanceof App\Models\Publication)
+      <button type="button" class="secondary" data-new-reference @if ($newSource === 'new') hidden @endif>+ Add new picture source</button>
+    @endif
     <div class="source-new" data-source-new @if ($newSource !== 'new') hidden @endif>
       <label class="field"><span>Short form</span>
         <input name="image_links_source_short" value="{{ old('image_links_source_short') }}" placeholder="Wikimedia Commons"></label>

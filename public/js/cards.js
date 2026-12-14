@@ -60,8 +60,53 @@ window.Cards = (() => {
 
   // A book: an extract, the title page side (title, byline, caption, contents, extracts from the whole book),
   // and a part's own page.
-  const extract = x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}</blockquote>`;
+  const extract = x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig${hl(x.text)}">${rich(x.text)}</p>${x.translation ? `<p class="trans${hl(x.translation)}">${rich(x.translation)}</p>` : ''}</blockquote>`;
   const ofPart = (list, part) => (list || []).filter(x => (x.part ?? null) === part);
+  // Render after the right page's text. Headings and image credits can share
+  // a spread with two plates, but body text and contents need their own page.
+  function bookPictures(book, images, open) {
+    const left = book.querySelector('.bk-left'), right = book.querySelector('.bk-right');
+    if (!left) return;
+    const pair = images.length === 2 && !right.querySelector('.bk-note, .bk-extracts, .bk-toc, .bk-letters');
+    book.classList.toggle('paired', pair);
+    left.replaceChildren();
+    left.classList.toggle('empty', !images.length);
+    if (!images.length) return;
+    const numbered = images.filter(im => !im.titlePage).length > 1;
+    function plate(i) {
+      const im = images[i], figure = document.createElement('figure');
+      const label = im.titlePage ? 'Title page' : numbered ? `Fig. ${i + 1}` : '';
+      const caption = im.titlePage && /^title[ -]?page$/i.test((im.caption || '').trim()) ? '' : im.caption;
+      figure.className = 'bk-plate' + (im.titlePage ? ' tp' : '');
+      figure.innerHTML = `<div class="frame"><img src="${esc(im.url)}" alt="${esc(im.caption || label)}"></div>
+        <figcaption>${label ? `<span class="n">${label}</span>` : ''}${esc(caption)}${credit(im)}</figcaption>`;
+      figure.querySelector('img').onclick = () => open(i);
+      return figure;
+    }
+    left.append(plate(0));
+    if (pair) {
+      right.insertBefore(plate(1), right.querySelector('.bk-turn, .bk-private, .src, .ov-edit'));
+    } else if (images.length > 1) {
+      const strip = document.createElement('div');
+      strip.className = 'bk-thumbs';
+      strip.setAttribute('aria-label', 'Pictures');
+      images.forEach((im, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'bk-thumb' + (im.titlePage ? ' tp' : '') + (i ? '' : ' on');
+        button.title = im.caption || (im.titlePage ? 'Title page' : `Picture ${i + 1}`);
+        button.innerHTML = `<img src="${esc(im.url)}" alt="${esc(button.title)}">`;
+        button.onclick = () => {
+          left.firstElementChild.replaceWith(plate(i));
+          strip.querySelector('.on').classList.remove('on');
+          button.classList.add('on');
+        };
+        strip.append(button);
+      });
+      left.append(strip);
+    }
+  }
+
   function bookFront(e, ctx = {}) {
     const parts = e.parts || [], xs = ofPart(e.extracts, null);
     return `<h1><cite>${esc(e.full)}</cite></h1>
@@ -92,5 +137,5 @@ window.Cards = (() => {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dateLabel = (y, m, d, circa) => !y ? '' : (circa ? 'c. ' : '') + [m && d ? d : null, m ? MONTHS[m - 1] : null, y].filter(Boolean).join(' ');
 
-  return { esc, rich, hl, credit, letter, lit, event, extract, ofPart, bookFront, bookPart, placeCaption, dateLabel };
+  return { esc, rich, hl, credit, letter, lit, event, extract, ofPart, bookPictures, bookFront, bookPart, placeCaption, dateLabel };
 })();

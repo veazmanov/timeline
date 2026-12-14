@@ -7,7 +7,16 @@ document.addEventListener('change', e => {
   if (!sel) return;
   const box = sel.closest('fieldset').querySelector('[data-source-new], [data-pick-new]');
   box.hidden = sel.value !== 'new';
+  const add = sel.closest('fieldset').querySelector('[data-new-reference]');
+  if (add) add.hidden = !box.hidden;
   if (!box.hidden) box.querySelector('input').focus();
+});
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-new-reference]');
+  if (!button) return;
+  const select = button.closest('fieldset').querySelector('[data-source-select]');
+  select.value = 'new';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
 });
 // An event's kind: show (and send) the fields of the one picked.
 document.addEventListener('change', e => {

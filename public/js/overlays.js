@@ -127,35 +127,10 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
     o.innerHTML = `<article class="book${closed ? ' closed' : ''}${hasPictures ? '' : ' single'}" role="dialog" aria-modal="false" aria-label="${esc(e.title)}" data-page="0" data-pages="${parts.length}">
       <button class="bk-close ov-close" aria-label="Close">×</button>
       <div class="bk-cover" role="button" tabindex="0" aria-label="Open"><div class="ct">${esc(e.title)}</div><div class="ca">${esc(D.name || '')}</div><div class="cy">${esc(e.when)}</div></div>
-      ${hasPictures ? `<section class="bk-page bk-left"><figure class="bk-plate"><div class="frame"><img alt=""></div><figcaption></figcaption></figure><div class="bk-thumbs" aria-label="Pictures"></div></section>` : ''}
+      ${hasPictures ? '<section class="bk-page bk-left"></section>' : ''}
       <section class="bk-page bk-right"></section></article>`;
     const book = o.querySelector('.book'), cover = book.querySelector('.bk-cover');
     const of = Cards.ofPart;
-
-    // The pictures on the left-hand page: the title page first, then numbered figures; click one for full screen.
-    let shown = [], at = 0;
-    function pictures(imgs) {
-      if (!hasPictures) return;
-      shown = imgs.length ? imgs : (e.images || []).filter(im => im.titlePage).slice(0, 1); // nothing for this part: the title page
-      const figs = shown.filter(im => !im.titlePage).length;
-      const label = (im, i) => im.titlePage ? '<span class="n">Title page</span>'
-        : figs > 1 ? `<span class="n">Fig. ${i + 1 - (shown[0].titlePage ? 1 : 0)}</span>` : '';
-      const show = i => {
-        at = i; const im = shown[i];
-        book.querySelector('.bk-plate').classList.toggle('tp', !!im.titlePage);
-        book.querySelector('.bk-plate img').src = im.url;
-        book.querySelector('.bk-plate img').alt = im.caption || (im.titlePage ? 'Title page' : '');
-        const cap = im.titlePage && /^title[ -]?page$/i.test((im.caption || '').trim()) ? '' : esc(im.caption || '');
-        book.querySelector('.bk-plate figcaption').innerHTML = label(im, i) + cap + Cards.credit(im);
-        book.querySelectorAll('.bk-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
-      };
-      book.querySelector('.bk-left').classList.toggle('empty', !shown.length);
-      book.querySelector('.bk-thumbs').innerHTML = shown.length > 1 ? shown.map((im, i) =>
-        `<button class="bk-thumb${im.titlePage ? ' tp' : ''}" data-i="${i}" title="${esc(im.titlePage ? 'Title page' : im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('') : '';
-      book.querySelectorAll('.bk-thumb').forEach(b => b.onclick = () => show(+b.dataset.i));
-      if (shown.length) show(0);
-    }
-    book.querySelector('.bk-plate img')?.addEventListener('click', () => window.Lightbox?.open(shown, at)); // full screen, from the one showing
 
     // Page 0: the title, the contents, what belongs to the book as a whole. Page k: part k.
     function turn(k) {
@@ -163,19 +138,20 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
       const right = book.querySelector('.bk-right'), part = parts[k - 1];
       right.classList.remove('turn'); void right.offsetWidth; right.classList.add('turn');
       if (!part) {
-        pictures(book.pageImgs = of(e.images, null));
         right.innerHTML = `${Cards.bookFront(e, { name: D.name, place })}
           ${D.editing && e.note ? `<p class="bk-private">${rich(e.note)}</p>` : ''}
           ${inside.length ? `<div class="bk-letters"><h2>${inside.length > 1 ? 'Letters' : 'A letter'}</h2>${inside.map(l =>
             `<details class="bk-letter"><summary><span class="who">${esc(l.title)}${l.place ? `, ${esc(l.place)}` : ''}</span> <span class="when">${esc(l.when)}</span>${l.caption ? `<span class="cap">${rich(l.caption)}</span>` : ''}</summary>
              <div class="sheet in-book" data-letter="${l.id}">${letterSheet(l, true)}</div></details>`).join('')}</div>` : ''}
-          ${D.editing && e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}
+          ${D.editing ? `<p class="src bk-source">${e.reference ? rich(e.reference) + ' · ' : ''}<a href="${editHref(st.kind, e.id)}#book-source">${e.reference ? 'Edit source' : '+ Add source'}</a></p>` : ''}
           ${D.editing ? `<p class="ov-edit">${e.url ? `<a href="${esc(e.url)}" rel="noopener">link</a> · ` : ''}<a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}`;
         right.querySelectorAll('[data-letter]').forEach(el => wireThumbs(el, letterById(+el.dataset.letter)?.images || []));
       } else {
-        pictures(book.pageImgs = of(e.images, part.id));
         right.innerHTML = Cards.bookPart(e, k);
       }
+      book.pageImgs = of(e.images, part?.id ?? null);
+      const images = book.pageImgs.length ? book.pageImgs : (e.images || []).filter(im => im.titlePage).slice(0, 1);
+      Cards.bookPictures(book, images, i => window.Lightbox?.open(images, i));
       right.scrollTop = 0;
       right.querySelectorAll('button[data-page]').forEach(b => b.onclick = () => turn(+b.dataset.page));
     }

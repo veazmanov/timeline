@@ -77,3 +77,19 @@ it('edits, merges and deletes references in one place', function () {
     $this->s->delete();
     expect(Source::count())->toBe(0);
 });
+
+it('offers a direct source action on a book and saves a new reference with its page', function () {
+    $this->s->sources()->create(['short' => 'Existing reference']);
+    $this->get(($this->u)('/publications/new'))->assertOk()
+        ->assertSee('id="book-source"', false)->assertSee('+ Add new source')
+        ->assertSee('+ Add new picture source')->assertSee('==double equals==');
+    $this->post(($this->u)('/publications'), [
+        'year' => 1609, 'title' => 'Astronomia nova', 'source_id' => 'new',
+        'source_short' => 'Catalogue', 'source_locator' => 'p. 12',
+        'extracts' => [['text' => 'A ==marked== passage.', 'translation' => 'A ==translation==.']],
+    ])->assertSessionHasNoErrors();
+
+    $book = $this->s->publications()->sole();
+    expect($book->citation())->toBe('Catalogue, p. 12')
+        ->and($book->extracts()->sole()->text)->toBe('A ==marked== passage.');
+});

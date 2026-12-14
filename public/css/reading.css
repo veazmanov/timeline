@@ -46,13 +46,16 @@
 .bk-byline { margin: .7rem 0 0; font-size: .98rem; } .bk-byline span { color: var(--soft); }
 .bk-note { margin: 1.4rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 1.08rem; line-height: 1.5; max-width: 32em; }
 .bk-private { margin: .8rem 0 0; font-size: .95rem; color: var(--soft); }
-.bk-extracts h2 { margin: 1.8rem 0 .9rem; font-weight: 400; font-size: .95rem; font-variant: all-small-caps; letter-spacing: .08em; color: var(--soft); }
+.bk-extracts { margin-top: 1.8rem; padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.bk-extracts h2 { margin: 0 0 .9rem; font-weight: 400; font-size: .95rem; font-variant: all-small-caps; letter-spacing: .08em; color: var(--soft); }
 .bk-extract { display: grid; grid-template-columns: 4.4rem 1fr; gap: 0 1rem; margin: 0 0 1.15rem; padding: 0; border: 0; }
 .bk-extract .loc { grid-column: 1; grid-row: 1 / span 2; padding-top: .2rem; font-size: .8rem; line-height: 1.3; color: var(--soft); text-align: right; }
-.bk-extract p { margin: 0; grid-column: 2; }
+.bk-extract p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; grid-column: 2; }
 .bk-extract:not(:has(.loc)) p { grid-column: 1 / -1; } /* nothing in the margin: use the full measure */
-.bk-extract .orig { font-style: italic; font-size: 1.04rem; line-height: 1.5; }
-.bk-extract .trans { margin-top: .25rem; font-size: .96rem; line-height: 1.45; color: var(--soft); }
+.bk-extract .orig { font-style: normal; font-size: 1.08rem; line-height: 1.55; }
+.bk-extract .trans { margin-top: .65rem; font-size: .96rem; line-height: 1.45; color: var(--soft); }
+.bk-extract p.has-hl { color: color-mix(in srgb, var(--ink) 45%, var(--bg)); }
+.bk-extract p.has-hl mark { color: var(--ink); }
 .book .ov-edit { margin-top: 1.4rem; }
 /* a small page: the "where" goes above its extract rather than in the margin */
 @container (max-width: 300px) {
@@ -173,3 +176,25 @@ body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.55rem; } bod
 body.fs .lit { width: min(60rem, 100%); padding: 4rem 5rem 3rem; }
 body.fs .lit-q { font-size: 2.2rem; } body.fs .lit-cite { font-size: 1.35rem; } body.fs .lit-full { font-size: 1.05rem; }
 @media (max-width: 700px) { .lit { padding: 2rem 1.4rem; } .lit-q { font-size: 1.3rem; } .lit-q::before { display: none; } }
+
+/* Facing plates keep the running title and navigation on the right. */
+.book.paired .bk-right { display: flex; flex-direction: column; }
+.book.paired .bk-right > :not(.bk-plate) { flex-shrink: 0; }
+.book.paired .bk-right h1 { font-size: clamp(1.05rem, 5cqw, 1.5rem); margin: .4rem 0 0; }
+.book.paired .bk-right .bk-plate { min-height: 12rem; margin-top: 1rem; }
+.book.paired .bk-turn { margin-top: 1rem; }
+.book .bk-source { font: 1rem/1.5 var(--sans); }
+#book-source { scroll-margin-top: 5rem; padding: 1rem; background: var(--panel); }
+#book-source:target { outline: 2px solid var(--link); }
+#book-source legend { font: 1.3rem var(--serif); color: var(--ink); }
+.source-guide { margin: 0 0 .8rem; }
+[data-new-reference] { margin-top: .8rem; }
+#book-source .field, [data-book-pictures] .field { min-width: 0; }
+#book-source .field > span, [data-book-pictures] .field > span { font-size: .95rem; }
+[data-book-pictures] .photo-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+[data-book-pictures] .photo { width: auto; min-width: 0; padding: .8rem; gap: .5rem; border: 1px solid var(--line); border-radius: 6px; }
+[data-book-pictures] .photo img { height: 10rem; object-fit: contain; }
+[data-book-pictures] .photo .img-source { flex-direction: column; font: .9rem var(--sans); }
+[data-book-pictures] .photo .img-source select, [data-book-pictures] .photo input:not([type=radio]) {
+  width: 100%; flex: none; font-size: 1rem; padding: .45rem;
+}
