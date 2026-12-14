@@ -104,7 +104,7 @@
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.visit ? ' v' : '') })
     .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
-    .on('click', () => { setT(s.a + EPS, 'frame'); syncStep(); }).addTo(map));
+    .on('click', () => toPlace(s.a)).addTo(map));
   const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
   if (L_.length) {
     map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15)); // start with the whole life
@@ -195,7 +195,7 @@
     if (D.editing && D.editUrls && type) { location.href = editHref(type, +id); return; }
     const j = steps.findIndex(st => st.key === b.dataset.k);
     if (j >= 0 && steps[j].kind !== 'place') return go(j);
-    const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame'); syncStep();
+    toPlace(byKey[b.dataset.k].a);
   });
 
   // ---------- caption ----------
@@ -250,6 +250,14 @@
     }
   });
   // After a click on the map or a track: the current step is the last one at or before the date.
+  // A click on a place (its dot, or its mark on the track) goes to that place's own step, not to whatever else
+  // shares its date (secondary lit about Linz, say), so the edit button then edits the place.
+  function toPlace(a) {
+    let j = -1;
+    steps.forEach((st, i) => { if (st.kind === 'place' && st.a <= a + 1e-6) j = i; });
+    if (j >= 0 && steps[j].a > a - 1e-6) return go(j);
+    setT(a + EPS, 'frame'); syncStep();
+  }
   function syncStep() {
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
     placeAt = 0; showPlace(locate(t));
