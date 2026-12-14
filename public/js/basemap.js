@@ -120,16 +120,24 @@ window.createBaseMap = function (D) {
             const segment = L.LineUtil.clipSegment(points[i], points[i+1], view);
             if (!segment) continue;
             const [a, end] = segment;
-            let b = end, length = a.distanceTo(b);
+            let b = end, length = a.distanceTo(b), last = i + 1;
             // Join short segments only when their chord follows the water.
             for (let j = i + 2; length < width && j < points.length && view.contains(b); j++) {
               length += b.distanceTo(points[j]);
               b = points[j];
+              last = j;
             }
             const chord = a.distanceTo(b);
             if (chord < width || chord < 0.92 * length) continue;
             const dir = b.subtract(a).divideBy(b.x < a.x ? -chord : chord);
-            const center = a.add(b).divideBy(2).add(L.point(dir.y, -dir.x).multiplyBy(10));
+            // The midpoint of a chord can lie well inland on a bend.
+            const mid = a.add(b).divideBy(2);
+            let anchor = L.LineUtil.closestPointOnSegment(mid, a, end);
+            for (let j = i + 1; j < last; j++) {
+              const point = L.LineUtil.closestPointOnSegment(mid, points[j], points[j + 1]);
+              if (point.distanceTo(mid) < anchor.distanceTo(mid)) anchor = point;
+            }
+            const center = anchor.add(L.point(dir.y, -dir.x).multiplyBy(10));
             const half = L.point(Math.abs(dir.x), Math.abs(dir.y)).multiplyBy(width/2).add([8, 10]);
             const box = L.bounds(center.subtract(half), center.add(half));
             if (!view.contains(box) || occupied.some(r => r.intersects(box))) continue;
@@ -138,11 +146,15 @@ window.createBaseMap = function (D) {
           }
         }
         if (!best) continue;
-        const marker = L.marker(map.containerPointToLatLng(best.center), {
+        // Leaflet translates the marker. Only rotate its child so the
+        // translation itself never rotates around the map pane origin.
+        const text = document.createElement('span');
+        text.textContent = name;
+        text.style.transform = `rotate(${best.angle}rad)`;
+        L.marker(map.containerPointToLatLng(best.center), {
           pane: riverPane, interactive: false, keyboard: false,
-          icon: L.divIcon({ className: 'ne-river-name', html: esc(name), iconSize: null }),
+          icon: L.divIcon({ className: 'ne-river-name', html: text, iconSize: null }),
         }).addTo(riverNames);
-        marker.getElement().style.rotate = best.angle + 'rad';
         occupied.push(best.box);
         seen.add(name);
       }

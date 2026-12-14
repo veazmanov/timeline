@@ -146,6 +146,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
   translate: -50% -50%; font: italic 0.88rem var(--serif); letter-spacing: 0.06em;
   color: #386c7c; text-shadow: 0 0 2px var(--land), 0 0 4px var(--land);
 }
+.ne-river-name > span { display: block; }
 :root[data-theme="dark"] .ne-river-name { color: #95c7d7; }
 .hidenames .ne-river-name, .hidenames .ne-state { display: none; }
 .hidenames .lbl, .lbl.ahead { display: none; }
