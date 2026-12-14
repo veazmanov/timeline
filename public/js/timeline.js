@@ -47,7 +47,16 @@
   // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
   // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function frame(loc) {
+  // Reserve space in the camera framing only. The map itself stays full width.
+  function placePadding() {
+    const { x: width, y: height } = map.getSize();
+    const margin = Math.min(70, width / 10), vertical = Math.min(70, height / 5);
+    const picture = $('place-pics');
+    const edge = picture.hidden ? 0 : picture.getBoundingClientRect().right - $('map').getBoundingClientRect().left;
+    const left = Math.min(width * 0.72, Math.max(width / 3 + margin, edge + 18));
+    return { paddingTopLeft: [left, vertical], paddingBottomRight: [margin, vertical] };
+  }
+  function frame(loc, animate = !reduce) {
     if (!loc && !away) return;
     let pts;
     if (away) pts = [away, ...(placed(loc) ? [loc] : [])];
@@ -60,8 +69,10 @@
     // "How much of the map to show" on the place's form: each step wider doubles it.
     const out = Math.max(0, ...(away ? [away] : loc.group || []).map(s => s.zoomOut || 0));
     const b = L.latLngBounds(pts.map(p => [p.lat, p.lon])).pad((2 ** out - 1) / 2);
-    const opts = { padding: [70, 70], maxZoom: 8 - out };
-    reduce ? map.fitBounds(b, { ...opts, animate: false }) : map.flyToBounds(b, { ...opts, duration: 0.7 });
+    const opts = { ...placePadding(), maxZoom: 8 - out };
+    map.stop();
+    if (animate) map.flyToBounds(b, { ...opts, duration: 0.7 });
+    else map.fitBounds(b, { ...opts, animate: false });
   }
   const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);
   map.on('zoomend', labels); labels();
@@ -197,14 +208,29 @@
     animate && !reduce ? map.flyToBounds(EMPIRE, { ...opts, duration: 0.7 }) : map.fitBounds(EMPIRE, { ...opts, animate: false });
   }
   function showEmpire(animate) {
-    closeOverlay(); setT(D.t0); // the tracks wait at the start; nowhere in particular is marked on the map
+    closeOverlay(false); setT(D.t0); // the tracks wait at the start; nowhere in particular is marked on the map
     dots.forEach(d => { d.getElement()?.classList.remove('on', 'prev'); d.getTooltip()?.getElement()?.classList.add('ahead'); });
     route.setLatLngs([]); placeCard(null);
     $('caption').innerHTML = Cards.placeCaption('The Holy Roman Empire', 'c. 1600', '');
     history.replaceState(null, '', '#empire'); // so a reload opens here again
     frameEmpire(animate);
   }
-  map.on('resize', () => onEmpire() && frameEmpire(false)); // all of it still, after going fullscreen or folding the bar
+  function reframePlace() {
+    if (!$('overlay').hidden || onEmpire()) return;
+    frame(locate(t), false);
+  }
+  map.on('resize', () => {
+    if (onEmpire()) frameEmpire(false);
+    else if (!$('overlay').hidden && steps[si]?.kind === 'letters') drawLetterWay(steps[si].e, false);
+    else reframePlace();
+  });
+  // A new picture can become wider after it loads, particularly on phones.
+  new ResizeObserver(() => {
+    const picture = $('place-pics');
+    if (picture.hidden || !$('overlay').hidden || onEmpire()) return;
+    const edge = picture.getBoundingClientRect().right - $('map').getBoundingClientRect().left;
+    if (edge + 18 > map.getSize().x / 3 + Math.min(70, map.getSize().x / 10)) reframePlace();
+  }).observe($('place-pics'));
 
   function go(j) {
     if (j < 0 || j >= steps.length) return;
@@ -215,7 +241,7 @@
     placeAt = st.kind === 'place' && back ? thingsAt(sceneOf(st.s, st.a + EPS)).things.length : 0; // back into a place: its last thing
     $('map').classList.toggle('empire', onEmpire());
     if (onEmpire()) showEmpire(!opening);
-    else if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
+    else if (st.kind === 'place') { closeOverlay(false); setT(st.a + EPS, 'frame'); }
     else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
     showPos(); quickEditLink();
   }
@@ -247,7 +273,7 @@
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
     $('map').classList.toggle('empire', onEmpire());
     placeAt = 0; showPlace(locate(t));
-    closeOverlay(); showPos(); quickEditLink();
+    closeOverlay(false); reframePlace(); showPos(); quickEditLink();
   }
   function showPos() {
     $('pos').textContent = steps.length ? `${si + 1} of ${steps.length}` : '';
@@ -322,8 +348,8 @@
     setTimeout(() => map.invalidateSize(), 100);
   });
 
-  const { openOverlay, closeOverlay, openCover } = window.createOverlays({
-    D, $, map, locate, reduce, age, EPS, editHref, inShow,
+  const { openOverlay, closeOverlay, openCover, drawLetterWay } = window.createOverlays({
+    D, $, map, locate, reduce, age, EPS, editHref, inShow, reframePlace,
   });
 
   // ---------- what's shown at a place: its own pictures, then each of its things to show ----------
@@ -405,10 +431,6 @@
       active.add('locations' + away.id);
     }
     awayLine.setLatLngs(away && placed(loc) ? [[loc.lat, loc.lon], [away.lat, away.lon]] : []);
-    if (loc || away) {
-      if (mode === 'frame') frame(loc);
-      else if (loc && mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
-    }
     // Keep the destination prominent and the departure label subdued.
     const named = new Set(!loc || (away && !placed(loc)) ? [] : loc.kind === 'travel' ? [loc.from.id, loc.to.id] : loc.group.map(x => x.id));
     if (away) named.add(away.id);
@@ -439,6 +461,7 @@
     $('caption').hidden = !D.editing && !where && !onEmpire();
     $('caption').innerHTML = Cards.placeCaption(where, D.editing ? when : '', caps.join(' · '), links, !!away);
     showPlace(sc);
+    if (mode === 'frame') frame(loc);
     history.replaceState(null, '', '#' + (away ? 'locations' + away.id : t.toFixed(3)));
   }
 

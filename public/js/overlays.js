@@ -1,4 +1,4 @@
-window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHref, inShow }) {
+window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHref, inShow, reframePlace }) {
   const { esc, rich } = window.Cards;
   const letterLine = L.layerGroup().addTo(map); // a letter's way: from where it was written to where it went
 
@@ -58,14 +58,26 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
   }
   // The letter's way on the map: a line from where it was written to where it went, the sheet moved to the right
   // so the map shows beside it. His end is the "sent from" place, else where he was living then.
-  function drawLetterWay(l) {
+  function drawLetterWay(l, animate = !reduce) {
     letterLine.clearLayers();
     const o = $('overlay'), wide = $('mapbox').clientWidth > 900;
     const here = locate(l.a), home = here?.kind === 'at' ? here.group[0] : here?.kind === 'travel' ? here.from : null;
     const his = l.sentLat != null && l.direction !== 'received' ? { lat: l.sentLat, lon: l.sentLon, name: l.sentFrom } : home && { lat: home.lat, lon: home.lon, name: home.place };
     const theirs = l.lat != null ? { lat: l.lat, lon: l.lon, name: l.place } : null;
     o.classList.toggle('with-way', !!(wide && his && theirs));
-    if (!his || !theirs || (Math.abs(his.lat - theirs.lat) < 1e-4 && Math.abs(his.lon - theirs.lon) < 1e-4)) return;
+    if (!his || !theirs) return;
+    if (wide) {
+      // Keep the home city clear of the picture area and both ends clear of the sheet.
+      const width = map.getSize().x;
+      const sheet = o.querySelector('.sheet').getBoundingClientRect().left - $('map').getBoundingClientRect().left;
+      const points = [his, theirs, home].filter(Boolean).map(p => [p.lat, p.lon]);
+      const bounds = L.latLngBounds(points);
+      const opts = { paddingTopLeft: [width / 3 + 16, 90], paddingBottomRight: [width - sheet + 28, 60], maxZoom: 8 };
+      map.stop();
+      if (!animate) map.fitBounds(bounds, { ...opts, animate: false });
+      else map.flyToBounds(bounds, { ...opts, duration: 0.7 });
+    }
+    if (Math.abs(his.lat - theirs.lat) < 1e-4 && Math.abs(his.lon - theirs.lon) < 1e-4) return;
     const [a, b] = l.direction === 'received' ? [theirs, his] : [his, theirs];
     // a gentle arc: a quadratic curve through a point lifted off the middle
     const mid = [(a.lat + b.lat) / 2 + (b.lon - a.lon) * 0.15, (a.lon + b.lon) / 2 - (b.lat - a.lat) * 0.15];
@@ -80,11 +92,6 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
     // an arrowhead two-thirds of the way along, pointing the way the letter went
     const [p1, p2] = [pts[21], pts[23]], ang = Math.atan2(-(p2[0] - p1[0]), (p2[1] - p1[1]) * Math.cos(p1[0] * Math.PI / 180)) * 180 / Math.PI;
     L.marker(pts[22], { interactive: false, icon: L.divIcon({ className: 'letter-arrow', html: `<span style="transform:rotate(${ang}deg)">➤</span>`, iconSize: [18, 18] }) }).addTo(letterLine);
-    if (wide) { // both ends in view, in the part of the map the sheet leaves free
-      const w = $('mapbox').clientWidth, sheet = o.querySelector('.sheet')?.offsetWidth || w / 2;
-      map.stop();
-      map.flyToBounds(L.latLngBounds([[a.lat, a.lon], [b.lat, b.lon]]), { paddingTopLeft: [60, 90], paddingBottomRight: [Math.min(sheet + 60, w * 0.7), 60], maxZoom: 8, duration: reduce ? 0 : 0.7 });
-    }
   }
   // ---------- secondary literature: the passage, large, with its citation as a footnote ----------
   function openLit(st) {
@@ -165,7 +172,14 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
     if (closed) cover.focus({ preventScroll: true });
   }
   function openCover(book) { book.classList.remove('closed'); }
-  function closeOverlay() { $('overlay').hidden = true; $('overlay').classList.remove('with-way'); $('tl').classList.remove('reading-book'); letterLine.clearLayers(); }
+  function closeOverlay(restore = true) {
+    const overlay = $('overlay'), wasOpen = !overlay.hidden;
+    overlay.hidden = true;
+    overlay.classList.remove('with-way');
+    $('tl').classList.remove('reading-book');
+    letterLine.clearLayers();
+    if (wasOpen && restore) reframePlace();
+  }
 
-  return { openOverlay, closeOverlay, openCover };
+  return { openOverlay, closeOverlay, openCover, drawLetterWay };
 };
