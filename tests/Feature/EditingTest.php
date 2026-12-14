@@ -629,8 +629,17 @@ it('has weddings: a life event with two names, shown as an invitation', function
     $undo('deleted');
     expect($w->fresh()->only(['kind', 'name_2', 'place']))->toBe(['kind' => 'wedding', 'name_2' => 'Susanna Reuttinger', 'place' => 'Eferding']);
 
+    // a date that isn't certain: on the invitation, in the lists, History and the download
+    $this->get(($this->u)('/events/'.$w->id.'/edit'))->assertSee('name="circa" value="1"', false);
+    $this->put(($this->u)('/events/'.$w->id), ['year' => 1613, 'month' => 4, 'day' => '', 'circa' => '1', 'kind' => 'wedding', 'name_1' => 'Johannes Kepler', 'name_2' => 'Susanna Reuttinger', 'present' => '1'])->assertSessionHasNoErrors();
+    expect($this->s->fresh()->toTimeline()['tracks']['events'][0]['when'])->toBe('c. Apr 1613');
+    $this->get(($this->u)('/events/'.$w->id.'/edit'))->assertSee('name="circa" value="1" checked', false);
+    foreach (['/edit', '/history', '/download.txt'] as $page) {
+        $this->get(($this->u)($page))->assertSee('c. Apr 1613');
+    }
+
     // other events still need to say what happened; a suggestions file can have weddings too
     $this->post(($this->u)('/events'), ['year' => 1611])->assertSessionHasErrors('title');
-    $this->post(($this->u)('/suggestions'), ['json' => json_encode([['type' => 'wedding', 'date' => '1597-04-27', 'name_1' => 'Johannes Kepler', 'name_2' => 'Barbara Müller']])]);
-    expect(App\Models\LifeEvent::withSuggestions()->where('suggested', true)->sole()->title)->toBe('Wedding of Johannes Kepler and Barbara Müller');
+    $this->post(($this->u)('/suggestions'), ['json' => json_encode([['type' => 'wedding', 'date' => 'c. 1597-04-27', 'name_1' => 'Johannes Kepler', 'name_2' => 'Barbara Müller']])]);
+    expect(App\Models\LifeEvent::withSuggestions()->where('suggested', true)->sole())->title->toBe('Wedding of Johannes Kepler and Barbara Müller')->dateLabel()->toBe('c. 27 Apr 1597');
 });

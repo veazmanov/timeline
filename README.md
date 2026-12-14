@@ -6,7 +6,7 @@ there are four kinds of entry:
 | Type | Date | Other fields |
 |---|---|---|
 | **Location** | start and end | place, today's name, lat/lon, visit?, label side, note, source |
-| **Life event** | one | what happened, or for a **wedding** the two names and the place (shown as an invitation), note, caption, source |
+| **Life event** | one (can be circa) | what happened, or for a **wedding** the two names and the place (shown as an invitation), note, caption, source |
 | **Letter** | one | sent/received, correspondent, summary, reference, link |
 | **Publication** | one | title, short title, note, link |
 | **Quote** (secondary literature) | one | quote, source (full), source (short, Chicago shortened), note |

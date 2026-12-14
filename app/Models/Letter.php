@@ -41,12 +41,6 @@ class Letter extends Entry
         return 'letter';
     }
 
-    /** "c. 1613" when the date is a guess. */
-    public function dateLabel(): string
-    {
-        return ($this->circa ? 'c. ' : '').parent::dateLabel();
-    }
-
     public static function fieldRules(): array
     {
         return [

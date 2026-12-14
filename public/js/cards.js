@@ -45,10 +45,10 @@ window.Cards = (() => {
   const gallery = imgs => `${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${rich(imgs[0].caption || '')}${credit(imgs[0])}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}`;
 
-  // A wedding: an invitation, with the two names large, then the date in full and the place.
+  // A wedding: an invitation, with the two names large, then the date in full ("circa April 1613") and the place.
   const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function wedding(e) {
-    const when = String(e.when || '').replace(/[A-Z][a-z]{2}/, m => FULL.find(x => x.startsWith(m)) || m);
+    const when = String(e.when || '').replace(/^c\. /, 'circa ').replace(/[A-Z][a-z]{2}/, m => FULL.find(x => x.startsWith(m)) || m);
     return `<div class="iv-in"><p class="iv-small">The wedding of</p>
       <h2 class="iv-names"><span>${esc(e.name1)}</span><i>&amp;</i><span>${esc(e.name2)}</span></h2>
       <p class="iv-orn" aria-hidden="true">❦</p>

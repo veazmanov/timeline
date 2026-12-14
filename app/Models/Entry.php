@@ -88,9 +88,10 @@ abstract class Entry extends Model
         return round($this->sort_at ?? $this->span()[0], 8); // rounded: a stored key comes back a hair off the date it copied
     }
 
+    /** "c. 1613" when the date is a guess (letters and life events can say so). */
     public function dateLabel(): string
     {
-        return $this->date()->label();
+        return ($this->circa ? 'c. ' : '').$this->date()->label();
     }
 
     public function scopeChronological(Builder $q): Builder

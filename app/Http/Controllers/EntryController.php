@@ -33,7 +33,7 @@ class EntryController extends Controller
         if ($class::hasPresentFlag()) {
             $request->merge(['present' => $request->boolean('present')]);
         }
-        if ($class::type() === 'letters') {
+        if (array_key_exists('circa', $class::fieldRules())) {
             $request->merge(['circa' => $request->boolean('circa')]);
         }
         $photos = method_exists($class, 'images') ? [

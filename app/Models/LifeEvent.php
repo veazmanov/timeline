@@ -10,9 +10,9 @@ class LifeEvent extends Entry
 {
     use HasImages, HasSource;
 
-    protected $fillable = ['source_id', 'source_locator', 'year', 'month', 'day', 'kind', 'name_1', 'name_2', 'place', 'title', 'note', 'caption', 'present'];
+    protected $fillable = ['source_id', 'source_locator', 'year', 'month', 'day', 'kind', 'name_1', 'name_2', 'place', 'title', 'note', 'caption', 'present', 'circa'];
 
-    protected $casts = ['present' => 'boolean'];
+    protected $casts = ['present' => 'boolean', 'circa' => 'boolean'];
 
     protected static function booted(): void
     {
@@ -53,6 +53,7 @@ class LifeEvent extends Entry
             'note' => ['nullable', 'string', 'max:10000'],
             'caption' => ['nullable', 'string', 'max:500'],
             'present' => ['boolean'],
+            'circa' => ['boolean'],
         ];
     }
 

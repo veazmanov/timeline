@@ -58,7 +58,7 @@
       html = `<article class="lit">${window.Cards.lit({ when: date(), text: val('text'), source_short: s })}</article>`;
     } else if (P.type === 'events') {
       const kind = val('kind');
-      html = `<div class="${kind === 'wedding' ? 'invite' : 'ov-panel t-events'}">${window.Cards.event({ kind, name1: val('name_1'), name2: val('name_2'), place: val('place'), when: date(), title: val('title'), caption: val('caption'), images: pictures() }, ageText(y))}</div>`;
+      html = `<div class="${kind === 'wedding' ? 'invite' : 'ov-panel t-events'}">${window.Cards.event({ kind, name1: val('name_1'), name2: val('name_2'), place: val('place'), when: date('', circa()), title: val('title'), caption: val('caption'), images: pictures() }, ageText(y))}</div>`;
     } else if (P.type === 'publications') {
       const ps = parts(), imgs = pictures();
       bookPage = Math.min(bookPage, ps.length);

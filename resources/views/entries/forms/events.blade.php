@@ -1,4 +1,4 @@
-<x-date-input label="Date" :model="$entry" />
+<x-date-input label="Date" :model="$entry" :circa="true" />
 @php($wedding = old('kind', $entry->kind) === 'wedding')
 <fieldset class="radios">
   <legend>Kind</legend>

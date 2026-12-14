@@ -64,8 +64,8 @@ class SuggestionController extends Controller
             return [$p.'year' => $d->year, $p.'month' => $d->month, $p.'day' => $d->day];
         };
 
-        // "c. 1613" (or "ca."/"circa") for a letter: an approximate date
-        if ($type === 'letters' && is_string($item['date'] ?? null) && preg_match('/^\s*(c\.|ca\.|circa)\s*/i', $item['date'], $m)) {
+        // "c. 1613" (or "ca."/"circa") for a letter, life event or wedding: an approximate date
+        if (array_key_exists('circa', $class::fieldRules()) && is_string($item['date'] ?? null) && preg_match('/^\s*(c\.|ca\.|circa)\s*/i', $item['date'], $m)) {
             $item['date'] = substr($item['date'], strlen($m[0]));
             $item['circa'] = true;
         }
