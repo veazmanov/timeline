@@ -7,6 +7,7 @@
   <div class="adders">
     @foreach (App\Models\Subject::TYPES as $type => $class)
       <a class="addbtn t-{{ $type }}" href="{{ route('entries.create', [$subject, $type]) }}">+ {{ ucfirst($class::label()) }}</a>
+      @if ($type === 'events')<a class="addbtn t-events" href="{{ route('entries.create', [$subject, 'events', 'kind' => 'wedding']) }}">+ Wedding</a>@endif
     @endforeach
   </div>
 

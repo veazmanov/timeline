@@ -19,7 +19,7 @@ class SuggestionController extends Controller
 {
     private const TYPES = [
         'location' => 'locations', 'locations' => 'locations', 'stay' => 'locations',
-        'event' => 'events', 'events' => 'events', 'life event' => 'events',
+        'event' => 'events', 'events' => 'events', 'life event' => 'events', 'wedding' => 'events',
         'letter' => 'letters', 'letters' => 'letters',
         'publication' => 'publications', 'publications' => 'publications', 'book' => 'publications',
         'quote' => 'quotes', 'quotes' => 'quotes', 'secondary lit' => 'quotes', 'secondary literature' => 'quotes',
@@ -68,6 +68,9 @@ class SuggestionController extends Controller
         if ($type === 'letters' && is_string($item['date'] ?? null) && preg_match('/^\s*(c\.|ca\.|circa)\s*/i', $item['date'], $m)) {
             $item['date'] = substr($item['date'], strlen($m[0]));
             $item['circa'] = true;
+        }
+        if (strtolower(trim($item['type'])) === 'wedding') { // {"type": "wedding", "date": …, "name_1": …, "name_2": …, "place": …}
+            $item['kind'] = 'wedding';
         }
         $fields = collect($item)->except(['type', 'date', 'from', 'to', 'source', 'source_full', 'page', 'images', 'extracts', 'parts'])->all();
         $fields += $type === 'locations' ? $date($item['from'] ?? null, 'start_') + $date($item['to'] ?? $item['from'] ?? null, 'end_') : $date($item['date'] ?? null);

@@ -369,7 +369,7 @@
   // A life event: a card with its age, caption and pictures.
   function openEvent(st) {
     const e = st.e, o = $('overlay'), imgs = e.images || [];
-    o.innerHTML = `<div class="ov-panel t-events" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
+    o.innerHTML = `<div class="${e.kind === 'wedding' ? 'invite' : 'ov-panel t-events'}" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
       ${Cards.event(e, age(e.a, e.b - EPS))}
       ${D.editing && e.note ? `<p class="ov-note">${rich(e.note)}</p>` : ''}
       ${D.editing && e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}

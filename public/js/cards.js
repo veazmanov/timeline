@@ -36,12 +36,26 @@ window.Cards = (() => {
 
   // A life event: its date and his age, the title, the caption, the first picture large and the rest as thumbnails.
   function event(e, ageText = '') {
-    const imgs = e.images || [];
+    if (e.kind === 'wedding') return wedding(e);
     return `<div class="ov-kind">Life event · ${esc(e.when)}${esc(ageText)}</div>
       <h2>${esc(e.title)}</h2>
       ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
-      ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${rich(imgs[0].caption || '')}${credit(imgs[0])}</figcaption></figure>` : ''}
+      ${gallery(e.images || [])}`;
+  }
+  const gallery = imgs => `${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${rich(imgs[0].caption || '')}${credit(imgs[0])}</figcaption></figure>` : ''}
       ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}`;
+
+  // A wedding: an invitation, with the two names large, then the date in full and the place.
+  const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function wedding(e) {
+    const when = String(e.when || '').replace(/[A-Z][a-z]{2}/, m => FULL.find(x => x.startsWith(m)) || m);
+    return `<div class="iv-in"><p class="iv-small">The wedding of</p>
+      <h2 class="iv-names"><span>${esc(e.name1)}</span><i>&amp;</i><span>${esc(e.name2)}</span></h2>
+      <p class="iv-orn" aria-hidden="true">❦</p>
+      <p class="iv-when">${esc(when)}</p>
+      ${e.place ? `<p class="iv-where">${esc(e.place)}</p>` : ''}
+      ${e.caption ? `<p class="iv-cap">${rich(e.caption)}</p>` : ''}
+      ${gallery(e.images || [])}</div>`;
   }
 
   // A book: an extract, the title page side (title, byline, caption, contents, extracts from the whole book),

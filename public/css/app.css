@@ -54,6 +54,7 @@ input, textarea, select { font: 1rem var(--serif); color: var(--ink); background
   border: 1px solid var(--line); border-radius: 4px; padding: 0.4rem 0.5rem; width: 100%; }
 textarea { resize: vertical; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--link); outline-offset: -1px; }
+fieldset.by-kind { border: 0; padding: 0; display: grid; gap: 0.9rem; } fieldset.by-kind[hidden] { display: none; }
 fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.8rem 0.7rem; margin: 0; }
 .date { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: end; }
 .date label { display: flex; flex-direction: column; gap: 0.15rem; }
@@ -620,7 +621,7 @@ mark { background: none; color: inherit; font-weight: inherit; }
 .pv-label { font: 600 0.72rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); margin: 1.4rem 0 0.5rem; }
 .pv-stage { position: relative; padding: 1.4rem; border-radius: 8px; background: color-mix(in srgb, var(--land, #e9e4d6) 70%, #555 30%);
   display: flex; flex-direction: column; align-items: center; gap: 0.6rem; min-height: 12rem; }
-.pv-stage .sheet, .pv-stage .lit, .pv-stage .ov-panel { width: 100%; max-width: 42rem; margin: 0; }
+.pv-stage .sheet, .pv-stage .lit, .pv-stage .invite, .pv-stage .ov-panel { width: 100%; max-width: 42rem; margin: 0; }
 .pv-stage .book { width: 100%; height: auto; }
 .pv-stage .pv-corner { position: static; max-width: 100%; align-self: flex-start; pointer-events: auto; }
 .pv-stage .pv-step { align-self: flex-start; margin: 0.4rem 0 0; font: 600 0.75rem var(--sans); color: #fff; opacity: 0.85; }
@@ -629,3 +630,23 @@ mark { background: none; color: inherit; font-weight: inherit; }
 cite.credit { display: block; margin-top: 0.15rem; font: normal 0.72rem var(--sans); color: var(--soft); }
 .img-source { display: flex; gap: 0.3rem; } .img-source select { flex: 1; min-width: 0; font-size: 0.8rem; } .img-loc { width: 6rem; font-size: 0.8rem; }
 
+/* ---------- a wedding: an invitation on cream card, the same in light and dark ---------- */
+.invite { --ink: #2e2a24; --soft: #7d705a; --line: #d9ccae; --link: #7a5a1e; --panel: #f5eedc; --gold: #b08d4a;
+  position: relative; width: min(34rem, 100%); max-height: 100%; overflow-y: auto; padding: 0.9rem; text-align: center;
+  background: #fdf9ee; color: var(--ink); box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.iv-in { border: 4px double var(--gold); padding: 2.4rem 1.6rem 2rem; }
+.iv-in p { margin: 0; }
+.iv-small { font: italic 1.1rem var(--serif); color: var(--soft); }
+.invite .iv-names { margin: 1.2rem 0 1rem; font: normal 2.7rem/1.2 "Snell Roundhand", var(--serif); overflow-wrap: anywhere; }
+.iv-names span { display: block; }
+.iv-names i { display: block; font: italic 1.7rem/1.4 var(--serif); color: var(--gold); }
+.iv-orn { color: var(--gold); font-size: 1.3rem; }
+.invite .iv-when { margin-top: 0.8rem; } .iv-when, .iv-where { font-size: 1.25rem; font-variant: small-caps; letter-spacing: 0.08em; }
+.invite .iv-cap { margin-top: 1rem; font-style: italic; color: var(--soft); }
+.invite .ov-main { margin-top: 1.4rem; } .invite .ov-thumbs { justify-content: center; }
+.invite .ov-close { z-index: 1; top: 1.2rem; right: 1.2rem; }
+.invite .ov-note, .invite .src, .invite .ov-edit { padding: 0 0.6rem; }
+body.fs .invite { width: min(46rem, 100%); }
+body.fs .invite .iv-names { font-size: clamp(2.2rem, 6vh, 4.2rem); }
+body.fs .iv-small, body.fs .iv-when, body.fs .iv-where { font-size: 1.5rem; } body.fs .iv-cap { font-size: 1.2rem; }
+@media (max-width: 640px) { .iv-in { padding: 1.6rem 0.8rem 1.2rem; } .invite .iv-names, body.fs .invite .iv-names { font-size: 2rem; } }

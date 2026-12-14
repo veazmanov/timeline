@@ -9,6 +9,11 @@ document.addEventListener('change', e => {
   box.hidden = sel.value !== 'new';
   if (!box.hidden) box.querySelector('input').focus();
 });
+// An event's kind: show (and send) the fields of the one picked.
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-kind-pick]')) return;
+  e.target.form.querySelectorAll('[data-kind]').forEach(f => { f.hidden = f.disabled = f.dataset.kind !== e.target.value; });
+});
 document.addEventListener('click', e => {
   const mv = e.target.closest('[data-move]');
   if (mv) {

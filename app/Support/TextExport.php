@@ -74,7 +74,7 @@ class TextExport
         }
 
         $lines = match ($e::type()) {
-            'events' => [$e->note, $e->citation() ? 'Source: '.$e->citation() : null],
+            'events' => [$e->place ? 'Place: '.$e->place : null, $e->note, $e->citation() ? 'Source: '.$e->citation() : null],
             'letters' => [$e->sent_from ? 'Sent from: '.$e->sent_from : null, $e->publication ? 'About: '.($e->publication->short_title ?: $e->publication->title) : null, $e->summary, $e->body, $e->body_translation ? "Translation:\n".$e->body_translation : null, trim(($e->citation() ? 'Source: '.$e->citation() : '').' '.($e->url ?? ''))],
             'publications' => self::book($e),
             'quotes' => ['“'.$e->text.'”', 'Source: '.($e->source?->full ?: $e->citation()), $e->note],

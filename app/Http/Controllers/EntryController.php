@@ -342,6 +342,9 @@ class EntryController extends Controller
         } elseif ($class::hasPresentFlag()) {
             $entry->fill(['present' => true]);
         }
+        if ($type === 'events') { // "+ Wedding"; one of the two is usually the timeline's own person
+            $entry->fill(['kind' => $request->query('kind') === 'wedding' ? 'wedding' : null, 'name_1' => $subject->name]);
+        }
         // Prefill the year from the timeline ("add a letter in 1613").
         if ($type === 'letters' && ($p = $subject->people()->find($request->integer('person')))) {
             $entry->fill(['person_id' => $p->id]); // "+ letter" on the People page

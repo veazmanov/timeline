@@ -602,3 +602,35 @@ it('starts a timeline with secondary lit off and pictures full screen, both swit
     expect($this->s->fresh()->present_quotes)->toBeTrue()->and($this->s->fresh()->present_pictures)->toBeFalse();
     $this->get(($this->u)('/settings'))->assertSee('Each picture full screen as the presentation goes on');
 });
+
+it('has weddings: a life event with two names, shown as an invitation', function () {
+    $this->get(($this->u)('/edit'))->assertSee('+ Wedding')->assertSee('kind=wedding', false);
+    $this->get(($this->u)('/events/new?kind=wedding'))->assertOk()->assertSee('name="name_1" type="text" value="'.e($this->s->name).'"', false)
+        ->assertSee('data-kind=""  hidden disabled ', false);
+    $this->get(($this->u)('/events/new'))->assertSee('data-kind="wedding"  hidden disabled ', false);
+
+    $this->post(($this->u)('/events'), ['year' => 1613, 'kind' => 'wedding', 'name_1' => 'Johannes Kepler'])->assertSessionHasErrors('name_2')->assertSessionDoesntHaveErrors('title');
+    $this->post(($this->u)('/events'), ['year' => 1613, 'month' => 10, 'day' => 30, 'kind' => 'wedding', 'name_1' => 'Johannes Kepler',
+        'name_2' => 'Susanna Reuttinger', 'place' => 'Eferding', 'present' => '1'])->assertSessionHasNoErrors();
+    $w = $this->s->events()->sole();
+    expect($w->title)->toBe('Wedding of Johannes Kepler and Susanna Reuttinger');
+    expect($this->s->fresh()->toTimeline()['tracks']['events'][0])->toMatchArray(['kind' => 'wedding', 'name1' => 'Johannes Kepler',
+        'name2' => 'Susanna Reuttinger', 'place' => 'Eferding', 'when' => '30 Oct 1613']);
+    $this->get(($this->u)('/edit'))->assertSee('Wedding of Johannes Kepler and Susanna Reuttinger')->assertSee('Eferding');
+    $this->get(($this->u)('/download.txt'))->assertSee('Wedding of Johannes Kepler and Susanna Reuttinger')->assertSee('Place: Eferding');
+
+    // turned into an ordinary event it loses the names; History brings them back, and restores a deleted one whole
+    $this->put(($this->u)('/events/'.$w->id), ['year' => 1613, 'kind' => '', 'title' => 'Marries Susanna'])->assertSessionHasNoErrors();
+    expect($w->fresh()->only(['kind', 'name_1', 'place', 'title']))->toBe(['kind' => null, 'name_1' => null, 'place' => null, 'title' => 'Marries Susanna']);
+    $undo = fn (string $action) => $this->post(($this->u)('/history/'.App\Models\Change::where('action', $action)->latest('id')->first()->id.'/undo'))->assertRedirect();
+    $undo('updated');
+    expect($w->fresh()->only(['kind', 'name_2', 'place']))->toBe(['kind' => 'wedding', 'name_2' => 'Susanna Reuttinger', 'place' => 'Eferding']);
+    $this->delete(($this->u)('/events/'.$w->id));
+    $undo('deleted');
+    expect($w->fresh()->only(['kind', 'name_2', 'place']))->toBe(['kind' => 'wedding', 'name_2' => 'Susanna Reuttinger', 'place' => 'Eferding']);
+
+    // other events still need to say what happened; a suggestions file can have weddings too
+    $this->post(($this->u)('/events'), ['year' => 1611])->assertSessionHasErrors('title');
+    $this->post(($this->u)('/suggestions'), ['json' => json_encode([['type' => 'wedding', 'date' => '1597-04-27', 'name_1' => 'Johannes Kepler', 'name_2' => 'Barbara Müller']])]);
+    expect(App\Models\LifeEvent::withSuggestions()->where('suggested', true)->sole()->title)->toBe('Wedding of Johannes Kepler and Barbara Müller');
+});
