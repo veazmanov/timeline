@@ -51,7 +51,7 @@
       <small>The no-name maps show only the places you've entered. Picking coordinates for a location always uses OpenStreetMap.</small>
     </label>
     <label class="check"><input type="hidden" name="present_quotes" value="0"><input type="checkbox" name="present_quotes" value="1" @checked(old('present_quotes', $subject->present_quotes ?? false))>
-      Secondary lit switched on from the start (off by default) <small class="muted">The starting point for the map in Edit and Present, and on the view-only link. The “Secondary lit” switch in the bar changes one window only: one with it for you, one without for the audience.</small></label>
+      Show secondary lit in Present <small class="muted">Applies to the view-only link too. The Edit map has its own switch for this tab.</small></label>
     <label class="check"><input type="hidden" name="present_pictures" value="0"><input type="checkbox" name="present_pictures" value="1" @checked(old('present_pictures', $subject->present_pictures ?? true))>
       Each picture full screen as the presentation goes on <small class="muted">→ shows the card, then each of its pictures full screen, then moves on. Off: pictures stay on the card (click one to see it full screen).</small></label>
     <button>Save</button>

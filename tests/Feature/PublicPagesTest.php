@@ -69,11 +69,11 @@ it('downloads the whole timeline as a .txt file', function () {
         ->and(strpos($t, '1594'))->toBeLessThan(strpos($t, '1596'));
 });
 
-it('has the Edit link and the secondary-lit switch in the Present bar, and no slides, intro or presenter view', function () {
+it('keeps the secondary-lit switch out of both Present views', function () {
     $s = $this->subject();
     $s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
-    $this->get($this->at($s))->assertSee('present-links', false)->assertSee('id="quotes-on"', false)->assertSee($this->at($s, '/edit'), false);
-    $this->get('/v/'.$s->view_code)->assertSee('id="quotes-on"', false)->assertDontSee($this->at($s, '/edit'), false);
+    $this->get($this->at($s))->assertSee('present-links', false)->assertDontSee('id="quotes-on"', false)->assertSee($this->at($s, '/edit'), false);
+    $this->get('/v/'.$s->view_code)->assertDontSee('id="quotes-on"', false)->assertDontSee($this->at($s, '/edit'), false);
     foreach (['/slides', '/presenter', '/script', '/intro'] as $gone) {
         $this->get($this->at($s, $gone))->assertNotFound();
     }

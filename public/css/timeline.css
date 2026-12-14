@@ -154,3 +154,34 @@ body.fs .ov-thumbs img { height: 4.5rem; }
   .top nav, #controls .row1, .filters, .adders, .edit { display: none; }
 }
 .extracts > small { display: block; margin-top: 0.4rem; }
+
+/* Only place previews and routed letters share the stage with the map.
+   Other overlays still span the stage, and the lightbox fills the viewport. */
+@media (min-width: 901px) {
+  .presenting #mapbox { --preview-width: calc(100% / 3); background: #000; }
+  .presenting #map { left: var(--preview-width); }
+  .presenting .map-corner { display: contents; }
+  .presenting .caption {
+    position: absolute; z-index: 800; top: 10px; left: calc(var(--preview-width) + 54px);
+    max-width: calc(100% - var(--preview-width) - 170px);
+  }
+  body.presenting .place-pics {
+    position: absolute; inset: 0 auto 0 0; margin: auto 0;
+    width: var(--preview-width); max-width: none; height: fit-content; max-height: 100%; overflow: auto;
+    padding: 1rem; background: #000; border: 0; box-shadow: none;
+    --ink: #eee; --soft: #aaa; --line: #444; --link: #abcdf5;
+  }
+  .presenting .place-pics img.main { max-height: 62vh; }
+  .presenting .overlay.with-way {
+    width: var(--preview-width); padding: 0.75rem; background: #000;
+  }
+  body.presenting .overlay.with-way .sheet { width: 100%; padding: 2rem 1rem; overflow-wrap: anywhere; }
+  body.presenting .with-way :is(.sh-addr, .sh-body, .sh-sign, .sh-trans) { font-size: 1.1rem; }
+}
+
+#chapter { background: black; color: white; font: 1.1rem/1.2 var(--serif); padding: 0.4rem; overflow-wrap: anywhere; }
+@media (min-width: 901px) {
+  .presenting #mapbox { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: var(--preview-width) 1fr; }
+  #chapter { grid-area: 1 / 1; padding: 1.25rem 1rem; font-size: clamp(1.3rem, 2vw, 2.2rem); text-align: center; max-height: 25vh; overflow: auto; pointer-events: auto; }
+  body.presenting .place-pics, .presenting .overlay.with-way { grid-area: 2 / 1; width: 100%; }
+}

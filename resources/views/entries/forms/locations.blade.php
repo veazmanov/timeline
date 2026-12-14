@@ -74,7 +74,8 @@
   const el = document.getElementById('pick'), lat = document.querySelector('[name=lat]'), lon = document.querySelector('[name=lon]');
   const has = el.dataset.lat !== '' && el.dataset.lon !== '';
   const map = L.map(el).setView(has ? [+el.dataset.lat, +el.dataset.lon] : [49, 11], has ? 8 : 4);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 }).addTo(map);
   const pin = L.circleMarker(has ? [+el.dataset.lat, +el.dataset.lon] : [0, 0], { radius: 7 });
   if (has) pin.addTo(map);
   const move = () => { if (lat.value !== '' && lon.value !== '') pin.setLatLng([+lat.value, +lon.value]).addTo(map); };

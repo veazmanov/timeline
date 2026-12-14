@@ -35,7 +35,7 @@ mark { background: none; color: inherit; font-weight: inherit; }
 .sh-trans.has-hl { color: color-mix(in srgb, var(--ls) 45%, var(--lp)); }
 .sh-trans.has-hl mark { color: var(--ls); }
 
-/* Present's own links and its per-window secondary-lit switch, in the bar */
+/* Present's Edit link and the Edit map's secondary-lit switch, in the bar */
 .present-links { font: 0.78rem var(--sans); color: var(--soft); white-space: nowrap; }
 .present-links a { color: var(--soft); }
 :fullscreen .present-links { display: none; }
@@ -50,3 +50,8 @@ mark { background: none; color: inherit; font-weight: inherit; }
 .history form { margin: 0; }
 .history button { padding: 0.15rem 0.6rem; font-size: 0.8rem; }
 .flash-undo { display: inline; margin-left: 0.5rem; }
+
+.entries .chapter { display: flex; align-items: baseline; gap: 1rem; margin-top: 2rem; }
+.entries .chapter h2 { margin: 0; font: 1.8rem/1.2 var(--serif); overflow-wrap: anywhere; }
+.chapter-end hr { margin: 2rem 0 0; border: 0; border-top: 1px solid var(--line); }
+.t-chapters { --c: var(--ink); }

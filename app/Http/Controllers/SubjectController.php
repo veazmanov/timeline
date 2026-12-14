@@ -62,7 +62,10 @@ class SubjectController extends Controller
     /** Everything in date order, as a readable page. */
     public function list(Subject $subject)
     {
-        return view('subjects.entries', ['subject' => $subject, 'groups' => $subject->listing(), 'suggestions' => $subject->suggestions()]);
+        $groups = $subject->listing();
+        $headings = \App\Models\Chapter::headings($subject->chapters, $groups);
+
+        return view('subjects.entries', compact('subject', 'groups', 'headings') + ['suggestions' => $subject->suggestions()]);
     }
 
     /** Just the secondary lit, in date order, as a .txt file: each passage with its date and citation, then the works cited. */

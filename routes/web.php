@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChapterController;
 use App\Http\Controllers\EntryController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\SubjectController;
@@ -42,6 +43,12 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::put('/people/{person}', [App\Http\Controllers\PersonController::class, 'update'])->whereNumber('person')->name('people.update');
     Route::delete('/people/{person}', [App\Http\Controllers\PersonController::class, 'destroy'])->whereNumber('person')->name('people.destroy');
     Route::get('/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.show');
+
+    Route::get('/chapters/new', [ChapterController::class, 'form'])->name('chapters.create');
+    Route::post('/chapters', [ChapterController::class, 'save'])->name('chapters.store');
+    Route::get('/chapters/{id}/edit', [ChapterController::class, 'form'])->whereNumber('id')->name('chapters.edit');
+    Route::put('/chapters/{id}', [ChapterController::class, 'save'])->whereNumber('id')->name('chapters.update');
+    Route::delete('/chapters/{id}', [ChapterController::class, 'destroy'])->whereNumber('id')->name('chapters.destroy');
 
     Route::pattern('type', 'locations|events|letters|publications|quotes');
     Route::get('/{type}/new', [EntryController::class, 'create'])->name('entries.create');

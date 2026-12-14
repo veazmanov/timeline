@@ -47,7 +47,6 @@
   // Zoom to a step: the place (or group of places) plus the previous home, so you see where he came from.
   // Between stays: both ends of the journey. Never closer than zoom 8, so there is always some context.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const allBounds = L_.length ? L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15) : null;
   function frame(loc) {
     if (!loc && !away) return;
     let pts;
@@ -93,15 +92,15 @@
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
 
 
-  // ---------- secondary lit: on or off per window, in Edit and Present alike ----------
-  // Settings gives the default. The switch in the bar changes this window only (kept for the tab, and separately for
-  // Edit and Present), so you can run one window with the secondary lit for yourself and one without for the audience.
-  const LIT_KEY = 'timeline-lit-' + location.pathname;
-  let litChoice = null;
-  try { litChoice = sessionStorage.getItem(LIT_KEY); } catch (e) {}
-  const quotesOn = litChoice === null ? D.presentQuotes : litChoice === '1';
+  // Present follows Settings. Only the Edit map can override it for this tab.
+  let quotesOn = D.presentQuotes;
   const qs = $('quotes-on');
   if (qs) {
+    const LIT_KEY = 'timeline-lit-' + location.pathname;
+    try {
+      const choice = sessionStorage.getItem(LIT_KEY);
+      if (choice !== null) quotesOn = choice === '1';
+    } catch (e) {}
     qs.checked = quotesOn;
     qs.addEventListener('change', () => { // the steps change, so start again at this date
       try { sessionStorage.setItem(LIT_KEY, qs.checked ? '1' : '0'); } catch (e) {}
@@ -290,8 +289,6 @@
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 'Escape') closeOverlay();
   });
-  // While dragging, just keep the place in view; when you let go, zoom to where he is.
-  $('all').onclick = () => allBounds && (reduce ? map.fitBounds(allBounds) : map.flyToBounds(allBounds, { duration: 0.7 }));
 
   // ---------- fullscreen: just the map and the step controls ----------
   // Present already has the fullscreen layout; the button only hides the browser around it.
@@ -355,6 +352,12 @@
   // ---------- render ----------
   function setT(x, mode) {
     t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
+    const heading = $('chapter');
+    if (heading) {
+      const chapter = !onEmpire() && D.chapters.find(c => c.a <= t && t < c.b);
+      heading.textContent = chapter?.title ?? '';
+      heading.hidden = !chapter;
+    }
     const progressPc = span > 0 ? Math.max(0, Math.min(100, (t - D.t0) / span * 100)) : 0;
     progressFill.style.width = `${progressPc}%`;
     progress.setAttribute('aria-valuenow', String(Math.round(progressPc)));

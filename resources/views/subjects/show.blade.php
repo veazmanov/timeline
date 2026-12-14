@@ -12,6 +12,7 @@
 <div id="tl">
   <div id="mapbox"><div id="map"></div>
       <div class="map-corner">{{-- the place and dates, and under them the place's pictures --}}
+        @unless ($editing)<div id="chapter" hidden aria-live="polite"></div>@endunless
         <div id="caption" class="caption" aria-live="polite"></div>
         <figure id="place-pics" class="place-pics" hidden></figure>
       </div>
@@ -21,14 +22,14 @@
       <button id="prev" aria-label="Previous place">←</button>
       <button id="next" aria-label="Next place">→</button>
       <span id="pos" class="muted"></span>
-      <button id="all" class="secondary" title="Zoom out to every place">Whole map</button>
       @if ($editing)<a id="add-letter" class="addbtn t-letters" href="{{ route('entries.create', [$subject, 'letters', 'from' => 'map']) }}" title="A new letter, dated in the year on the map">+ Letter</a>@endif
       <div class="slidewrap"></div>
-      {{-- in the bar, so the page never scrolls; gone in the browser's own fullscreen. The switch is for this window
-           only: one window with the secondary lit (yours), one without (the audience's). Edit has it too. --}}
-      <span class="present-links"><label class="qswitch" title="Secondary lit as steps, in this window only">
-          <input type="checkbox" id="quotes-on"> Secondary lit</label>@unless ($editing || ($viewOnly ?? false)) ·
-        <a href="{{ route('subjects.entries', $subject) }}">Edit</a>@endunless</span>
+      @if ($editing)
+        <span class="present-links"><label class="qswitch" title="Secondary lit as steps, in this window only">
+          <input type="checkbox" id="quotes-on"> Secondary lit</label></span>
+      @elseif (! ($viewOnly ?? false))
+        <span class="present-links"><a href="{{ route('subjects.entries', $subject) }}">Edit</a></span>
+      @endif
       <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>
     </div>

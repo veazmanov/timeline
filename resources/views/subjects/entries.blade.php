@@ -5,6 +5,7 @@
   @if ($subject->description)<p>{{ $subject->description }}</p>@endif
 
   <div class="adders">
+    <a class="addbtn t-chapters" href="{{ route('chapters.create', $subject) }}">+ Chapter</a>
     @foreach (App\Models\Subject::TYPES as $type => $class)
       <a class="addbtn t-{{ $type }}" href="{{ route('entries.create', [$subject, $type]) }}">+ {{ ucfirst($class::label()) }}</a>
       @if ($type === 'events')<a class="addbtn t-events" href="{{ route('entries.create', [$subject, 'events', 'kind' => 'wedding']) }}">+ Wedding</a>@endif
@@ -53,6 +54,10 @@
   <ol class="entries with-gaps" data-order-url="{{ route('subjects.order', $subject) }}">
   @php($year = null)
   @foreach ($groups as $g)
+    @if (isset($headings[$loop->index]))
+      @include('subjects._headings', ['items' => $headings[$loop->index]])
+      @php($year = null)
+    @endif
     @php($e = $g->first())
     @php($y = (int) floor($e->span()[0]))
     @if ($y !== $year)
@@ -88,8 +93,9 @@
       @endforeach
     </li>
   @endforeach
+  @include('subjects._headings', ['items' => $headings[$groups->count()] ?? []])
   </ol>
-  @if ($groups->isEmpty())<p>Nothing here yet.</p>@endif
+  @if ($groups->isEmpty() && ! $headings)<p>Nothing here yet.</p>@endif
 </div>
 @endsection
 @push('scripts')
@@ -137,6 +143,7 @@ document.addEventListener('change', e => { // (on the document: the suggestions 
     fetch(list.dataset.orderUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
       'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items }) })
       .then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'That move didn’t work.');
+        if (list.querySelector('.chapter')) return location.reload();
         li.classList.add('moved'); setTimeout(() => li.classList.remove('moved'), 900); })
       .catch(err => { alert(err.message); location.reload(); });
   });
@@ -149,7 +156,7 @@ document.querySelector('[data-filters]').addEventListener('change', () => {
   const close = () => { if (head) head.hidden = !any; };
   for (const li of document.querySelectorAll('.entries > li')) {
     if (li.hasAttribute('data-year')) { close(); head = li; any = false; continue; }
-    if (li.classList.contains('gap')) continue;
+    if (!li.classList.contains('entry')) continue;
     li.hidden = !on.has(li.dataset.type); any ||= !li.hidden;
   }
   close();

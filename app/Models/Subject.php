@@ -88,6 +88,11 @@ class Subject extends Model
         ] + DateFields::rules('born_', required: false) + DateFields::rules('died_', required: false, notBefore: 'born_');
     }
 
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(Chapter::class)->orderBy('start_year')->orderBy('start_month')->orderBy('start_day');
+    }
+
     public function locations(): HasMany
     {
         return $this->hasMany(Location::class)->chronological();
@@ -214,6 +219,9 @@ class Subject extends Model
             // 0 until bin/build-relief has made the relief tiles; then the map shows them.
             'glo90Version' => @filemtime(public_path('tiles/glo90/ready')) ?: 0,
             'reliefVersion' => @filemtime(public_path('tiles/relief/0/0/0.webp')) ?: 0,
+            'chapters' => $this->chapters->map(fn (Chapter $chapter) => [
+                'title' => $chapter->title, 'a' => $chapter->start(), 'b' => $chapter->end(),
+            ])->all(),
             'tracks' => $tracks,
         ];
     }

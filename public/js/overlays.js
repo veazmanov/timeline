@@ -60,7 +60,7 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
   // so the map shows beside it. His end is the "sent from" place, else where he was living then.
   function drawLetterWay(l) {
     letterLine.clearLayers();
-    const o = $('overlay'), wide = $('mapbox').clientWidth > 900;
+    const o = $('overlay'), wide = D.editing ? $('mapbox').clientWidth > 900 : matchMedia('(min-width: 901px)').matches;
     const here = locate(l.a), home = here?.kind === 'at' ? here.group[0] : here?.kind === 'travel' ? here.from : null;
     const his = l.sentLat != null && l.direction !== 'received' ? { lat: l.sentLat, lon: l.sentLon, name: l.sentFrom } : home && { lat: home.lat, lon: home.lon, name: home.place };
     const theirs = l.lat != null ? { lat: l.lat, lon: l.lon, name: l.place } : null;
@@ -81,7 +81,9 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
     const [p1, p2] = [pts[21], pts[23]], ang = Math.atan2(-(p2[0] - p1[0]), (p2[1] - p1[1]) * Math.cos(p1[0] * Math.PI / 180)) * 180 / Math.PI;
     L.marker(pts[22], { interactive: false, icon: L.divIcon({ className: 'letter-arrow', html: `<span style="transform:rotate(${ang}deg)">➤</span>`, iconSize: [18, 18] }) }).addTo(letterLine);
     if (wide) { // both ends in view, in the part of the map the sheet leaves free
-      const w = $('mapbox').clientWidth, sheet = o.querySelector('.sheet')?.offsetWidth || w / 2;
+      // Only Edit lays the sheet over the right side of the map.
+      const w = map.getSize().x;
+      const sheet = D.editing ? (o.querySelector('.sheet')?.offsetWidth || w / 2) : 0;
       map.stop();
       map.flyToBounds(L.latLngBounds([[a.lat, a.lon], [b.lat, b.lon]]), { paddingTopLeft: [60, 90], paddingBottomRight: [Math.min(sheet + 60, w * 0.7), 60], maxZoom: 8, duration: reduce ? 0 : 0.7 });
     }

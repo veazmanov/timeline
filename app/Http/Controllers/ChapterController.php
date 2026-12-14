@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Chapter;
+use App\Models\Subject;
+use App\Support\DateFields;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class ChapterController extends Controller
+{
+    public function form(Subject $subject, ?int $id = null)
+    {
+        $chapter = $id ? $subject->chapters()->findOrFail($id) : new Chapter;
+
+        return view('subjects.chapter', compact('subject', 'chapter'));
+    }
+
+    public function save(Request $request, Subject $subject, ?int $id = null)
+    {
+        $chapter = $id !== null ? $subject->chapters()->findOrFail($id) : new Chapter;
+        $chapter->fill($request->validate(['title' => ['required', 'string', 'max:255']]
+            + DateFields::rules('start_') + DateFields::rules('end_', notBefore: 'start_')));
+
+        foreach ($subject->chapters as $other) {
+            if (! $chapter->is($other) && $chapter->start() < $other->end() && $other->start() < $chapter->end()) {
+                throw ValidationException::withMessages(['start_year' => "This period overlaps “{$other->title}”. Choose a separate period."]);
+            }
+        }
+        $subject->chapters()->save($chapter);
+
+        return redirect(route('subjects.entries', $subject).'#chapter-'.$chapter->id);
+    }
+
+    public function destroy(Subject $subject, int $id)
+    {
+        $subject->chapters()->findOrFail($id)->delete();
+
+        return redirect()->route('subjects.entries', $subject)->with('status', 'Chapter removed. All entries kept.');
+    }
+}
