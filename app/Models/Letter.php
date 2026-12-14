@@ -78,6 +78,12 @@ class Letter extends Entry
         return $this->correspondent_place_id ? Place::find($this->correspondent_place_id) : $this->person?->place;
     }
 
+    /** Where it was sent from, as a place on the map (sent_from is the name kept with the letter). */
+    public function sentFromPlace(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Place::class, 'sent_from_id');
+    }
+
     /** The publication it is about: in Present mode the letter opens inside that book. */
     public function publication(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -93,6 +99,7 @@ class Letter extends Entry
     {
         return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all()] + ['summary' => $this->summary, 'body' => $this->body, 'bodyTranslation' => $this->body_translation, 'reference' => $this->citation(), 'url' => $this->url,
             'direction' => $this->direction, 'correspondent' => $this->correspondent, 'place' => $this->correspondent_place ?: $this->person?->place?->name, 'sentFrom' => $this->sent_from,
-            'lat' => $this->correspondent_lat, 'lon' => $this->correspondent_lon, 'publicationId' => $this->publication_id];
+            'lat' => $this->correspondent_lat, 'lon' => $this->correspondent_lon, 'publicationId' => $this->publication_id,
+            'sentLat' => $this->sentFromPlace?->lat, 'sentLon' => $this->sentFromPlace?->lon];
     }
 }

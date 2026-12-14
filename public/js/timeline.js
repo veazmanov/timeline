@@ -10,10 +10,7 @@
   const L_ = D.tracks.locations, EPS = 1e-6;
   const inShow = e => e.present !== false; // the entry's "in the presentation" tick box
   if (!D.editing) for (const type of ['events', 'letters', 'publications', 'quotes']) D.tracks[type] = D.tracks[type].filter(inShow);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const rich = s => esc(s).replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, '<em>$1</em>') // *italics*
-    .replace(/==([^=\n](?:[^=]*?[^=\n])?)==/g, '<mark>$1</mark>'); // ==highlight==
-  const hl = s => /==[^=\n][^=]*?==/.test(s || '') ? ' has-hl' : ''; // a text with highlights fades the rest
+  const { esc, rich } = window.Cards; // the cards themselves are in cards.js, shared with the form preview
   const yr = t => String(Math.floor(t));
   let t = D.t0;
 
@@ -106,6 +103,7 @@
     .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
     .on('click', () => toPlace(s.a)).addTo(map));
   const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
+  const letterLine = L.layerGroup().addTo(map); // a letter's way: from where it was written to where it went
   if (L_.length) {
     map.fitBounds(L.latLngBounds(L_.map(s => [s.lat, s.lon])).pad(0.15)); // start with the whole life
   } else map.setView([49, 11], 4);
@@ -312,6 +310,7 @@
 
   // ---------- what opens over the map: a book, a letter, secondary lit, or (below) a life event ----------
   function openOverlay(st, opts = {}) {
+    letterLine.clearLayers(); $('overlay').classList.remove('with-way');
     if (st.kind === 'publications') return openBook(st, opts.closed, opts.back);
     if (st.kind === 'letters') return openLetter(st);
     if (st.kind === 'quotes') return openLit(st);
@@ -321,11 +320,7 @@
   function openEvent(st) {
     const e = st.e, o = $('overlay'), imgs = e.images || [];
     o.innerHTML = `<div class="ov-panel t-events" role="dialog" aria-modal="false"><button class="ov-close" aria-label="Close">×</button>
-      <div class="ov-kind">Life event · ${esc(e.when)}${esc(age(e.a, e.b - EPS))}</div>
-      <h2>${esc(e.title)}</h2>
-      ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
-      ${imgs.length ? `<figure class="ov-main"><img src="${esc(imgs[0].url)}" alt=""><figcaption>${esc(imgs[0].caption || '')}</figcaption></figure>` : ''}
-      ${imgs.length > 1 ? `<div class="ov-thumbs">${imgs.map((im, i) => `<button data-i="${i}" class="${i ? '' : 'on'}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
+      ${Cards.event(e, age(e.a, e.b - EPS))}
       ${D.editing && e.note ? `<p class="ov-note">${rich(e.note)}</p>` : ''}
       ${D.editing && e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref('events', e.id)}">edit</a></p>` : ''}</div>`;
@@ -347,19 +342,8 @@
   // a received one where the correspondent was.
   function letterSheet(l, inBook) {
     // Laid out like a Penny Post letter: dateline on the right, "To NAME" centred, the text, the sender in brackets.
-    const sent = l.direction !== 'received';
     const here = locate(l.a), hisPlace = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
-    const from = l.sentFrom || (sent ? hisPlace : l.place);
-    const to = sent ? l.correspondent : (D.name || '');
-    const signed = sent ? (D.name || '') : l.correspondent;
-    const imgs = l.images || [];
-    return `<p class="sh-date">${from ? esc(from) + ', ' : ''}${esc(l.when)}</p>
-      <p class="sh-addr"><span class="to">To</span><span class="name">${esc(to)}</span>${sent && l.place ? `<span class="where">${esc(l.place)}</span>` : ''}</p>
-      ${l.caption ? `<p class="sh-cap">${rich(l.caption)}</p>` : ''}
-      ${l.body ? `<p class="sh-body${hl(l.body)}">${rich(l.body.trim())}</p>` : ''}
-      ${signed ? `<p class="sh-sign">[${esc(signed)}]</p>` : ''}
-      ${l.bodyTranslation ? `<p class="sh-body sh-trans${hl(l.bodyTranslation)}">${rich(l.bodyTranslation.trim())}</p>` : ''}
-      ${imgs.length ? `<div class="sh-thumbs">${imgs.map((im, i) => `<button data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : ''}
+    return `${Cards.letter(l, { name: D.name, hisPlace })}
       ${D.editing && l.summary ? `<p class="ov-note">${rich(l.summary)}</p>` : ''}
       ${l.reference ? `<p class="src">${rich(l.reference)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref('letters', l.id)}">edit${inBook ? ' letter' : ''}</a></p>` : ''}`;
@@ -375,15 +359,43 @@
     wireThumbs(o, st.e.images || []);
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
     o.hidden = false;
+    drawLetterWay(st.e);
+  }
+  // The letter's way on the map: a line from where it was written to where it went, the sheet moved to the right
+  // so the map shows beside it. His end is the "sent from" place, else where he was living then.
+  function drawLetterWay(l) {
+    letterLine.clearLayers();
+    const o = $('overlay'), wide = $('mapbox').clientWidth > 900;
+    const here = locate(l.a), home = here?.kind === 'at' ? here.group[0] : here?.kind === 'travel' ? here.from : null;
+    const his = l.sentLat != null && l.direction !== 'received' ? { lat: l.sentLat, lon: l.sentLon, name: l.sentFrom } : home && { lat: home.lat, lon: home.lon, name: home.place };
+    const theirs = l.lat != null ? { lat: l.lat, lon: l.lon, name: l.place } : null;
+    o.classList.toggle('with-way', !!(wide && his && theirs));
+    if (!his || !theirs || (Math.abs(his.lat - theirs.lat) < 1e-4 && Math.abs(his.lon - theirs.lon) < 1e-4)) return;
+    const [a, b] = l.direction === 'received' ? [theirs, his] : [his, theirs];
+    // a gentle arc: a quadratic curve through a point lifted off the middle
+    const mid = [(a.lat + b.lat) / 2 + (b.lon - a.lon) * 0.15, (a.lon + b.lon) / 2 - (b.lat - a.lat) * 0.15];
+    const pts = Array.from({ length: 33 }, (_, i) => { const u = i / 32, v = 1 - u;
+      return [v * v * a.lat + 2 * v * u * mid[0] + u * u * b.lat, v * v * a.lon + 2 * v * u * mid[1] + u * u * b.lon]; });
+    L.polyline(pts, { className: 'letter-way', interactive: false }).addTo(letterLine);
+    const end = (p, cls) => { // named, unless it's where he lives (the map names that already)
+      const m = L.circleMarker([p.lat, p.lon], { radius: 5, className: 'letter-end ' + cls, interactive: false }).addTo(letterLine);
+      if (p.name && !(home && p.name === home.place)) m.bindTooltip(esc(p.name), { permanent: true, direction: 'top', className: 'letter-tip', offset: [0, -6] });
+    };
+    end(a, 'from'); end(b, 'to');
+    // an arrowhead two-thirds of the way along, pointing the way the letter went
+    const [p1, p2] = [pts[21], pts[23]], ang = Math.atan2(-(p2[0] - p1[0]), (p2[1] - p1[1]) * Math.cos(p1[0] * Math.PI / 180)) * 180 / Math.PI;
+    L.marker(pts[22], { interactive: false, icon: L.divIcon({ className: 'letter-arrow', html: `<span style="transform:rotate(${ang}deg)">➤</span>`, iconSize: [18, 18] }) }).addTo(letterLine);
+    if (wide) { // both ends in view, in the part of the map the sheet leaves free
+      const w = $('mapbox').clientWidth, sheet = o.querySelector('.sheet')?.offsetWidth || w / 2;
+      map.stop();
+      map.flyToBounds(L.latLngBounds([[a.lat, a.lon], [b.lat, b.lon]]), { paddingTopLeft: [60, 90], paddingBottomRight: [Math.min(sheet + 60, w * 0.7), 60], maxZoom: 8, duration: reduce ? 0 : 0.7 });
+    }
   }
   // ---------- secondary literature: the passage, large, with its citation as a footnote ----------
   function openLit(st) {
     const e = st.e, o = $('overlay');
     o.innerHTML = `<article class="lit" role="dialog" aria-modal="false" aria-label="Secondary literature"><button class="ov-close" aria-label="Close">×</button>
-      <p class="lit-kind">Secondary literature · ${esc(e.when)}${D.editing ? ` <label class="ptoggle" title="Shortcut: L"><input type="checkbox" class="lit-in" ${inShow(e) ? 'checked' : ''}> in the presentation</label>` : ''}</p>
-      <blockquote class="lit-q">${rich(e.text)}</blockquote>
-      ${e.source_short ? `<p class="lit-cite">${rich(e.source_short)}</p>` : ''}
-      ${e.source_full ? `<p class="lit-full">${rich(e.source_full)}</p>` : ''}
+      ${Cards.lit(e, D.editing ? ` <label class="ptoggle" title="Shortcut: L"><input type="checkbox" class="lit-in" ${inShow(e) ? 'checked' : ''}> in the presentation</label>` : '')}
       ${D.editing && e.note ? `<p class="ov-note">${rich(e.note)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref('quotes', e.id)}">edit</a></p>` : ''}</article>`;
     o.querySelector('.ov-close').onclick = closeOverlay;
@@ -423,8 +435,7 @@
       ${hasPictures ? `<section class="bk-page bk-left"><figure class="bk-plate"><div class="frame"><img alt=""></div><figcaption></figcaption></figure><div class="bk-thumbs" aria-label="Pictures"></div></section>` : ''}
       <section class="bk-page bk-right"></section></article>`;
     const book = o.querySelector('.book'), cover = book.querySelector('.bk-cover');
-    const extract = x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}</blockquote>`;
-    const of = (list, part) => (list || []).filter(x => (x.part ?? null) === part);
+    const of = Cards.ofPart;
 
     // The pictures on the left-hand page: the title page first, then numbered figures; click one for full screen.
     let shown = [], at = 0;
@@ -458,14 +469,8 @@
       right.classList.remove('turn'); void right.offsetWidth; right.classList.add('turn');
       if (!part) {
         pictures(of(e.images, null));
-        right.innerHTML = `<h1><cite>${esc(e.full)}</cite></h1>
-          ${e.translated ? `<p class="bk-tr">${esc(e.translated)}</p>` : ''}
-          <p class="bk-byline">${esc(D.name || '')} <span>· ${place ? esc(place) + ', ' : ''}${esc(e.when)}</span></p>
-          ${e.caption ? `<p class="bk-note">${rich(e.caption)}</p>` : ''}
+        right.innerHTML = `${Cards.bookFront(e, { name: D.name, place })}
           ${D.editing && e.note ? `<p class="bk-private">${rich(e.note)}</p>` : ''}
-          ${parts.length ? `<nav class="bk-toc"><h2>Contents</h2><ol>${parts.map((p, i) =>
-            `<li><button data-page="${i + 1}"><span class="h">${rich(p.heading)}</span>${p.locator ? `<span class="loc">${esc(p.locator)}</span>` : ''}</button></li>`).join('')}</ol></nav>` : ''}
-          ${of(e.extracts, null).length ? `<div class="bk-extracts"><h2>Extracts</h2>${of(e.extracts, null).map(extract).join('')}</div>` : ''}
           ${inside.length ? `<div class="bk-letters"><h2>${inside.length > 1 ? 'Letters' : 'A letter'}</h2>${inside.map(l =>
             `<details class="bk-letter"><summary><span class="who">${esc(l.title)}${l.place ? `, ${esc(l.place)}` : ''}</span> <span class="when">${esc(l.when)}</span>${l.caption ? `<span class="cap">${rich(l.caption)}</span>` : ''}</summary>
              <div class="sheet in-book" data-letter="${l.id}">${letterSheet(l, true)}</div></details>`).join('')}</div>` : ''}
@@ -474,13 +479,7 @@
         right.querySelectorAll('[data-letter]').forEach(el => wireThumbs(el, letterById(+el.dataset.letter)?.images || []));
       } else {
         pictures(of(e.images, part.id));
-        const xs = of(e.extracts, part.id);
-        right.innerHTML = `<p class="bk-running"><cite>${esc(e.title)}</cite> <span>${k} / ${parts.length}</span></p>
-          <h1 class="bk-part">${rich(part.heading)}</h1>
-          ${part.locator ? `<p class="bk-pages">${esc(part.locator)}</p>` : ''}
-          ${part.caption ? `<p class="bk-note">${rich(part.caption)}</p>` : ''}
-          ${xs.length ? `<div class="bk-extracts">${xs.map(extract).join('')}</div>` : ''}
-          <p class="bk-turn"><button data-page="0">Contents</button>${k < parts.length ? `<button data-page="${k + 1}">${rich(parts[k].heading)} →</button>` : ''}</p>`;
+        right.innerHTML = Cards.bookPart(e, k);
       }
       right.scrollTop = 0;
       right.querySelectorAll('button[data-page]').forEach(b => b.onclick = () => turn(+b.dataset.page));
@@ -495,7 +494,7 @@
     if (closed) cover.focus({ preventScroll: true });
   }
   function openCover(book) { book.classList.remove('closed'); }
-  function closeOverlay() { $('overlay').hidden = true; }
+  function closeOverlay() { $('overlay').hidden = true; $('overlay').classList.remove('with-way'); letterLine.clearLayers(); }
 
   // ---------- what's shown at a place: its own pictures, then each of its things to show ----------
   // A stay can have things to show (his calendar, the school), each with a caption and its own pictures. In Present the
@@ -586,8 +585,7 @@
     if (D.createUrls && $('add-letter')) $('add-letter').href = D.createUrls.letters.replace('year=9999', 'year=' + Math.floor(t)); // "+ Letter" in the year in view
     // The place and dates sit discreetly on the map, in both modes.
     const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
-    $('caption').innerHTML = `<b>${esc(where)}</b> <span>${esc(when)}</span>${links}`
-      + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
+    $('caption').innerHTML = Cards.placeCaption(where, when, caps.join(' · '), links);
     showPlace(loc);
     history.replaceState(null, '', '#' + t.toFixed(3));
   }

@@ -138,6 +138,17 @@ img[data-zoom], .ov-main img { cursor: zoom-in; }
   padding: 1.2rem; background: rgba(20, 18, 14, 0.5); animation: ov-fade 0.2s ease-out; }
 .overlay[hidden] { display: none; }
 @keyframes ov-fade { from { opacity: 0; } to { opacity: 1; } }
+/* a letter with its way on the map: the sheet on the right, the map on the left barely dimmed */
+.overlay.with-way { justify-content: flex-end; background: linear-gradient(to right, rgba(20, 18, 14, 0.06) 35%, rgba(20, 18, 14, 0.45) 60%); }
+.overlay.with-way .sheet, body.fs .overlay.with-way .sheet { width: min(54%, 46rem); }
+.letter-way { stroke: var(--letters); stroke-width: 2.5; stroke-dasharray: 7 6; fill: none; stroke-linecap: round; }
+.letter-end { stroke: var(--letters); stroke-width: 2; fill: var(--bg); fill-opacity: 1; }
+.letter-end.to { fill: var(--letters); }
+.letter-tip { background: color-mix(in srgb, var(--bg) 90%, transparent); border: 1px solid var(--line); box-shadow: none; padding: 1px 6px;
+  font: italic 0.95rem var(--serif); color: var(--ink); }
+.letter-tip::before { display: none; }
+.letter-arrow { background: none; border: 0; }
+.letter-arrow span { display: block; width: 18px; height: 18px; line-height: 18px; text-align: center; color: var(--letters); font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }
 .ov-panel { position: relative; width: min(34rem, 100%); max-height: 100%; overflow-y: auto;
   background: var(--bg); border: 1px solid var(--line); border-top: 4px solid var(--c, var(--line)); border-radius: 8px;
@@ -593,3 +604,19 @@ mark { background: none; color: inherit; font-weight: inherit; }
 .entry .toc { margin: 0.3rem 0; padding-left: 1.2rem; }
 .entry .toc li { margin: 0.2rem 0; }
 .entry .toc-h { font-style: italic; }
+
+/* ---------- the live preview beside an entry's form ---------- */
+.preview { display: none; }
+@media (min-width: 1180px) {
+  .with-preview { display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 1fr); gap: 2.5rem; max-width: 92rem; margin: 0 auto; align-items: start; }
+  .with-preview > .narrow { margin: 0; }
+  .preview { display: block; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+}
+.pv-label { font: 600 0.72rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); margin: 1.4rem 0 0.5rem; }
+.pv-stage { position: relative; padding: 1.4rem; border-radius: 8px; background: color-mix(in srgb, var(--land, #e9e4d6) 70%, #555 30%);
+  display: flex; flex-direction: column; align-items: center; gap: 0.6rem; min-height: 12rem; }
+.pv-stage .sheet, .pv-stage .lit, .pv-stage .ov-panel { width: 100%; max-width: 42rem; margin: 0; }
+.pv-stage .book { width: 100%; height: auto; }
+.pv-stage .pv-corner { position: static; max-width: 100%; align-self: flex-start; pointer-events: auto; }
+.pv-stage .pv-step { align-self: flex-start; margin: 0.4rem 0 0; font: 600 0.75rem var(--sans); color: #fff; opacity: 0.85; }
+.pv-hint { margin: 0; font: 0.78rem var(--sans); color: #fff; opacity: 0.85; }

@@ -109,7 +109,7 @@ it('calls the editing page Edit, and still answers at its old address', function
 
 it('asks before deleting an entry', function () {
     $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium']);
-    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee("return confirm('Delete this publication for good?", false);
+    $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee("return confirm('Delete this publication? You can restore it from History.", false);
 });
 
 it('adds from the map with the year filled in, and goes back to the map at that date', function () {
