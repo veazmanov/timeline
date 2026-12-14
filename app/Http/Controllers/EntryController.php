@@ -83,7 +83,11 @@ class EntryController extends Controller
                 'extracts.*.locator' => ['nullable', 'string', 'max:255'],
                 'extracts.*.remove' => ['nullable', 'boolean'],
                 'extracts.*.part' => ['nullable', 'string', 'max:20'],
-                // the book's contents: "id:5" for a part already saved, "new:2" for one added on this form
+            ];
+        }
+        if (method_exists($class, 'parts')) {
+            // a book's contents, or the things to show at a place: "id:5" for one already saved, "new:2" for one added on this form
+            $photos += [
                 'parts' => ['nullable', 'array', 'max:300'],
                 'parts.*.key' => ['nullable', 'string', 'max:20'],
                 'parts.*.heading' => ['nullable', 'string', 'max:500'],

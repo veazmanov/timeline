@@ -32,7 +32,15 @@
 <p class="hint">A year or month on its own means the whole of it: “until 1600” runs to the end of 1600.</p>
 <label class="check"><input type="checkbox" name="visit" value="1" @checked(old('visit', $entry->visit))> A visit: a trip away that takes over from the home base while it lasts</label>
 <x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode under the place, e.g. Imperial mathematician at Rudolf II's court. Notes below stay private." />
-@include('entries.forms._images', ['hint' => 'Shown on the map while he is here: a portrait of someone he met (his teacher, a patron), a view of the town.'])
+@php
+  $partRows = old('parts', $entry->exists ? $entry->parts->map(fn ($p) => ['key' => 'id:'.$p->id] + $p->only(['heading', 'caption']))->all() : []);
+  $partOf = fn ($id) => $id ? 'id:'.$id : '';
+  $partWords = ['legend' => 'Things to show here', 'heading' => 'Title', 'placeholder' => 'His calendar for 1595', 'pages' => false,
+    'add' => 'Add a thing', 'whole' => '— the place itself —', 'from' => 'Shows', 'newFrom' => 'New pictures show',
+    'hint' => 'Each with its own pictures and caption, e.g. “His calendar for 1595”, “The Stiftsschule”. In Present the place comes first (with pictures of the place itself), then → shows each thing in turn.'];
+@endphp
+@include('entries.forms._parts')
+@include('entries.forms._images', ['hint' => 'A view of the town, a portrait, pages of a document. Say below each which thing it shows.'])
 <x-field name="note" label="What happened there" :model="$entry" rows="5" />
 @include('entries.forms._source', ['hint' => 'Leave empty to mark the stay as provisional.'])
 <details class="more" @if ($errors->has('label')) open @endif>

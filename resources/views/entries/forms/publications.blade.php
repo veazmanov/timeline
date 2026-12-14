@@ -11,6 +11,9 @@
   // The contents, as the form shows them: after a failed save what was typed, else the saved parts ("id:5").
   $partRows = old('parts', $entry->exists ? $entry->parts->map(fn ($p) => ['key' => 'id:'.$p->id] + $p->only(['heading', 'locator', 'caption']))->all() : []);
   $partOf = fn ($id) => $id ? 'id:'.$id : '';
+  $partWords = ['legend' => 'Contents', 'heading' => 'Heading', 'placeholder' => 'Book I, ch. 3: On the nested solids', 'pages' => true,
+    'add' => 'Add a part', 'whole' => '— the book as a whole —', 'from' => 'From', 'newFrom' => 'New pictures are from',
+    'hint' => 'Headings, e.g. “Book I, ch. 3: On the nested solids”. Each extract and picture below can be put under one; Present opens the book at its title page and then turns to each part in turn.'];
 @endphp
 @include('entries.forms._parts')
 @include('entries.forms._images', ['hint' => 'Title page, figures, a page or two.'])

@@ -12,8 +12,10 @@
           <input name="captions[{{ $img->id }}]" value="{{ old('captions.'.$img->id, $img->caption) }}" placeholder="Caption" aria-label="Caption">
           @if ($entry instanceof App\Models\Publication)
             <label class="check"><input type="radio" name="title_page" value="{{ $img->id }}" @checked($img->title_page)> Title page</label>
-            @include('entries.forms._part-select', ['name' => 'image_parts['.$img->id.']', 'selected' => (string) old('image_parts.'.$img->id, $partOf($img->part_id)), 'label' => 'From'])
           @endif
+          @isset($partRows)
+            @include('entries.forms._part-select', ['name' => 'image_parts['.$img->id.']', 'selected' => (string) old('image_parts.'.$img->id, $partOf($img->part_id)), 'label' => $partWords['from']])
+          @endisset
           <label class="check"><input type="checkbox" name="remove[]" value="{{ $img->id }}"> Remove</label>
         </div>
       @endforeach
@@ -28,8 +30,8 @@
     <textarea name="image_links" rows="3" placeholder="https://drive.vjbe.net/2026-12-13-kepler-mysterium.webp Title page&#10;https://drive.vjbe.net/2026-12-13-kepler-solids.webp The nested solids">{{ old('image_links') }}</textarea>
     <small>{{ $hint ?? 'Title pages, figures, the letter itself.' }}</small>
   </label>
-  @if ($entry instanceof App\Models\Publication)
-    @include('entries.forms._part-select', ['name' => 'image_links_part', 'selected' => (string) old('image_links_part', ''), 'label' => 'New pictures are from'])
-  @endif
+  @isset($partRows)
+    @include('entries.forms._part-select', ['name' => 'image_links_part', 'selected' => (string) old('image_links_part', ''), 'label' => $partWords['newFrom']])
+  @endisset
   @error('image_links')<p class="err">{{ $message }}</p>@enderror
 </fieldset>

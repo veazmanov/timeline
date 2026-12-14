@@ -15,7 +15,7 @@ class BookPart extends Model
         // Its extracts and pictures stay, with the book as a whole.
         static::deleting(function (BookPart $part) {
             Extract::where('part_id', $part->id)->update(['part_id' => null]);
-            Image::where('part_id', $part->id)->update(['part_id' => null]);
+            Image::where('imageable_type', (new Publication)->getMorphClass())->where('part_id', $part->id)->update(['part_id' => null]);
         });
     }
 

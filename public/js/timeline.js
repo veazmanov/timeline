@@ -190,6 +190,9 @@
 
   $('tracks').addEventListener('click', e => {
     const b = e.target.closest('button[data-k]'); if (!b) return;
+    // Edit map: a mark opens that entry's form (and saving comes back here). Present: it jumps there.
+    const [, type, id] = b.dataset.k.match(/^([a-z]+)(\d+)$/) || [];
+    if (D.editing && D.editUrls && type) { location.href = editHref(type, +id); return; }
     const j = steps.findIndex(st => st.key === b.dataset.k);
     if (j >= 0 && steps[j].kind !== 'place') return go(j);
     const it = byKey[b.dataset.k]; setT(it.a + EPS, 'frame'); syncStep();
@@ -226,6 +229,7 @@
     const fwd = si + 1, back = j === si - 1;
     si = j;
     const st = steps[j];
+    placeAt = st.kind === 'place' && back ? thingsAt(locate(st.a + EPS)).things.length : 0; // back into a place: its last thing
     if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
     else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
     showPos(); quickEditLink();
@@ -248,6 +252,7 @@
   // After a click on the map or a track: the current step is the last one at or before the date.
   function syncStep() {
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
+    placeAt = 0; showPlace(locate(t));
     closeOverlay(); showPos(); quickEditLink();
   }
   function showPos() {
@@ -258,15 +263,19 @@
   // A closed book opens on the next click before the presentation moves on.
   // In a book: a closed cover opens first, then → and ← turn through its parts before the presentation moves on.
   const openBookOnScreen = () => document.querySelector('#overlay:not([hidden]) .book');
+  // At a place: → shows each of its things in turn.
+  const atPlace = () => steps[si]?.kind === 'place' && $('overlay').hidden;
   function next() {
     const b = openBookOnScreen();
     if (b?.classList.contains('closed')) return openCover(b);
     if (b && +b.dataset.page < +b.dataset.pages) return b.turn(+b.dataset.page + 1);
+    if (atPlace() && placeAt < thingsAt(locate(t)).things.length) { placeAt++; showPlace(locate(t)); return showPos(); }
     go(si + 1);
   }
   function prev() {
     const b = openBookOnScreen();
     if (b && !b.classList.contains('closed') && +b.dataset.page > 0) return b.turn(+b.dataset.page - 1);
+    if (atPlace() && placeAt > 0) { placeAt--; showPlace(locate(t)); return showPos(); }
     go(si - 1);
   }
   $('prev').onclick = prev; $('next').onclick = next;
@@ -480,15 +489,31 @@
   function openCover(book) { book.classList.remove('closed'); }
   function closeOverlay() { $('overlay').hidden = true; }
 
-  // A place's pictures (a portrait of his teacher in Tübingen, a view of the town) sit on the map below the caption
-  // while he's there: one at a time, the others as small thumbnails; a click shows it full screen.
-  let picsKey = '';
-  function placePictures(imgs) {
-    const box = $('place-pics'), key = imgs.map(im => im.url).join(' ');
-    if (key === picsKey) return; // same stay: leave it as it is (and which picture is showing)
-    picsKey = key;
-    box.hidden = !imgs.length;
-    if (!imgs.length) { box.innerHTML = ''; return; }
+  // ---------- what's shown at a place: its own pictures, then each of its things to show ----------
+  // A stay can have things to show (his calendar, the school), each with a caption and its own pictures. In Present the
+  // place comes first, with pictures of the place itself; → then shows each thing in turn (← back), and then moves on.
+  // They sit on the map in a card below the caption; a click on a picture shows it full screen.
+  let placeAt = 0; // 0: the place itself; k: its k-th thing
+  function thingsAt(loc) {
+    if (loc?.kind !== 'at') return { own: [], things: [] };
+    const own = loc.group.flatMap(x => (x.images || []).filter(im => im.part == null));
+    const things = loc.group.flatMap(x => (x.parts || []).map(p => ({ title: p.heading, caption: p.caption,
+      imgs: (x.images || []).filter(im => im.part === p.id) })));
+    return { own, things };
+  }
+  let cardKey = '';
+  function placeCard(card) { // card: { title?, caption?, imgs }
+    const box = $('place-pics'), imgs = card?.imgs || [];
+    const key = card ? [card.title, card.caption, ...imgs.map(im => im.url)].join('|') : '';
+    if (key === cardKey) return; // the same card: leave it (and which picture is showing) as it is
+    cardKey = key;
+    box.hidden = !card || (!imgs.length && !card.title);
+    if (box.hidden) { box.innerHTML = ''; return; }
+    box.innerHTML = `${card.title ? `<div class="pp-title">${rich(card.title)}</div>` : ''}${card.caption ? `<div class="pp-cap">${rich(card.caption)}</div>` : ''}
+      ${imgs.length ? `<img class="main" alt=""><figcaption></figcaption>` : ''}${imgs.length > 1 ? `<div class="pp-thumbs">${imgs.map((im, i) =>
+      `<button class="pp-thumb" data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt=""></button>`).join('')}</div>` : ''}`;
+    box.classList.toggle('thing', !!card.title);
+    if (!imgs.length) return;
     const show = i => {
       box.querySelector('img.main').src = imgs[i].url;
       box.querySelector('img.main').alt = imgs[i].caption || '';
@@ -496,11 +521,15 @@
       box.querySelectorAll('.pp-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
       box.dataset.at = i;
     };
-    box.innerHTML = `<img class="main" alt=""><figcaption></figcaption>${imgs.length > 1 ? `<div class="pp-thumbs">${imgs.map((im, i) =>
-      `<button class="pp-thumb" data-i="${i}" title="${esc(im.caption || '')}"><img src="${esc(im.url)}" alt=""></button>`).join('')}</div>` : ''}`;
     box.querySelector('img.main').onclick = () => window.Lightbox?.open(imgs, +box.dataset.at || 0);
     box.querySelectorAll('.pp-thumb').forEach(b => b.onclick = () => show(+b.dataset.i));
     show(0);
+  }
+  function showPlace(loc) {
+    const { own, things } = thingsAt(loc);
+    placeAt = Math.min(placeAt, things.length);
+    placeCard(placeAt ? things[placeAt - 1] : own.length ? { imgs: own } : null);
+    return things.length;
   }
 
   // ---------- render ----------
@@ -551,7 +580,7 @@
     const caps = loc && loc.kind !== 'travel' ? [...new Set(loc.group.map(x => x.caption).filter(Boolean))] : [];
     $('caption').innerHTML = `<b>${esc(where)}</b> <span>${esc(when)}</span>${links}`
       + (caps.length ? `<div class="cap">${caps.map(rich).join(' · ')}</div>` : '');
-    placePictures(loc && loc.kind === 'at' ? loc.group.flatMap(x => x.images || []) : []);
+    showPlace(loc);
     history.replaceState(null, '', '#' + t.toFixed(3));
   }
 

@@ -30,8 +30,8 @@ document.addEventListener('click', e => {
   }
 });
 
-// A book's contents: every "Part" list (for extracts and pictures) follows the headings above, as you type,
-// in their order. A part ticked for removal drops out; whatever pointed at it goes back to the book as a whole.
+// A book's contents, or a place's things to show: every "Part" list (for extracts and pictures) follows the headings above, as you type,
+// in their order. A part ticked for removal drops out; whatever pointed at it goes back to the whole (book or place).
 function syncParts() {
   const list = document.querySelector('[data-parts]');
   if (!list) return;
@@ -42,7 +42,7 @@ function syncParts() {
     .filter(([, heading]) => heading);
   document.querySelectorAll('[data-part-select]').forEach(sel => {
     const keep = sel.value;
-    sel.innerHTML = '<option value="">— the book as a whole —</option>'
+    sel.innerHTML = `<option value="">${esc(sel.options[0]?.textContent || '—')}</option>` // "the book as a whole", "the place itself"
       + parts.map(([key, heading]) => `<option value="${esc(key)}">${esc(heading)}</option>`).join('');
     sel.value = parts.some(([key]) => key === keep) ? keep : '';
   });

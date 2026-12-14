@@ -227,6 +227,10 @@ body.full main { padding: 0; }
 .place-pics img.main { display: block; max-width: 100%; max-height: min(42vh, 22rem); margin: 0 auto; cursor: zoom-in; }
 .place-pics figcaption { font: italic 0.85rem/1.3 var(--serif); color: var(--ink); margin-top: 0.35rem; }
 .place-pics figcaption:empty { display: none; }
+.place-pics .pp-title { font: 1.05rem/1.25 var(--serif); color: var(--ink); }
+.place-pics .pp-cap { font: italic 0.9rem/1.3 var(--serif); color: var(--ink); margin: 0.15rem 0 0.4rem; }
+.place-pics.thing { border-left: 3px solid var(--locations); }
+body.fs .place-pics .pp-title { font-size: 1.25rem; } body.fs .place-pics .pp-cap { font-size: 1.02rem; }
 .pp-thumbs { display: flex; gap: 0.3rem; margin-top: 0.4rem; flex-wrap: wrap; }
 .pp-thumb { padding: 0; border: 1px solid var(--line); background: none; opacity: 0.6; cursor: pointer; }
 .pp-thumb.on, .pp-thumb:hover { opacity: 1; border-color: var(--ink); }

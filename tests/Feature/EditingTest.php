@@ -525,3 +525,23 @@ it('gives a place pictures, shown on the map while he is there', function () {
     $this->get(($this->u)('/locations/'.$l->id.'/edit'))->assertSee('maestlin.webp', false);
     $this->get(($this->u)())->assertSee('id="place-pics"', false);
 });
+
+it('gives a place things to show, each with its own pictures', function () {
+    $this->post(($this->u)('/locations'), ['place_id' => 'new', 'place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44,
+        'start_year' => 1594, 'end_year' => 1600, 'label' => 'right',
+        'parts' => [['key' => 'new:a', 'heading' => 'His calendar for 1595', 'caption' => 'The cold winter he foretold'], ['key' => 'new:b', 'heading' => 'The Stiftsschule']],
+        'image_links' => "https://drive.vjbe.net/cal1.webp January\nhttps://drive.vjbe.net/cal2.webp February", 'image_links_part' => 'new:a',
+    ])->assertSessionHasNoErrors();
+    $l = $this->s->locations()->first();
+    expect($l->parts->pluck('heading')->all())->toBe(['His calendar for 1595', 'The Stiftsschule'])
+        ->and($l->images->pluck('part_id')->unique()->all())->toBe([$l->parts->first()->id]);
+    $d = collect($this->s->fresh()->toTimeline()['tracks']['locations'])->first();
+    expect($d['parts'][0])->toMatchArray(['heading' => 'His calendar for 1595', 'caption' => 'The cold winter he foretold'])
+        ->and($d['images'][1]['part'])->toBe($l->parts->first()->id);
+    $this->get(($this->u)('/locations/'.$l->id.'/edit'))->assertSee('Things to show here')->assertSee('— the place itself —')->assertSee('His calendar for 1595');
+
+    // a book's part with the same id doesn't touch the place's pictures when it goes
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'M']);
+    App\Models\BookPart::forceCreate(['id' => $l->parts->first()->id, 'publication_id' => $p->id, 'heading' => 'x'])->delete();
+    expect($l->images()->whereNotNull('part_id')->count())->toBe(2);
+});

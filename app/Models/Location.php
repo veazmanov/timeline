@@ -104,12 +104,18 @@ class Location extends Entry
         return $this->place.($this->visit ? ' (visit)' : '');
     }
 
+    /** Things to show while he's here, in order, each with its own pictures. */
+    public function parts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(LocationPart::class)->orderBy('position')->orderBy('id');
+    }
+
     public function toTimeline(): array
     {
         return parent::toTimeline() + [
             'place' => $this->place, 'modern' => $this->modern, 'lat' => $this->lat, 'lon' => $this->lon,
             'visit' => $this->visit, 'label' => $this->label, 'note' => $this->note, 'source' => $this->citation(),
-            'images' => $this->images->map->toTimeline()->all(),
+            'images' => $this->images->map->toTimeline()->all(), 'parts' => $this->parts->map->toTimeline()->all(),
         ];
     }
 }
