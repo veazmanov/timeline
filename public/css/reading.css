@@ -40,7 +40,7 @@
 .bk-thumb img { display: block; height: 2.8rem; border: 1px solid var(--line); border-bottom: 2px solid transparent; }
 .bk-thumb.on img { border-bottom-color: var(--ink); }
 /* right page: title block, caption, extracts */
-.bk-right h1 { margin: .5rem 0 0; font-size: clamp(1.3rem, 7.5cqw, 2.9rem); line-height: 1.12; font-weight: 400; }
+.bk-right h1 { text-wrap: balance; margin: .5rem 0 0; font-size: clamp(1.3rem, 7.5cqw, 2.9rem); line-height: 1.12; font-weight: 400; }
 .bk-right h1 cite { font-style: italic; }
 .bk-tr { margin: .2rem 0 0; font-size: 1.12rem; color: var(--soft); }
 .bk-byline { margin: .7rem 0 0; font-size: .98rem; } .bk-byline span { color: var(--soft); }
@@ -104,22 +104,40 @@ body.fs .bk-thumb img { height: 3.8rem; }
 .source-foot .merge { font: 0.85rem var(--sans); color: var(--soft); }
 .source-del { margin: -0.4rem 0 0.6rem; font-size: 0.85rem; }
 
-/* ---------- a letter, laid out like a Penny Post letter: tan paper, dark ink, whatever the page's colours ---------- */
-.sheet { --lp: #d8c5a3; --lk: #161411; --ls: #5b564c; --ll: #bfae8c;
+/* Letters keep their paper and ink in both themes. */
+@font-face {
+  font-family: "IM Fell English";
+  src: url("../fonts/im-fell-english/italic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+.sheet, .bk-letter { --lp: #f5ebd6; --lk: #39291e; --ls: #655443; --ll: #cdbfa3; }
+.sheet {
   position: relative; width: min(46rem, 100%); max-height: 100%; overflow-y: auto; font-family: var(--serif);
-  background: var(--lp); color: var(--lk); padding: 3rem; box-shadow: 0 20px 60px rgba(0,0,0,.4); hyphens: auto; }
+  background: radial-gradient(ellipse at 42% 42%, #fbf4e6, var(--lp) 82%, #eee2cb);
+  color: var(--lk); padding: 3rem; box-shadow: 0 16px 48px #291b1040, 0 2px 6px #24190926;
+  overflow-wrap: anywhere; scrollbar-color: var(--ll) transparent; }
 .sheet .ov-close { top: 0.5rem; right: 0.6rem; color: var(--ls); }
 .sheet .ov-close:hover { color: var(--lk); background: none; }
 .sh-date { margin: 0; text-align: right; color: var(--ls); font-size: 1.05rem; }
 .sh-addr { margin: 1.5rem 0 0; text-align: center; font-size: 1.25rem; line-height: 1.75; }
 .sh-addr .to { font-style: italic; }
-.sh-addr .name { text-transform: uppercase; margin-left: 0.75rem; }
+.sh-addr .name { font-variant: small-caps; letter-spacing: .055em; margin-left: .45em; }
 .sh-addr .where { color: var(--ls); }
 .sh-addr .where::before { content: ', '; }
 .sh-cap { margin: 0.2rem 0 0; text-align: center; font-style: italic; color: var(--ls); }
 .sh-body { margin: 2rem 0 0; white-space: pre-wrap; font-size: 1.25rem; line-height: 1.75; }
 .sh-sign { margin: 2rem 0 0; text-align: right; font-size: 1.25rem; line-height: 1.75; }
-.sh-trans { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--ll); color: var(--ls); font-size: 1.1rem; }
+.sh-body:not(.sh-trans), .sh-sign {
+  font-family: "IM Fell English", var(--serif);
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--lk);
+}
+.sh-trans { margin-top: 1.8rem; color: var(--ls); font-size: 1.1rem; line-height: 1.58; }
+.sh-trans::before { content: ""; display: block; margin: 0 auto 1.6rem; height: 1px; width: 38%; background: linear-gradient(90deg, transparent, var(--ll) 30% 70%, transparent); }
+.sheet .sh-sign { margin-top: 1.25rem; }
 .sh-thumbs { display: flex; gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap; justify-content: flex-end; }
 .sh-thumbs button { padding: 0; background: none; border: 1px solid var(--ll); cursor: zoom-in; }
 .sh-thumbs img { display: block; height: 3.4rem; }
@@ -143,6 +161,7 @@ body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.55rem; } bod
 .bk-pages { margin: .4rem 0 0; }
 .bk-turn { display: flex; justify-content: space-between; gap: 1rem; margin: 2rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
 .bk-turn button { all: unset; cursor: pointer; font: .8rem var(--sans); color: var(--soft); }
+.bk-turn button:focus-visible, .bk-toc button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .bk-turn button:hover { color: var(--ink); text-decoration: underline; }
 .bk-right.turn { animation: bk-turn .25s ease-out; }
 @keyframes bk-turn { from { opacity: .2; transform: translateX(6px); } to { opacity: 1; transform: none; } }
@@ -150,10 +169,12 @@ body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.55rem; } bod
 .bk-left.empty { visibility: hidden; }
 .bk-letters h2 { margin: 1.8rem 0 0.6rem; font-weight: 400; font-size: .95rem; font-variant: all-small-caps; letter-spacing: .08em; color: var(--soft); }
 .bk-letter { margin: 0 0 0.6rem; }
-.bk-letter > summary { cursor: pointer; list-style: none; padding: 0.55rem 0.8rem; background: #d8c5a3; color: #161411; border: 1px solid #bfae8c; border-radius: 1px; box-shadow: 0 1px 2px rgba(60,50,30,.1); }
+.bk-letter > summary { cursor: pointer; list-style: none; padding: 0.55rem 0.8rem; background: var(--lp); color: var(--lk); border: 1px solid var(--ll); border-radius: 1px; box-shadow: 0 1px 2px rgba(60,50,30,.1); }
+.bk-letter > summary::before { content: "+"; float: right; color: var(--ls); }
+.bk-letter[open] > summary::before { content: "−"; }
 .bk-letter > summary::-webkit-details-marker { display: none; }
-.bk-letter > summary .when { color: #5b564c; font-size: .9rem; }
-.bk-letter > summary .cap { display: block; font-style: italic; color: #5b564c; font-size: .92rem; }
+.bk-letter > summary .when { color: var(--ls); font-size: .9rem; }
+.bk-letter > summary .cap { display: block; font-style: italic; color: var(--ls); font-size: .92rem; }
 .bk-letter[open] > summary { border-bottom-color: transparent; box-shadow: none; }
 .sheet.in-book { width: 100%; max-height: none; overflow: visible; box-shadow: none; padding: 1.4rem 1.4rem 1.2rem; }
 .sheet.in-book .sh-body, .sheet.in-book .sh-sign { font-size: 1.05rem; margin-top: 1rem; }

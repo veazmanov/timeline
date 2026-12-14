@@ -50,6 +50,8 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 
 .row1 { display: flex; gap: 0.5rem; align-items: center; }
 .row1 button { padding: 0.25rem 0.6rem; }
+.row1 :is(#prev, #next) { min-width: 2.4rem; min-height: 2rem; font-size: 1rem; }
+#pos, #ticks { font-variant-numeric: tabular-nums; }
 #pos { font: 0.78rem var(--sans); min-width: 4.5rem; }
 /* minimised timeline bar: arrows and counter only; the map takes the room */
 .row1 .fold { padding: 0.2rem 0.6rem; }
@@ -175,4 +177,5 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 }
 .extracts > small { display: block; margin-top: 0.4rem; }
 
-#chapter { background: black; color: white; font: 1.1rem/1.2 var(--serif); padding: 0.4rem; overflow-wrap: anywhere; }
+#chapter { background: #302921ed; color: #fff8e9; font: 1.15rem/1.25 var(--serif); padding: .35rem .7rem;
+  border-radius: 4px; max-width: 100%; overflow-wrap: anywhere; }

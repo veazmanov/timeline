@@ -30,9 +30,9 @@ p.download { margin: 1rem 0; } p.download small { display: block; }
 /* ==highlights== in a letter: the marked passages in full ink, the rest of the letter faded back */
 mark { background: none; color: inherit; font-weight: inherit; }
 .entries mark { background: rgba(255, 214, 102, .35); }
-.sh-body.has-hl { color: color-mix(in srgb, var(--lk) 32%, var(--lp)); }
+.sh-body.has-hl { color: color-mix(in srgb, var(--lk) 46%, var(--lp)); }
 .sh-body.has-hl mark { color: var(--lk); }
-.sh-trans.has-hl { color: color-mix(in srgb, var(--ls) 45%, var(--lp)); }
+.sh-trans.has-hl { color: color-mix(in srgb, var(--ls) 56%, var(--lp)); }
 .sh-trans.has-hl mark { color: var(--ls); }
 
 /* Present's Edit link and the Edit map's secondary-lit switch, in the bar */
