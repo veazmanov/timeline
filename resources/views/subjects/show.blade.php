@@ -5,10 +5,6 @@
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 @endpush
 @section('content')
-<div class="tl-head">
-  <h1>{{ $subject->name }} <span class="muted">{{ $subject->lifespan() }}</span></h1>
-  @if ($editing && $subject->subtitle)<p class="muted">{{ $subject->subtitle }}</p>@endif
-</div>
 @if ($data['t0'] === null)
   <p class="narrow">Nothing on this timeline yet.
     @if ($editing)<a href="{{ route('entries.create', [$subject, 'locations']) }}">Add the first location</a>.@elseif (! ($viewOnly ?? false)) Switch to Edit to add places.@endif</p>

@@ -150,12 +150,13 @@ it('picks the month from a list', function () {
     $this->get(($this->u)("/publications/{$p->id}/edit"))->assertSee('<option value="9" selected>September</option>', false);
 });
 
-it('has a Present | Edit switch, and Present hides the subtitle and the editing links', function () {
+it('has a Present | Edit switch; no page shows the name and subtitle as a heading, and Present hides the editing links', function () {
     $this->s->update(['subtitle' => 'after Knobloch']);
     $this->s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
     $this->get(($this->u)())->assertOk()->assertSeeInOrder(['>Present</a>', '>Edit</a>'], false)
         ->assertDontSee('after Knobloch')->assertDontSee('>Entries</a>', false);
-    $this->get(($this->u)('/map'))->assertOk()->assertSee('after Knobloch')->assertSee('>Entries</a>', false);
+    $this->get(($this->u)('/map'))->assertOk()->assertDontSee('after Knobloch')->assertSee('>Entries</a>', false);
+    $this->get(($this->u)('/edit'))->assertOk()->assertDontSee('after Knobloch');
 });
 
 function photo(string $name): Illuminate\Http\UploadedFile
@@ -478,4 +479,37 @@ it('puts entries with the same date in order, and never across dates', function 
 
     $this->postJson($this->at($this->s, '/order'), ['items' => ["events:{$d->id}", "events:{$a->id}"]])->assertStatus(422);
     $this->postJson($this->at($this->s, '/order'), ['items' => ['events:99999']])->assertNotFound();
+});
+
+it('gives a book its contents, with extracts and pictures under its parts', function () {
+    $p = $this->s->publications()->create(['year' => 1596, 'title' => 'Mysterium cosmographicum']);
+    $this->put(($this->u)('/publications/'.$p->id), ['year' => 1596, 'title' => 'Mysterium cosmographicum',
+        'parts' => [
+            ['key' => 'new:a', 'heading' => 'Praefatio', 'locator' => 'pp. 3–6'],
+            ['key' => 'new:b', 'heading' => 'Cap. II: the five solids', 'caption' => 'The nested solids'],
+            ['key' => 'new:c', 'heading' => ''], // blank: dropped
+        ],
+        'extracts' => [['text' => 'Quid mundus', 'part' => 'new:a'], ['text' => 'Whole-book passage', 'part' => '']],
+        'image_links' => "https://drive.vjbe.net/solids.webp The solids", 'image_links_part' => 'new:b',
+    ])->assertSessionHasNoErrors();
+
+    $p->refresh();
+    [$pref, $cap2] = $p->parts->all();
+    expect($p->parts->pluck('heading')->all())->toBe(['Praefatio', 'Cap. II: the five solids'])
+        ->and($p->extracts->pluck('part_id')->all())->toBe([$pref->id, null])
+        ->and($p->images->first()->part_id)->toBe($cap2->id);
+
+    $d = collect($this->s->fresh()->toTimeline()['tracks']['publications'])->first();
+    expect($d['parts'][1])->toMatchArray(['heading' => 'Cap. II: the five solids', 'caption' => 'The nested solids'])
+        ->and($d['images'][0]['part'])->toBe($cap2->id)->and($d['extracts'][0]['part'])->toBe($pref->id);
+
+    // the form shows them back; reordering and removing a part leaves its extracts with the book
+    $this->get(($this->u)('/publications/'.$p->id.'/edit'))->assertSee('value="id:'.$pref->id.'"', false)->assertSee('Praefatio');
+    $this->put(($this->u)('/publications/'.$p->id), ['year' => 1596, 'title' => 'Mysterium cosmographicum',
+        'parts' => [['key' => 'id:'.$cap2->id, 'heading' => 'Cap. II'], ['key' => 'id:'.$pref->id, 'heading' => 'Praefatio', 'remove' => '1']],
+        'extracts' => [['id' => $p->extracts[0]->id, 'text' => 'Quid mundus', 'part' => 'id:'.$pref->id]],
+    ])->assertSessionHasNoErrors();
+    $p->refresh();
+    expect($p->parts->pluck('heading')->all())->toBe(['Cap. II'])->and($p->extracts->first()->part_id)->toBeNull()
+        ->and($p->images->first()->part_id)->toBe($cap2->id); // no parts list for pictures on this form: left as they were
 });

@@ -223,11 +223,11 @@
 
   function go(j) {
     if (j < 0 || j >= steps.length) return;
-    const fwd = si + 1;
+    const fwd = si + 1, back = j === si - 1;
     si = j;
     const st = steps[j];
     if (st.kind === 'place') { closeOverlay(); setT(st.a + EPS, 'frame'); }
-    else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd }); }
+    else { setT(st.a + EPS, 'frame'); openOverlay(st, { closed: !D.editing && st.kind === 'publications' && j === fwd, back }); }
     showPos(); quickEditLink();
   }
   // Present on the edit link: "edit" in the corner of the step on screen (E does the same), and back here afterwards.
@@ -256,13 +256,25 @@
     $('next').disabled = si >= steps.length - 1;
   }
   // A closed book opens on the next click before the presentation moves on.
-  function next() { const b = document.querySelector('#overlay:not([hidden]) .book.closed'); b ? openCover(b) : go(si + 1); }
-  $('prev').onclick = () => go(si - 1); $('next').onclick = next;
+  // In a book: a closed cover opens first, then → and ← turn through its parts before the presentation moves on.
+  const openBookOnScreen = () => document.querySelector('#overlay:not([hidden]) .book');
+  function next() {
+    const b = openBookOnScreen();
+    if (b?.classList.contains('closed')) return openCover(b);
+    if (b && +b.dataset.page < +b.dataset.pages) return b.turn(+b.dataset.page + 1);
+    go(si + 1);
+  }
+  function prev() {
+    const b = openBookOnScreen();
+    if (b && !b.classList.contains('closed') && +b.dataset.page > 0) return b.turn(+b.dataset.page - 1);
+    go(si - 1);
+  }
+  $('prev').onclick = prev; $('next').onclick = next;
   document.addEventListener('keydown', e => {
     if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,select') || e.metaKey || e.ctrlKey) return;
     // ← → and a presentation clicker's PageDown / PageUp step; F toggles fullscreen.
     const NEXT = ['ArrowRight', 'PageDown'], PREV = ['ArrowLeft', 'PageUp'];
-    if (NEXT.includes(e.key) || PREV.includes(e.key)) { e.preventDefault(); NEXT.includes(e.key) ? next() : go(si - 1); }
+    if (NEXT.includes(e.key) || PREV.includes(e.key)) { e.preventDefault(); NEXT.includes(e.key) ? next() : prev(); }
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
     if (e.key === 'Escape') closeOverlay();
   });
@@ -283,7 +295,7 @@
 
   // ---------- what opens over the map: a book, a letter, secondary lit, or (below) a life event ----------
   function openOverlay(st, opts = {}) {
-    if (st.kind === 'publications') return openBook(st, opts.closed);
+    if (st.kind === 'publications') return openBook(st, opts.closed, opts.back);
     if (st.kind === 'letters') return openLetter(st);
     if (st.kind === 'quotes') return openLit(st);
     openEvent(st);
@@ -381,53 +393,86 @@
   const letterById = id => D.tracks.letters.find(l => l.id === id);
 
   // A publication opens like a book: the title page on the left (pictures), the text on the right.
-  function openBook(st, closed) {
-    const e = st.e, o = $('overlay'), imgs = e.images || [], xs = e.extracts || [];
+  // A book can have contents: parts (chapters, sections), each with its own extracts and pictures. It opens at its
+  // title page with the contents; → then turns to each part in turn (← back), before the presentation moves on.
+  function openBook(st, closed, atEnd) { // atEnd: stepping back into it, so open at its last part
+    const e = st.e, o = $('overlay'), parts = e.parts || [];
     const inside = (e.letters || []).map(letterById).filter(Boolean); // letters about this book open inside it
     const here = locate(e.a), place = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
-    const thumbs = imgs.length > 1 ? `<div class="bk-thumbs" aria-label="Pictures">${imgs.map((im, i) =>
-      `<button class="bk-thumb${i ? '' : ' on'}${im.titlePage ? ' tp' : ''}" data-i="${i}" title="${esc(im.titlePage ? 'Title page' : im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('')}</div>` : '';
-    o.innerHTML = `<article class="book${closed ? ' closed' : ''}${imgs.length ? '' : ' single'}" role="dialog" aria-modal="false" aria-label="${esc(e.title)}">
+    const hasPictures = (e.images || []).length > 0;
+    o.innerHTML = `<article class="book${closed ? ' closed' : ''}${hasPictures ? '' : ' single'}" role="dialog" aria-modal="false" aria-label="${esc(e.title)}" data-page="0" data-pages="${parts.length}">
       <button class="bk-close ov-close" aria-label="Close">×</button>
       <div class="bk-cover" role="button" tabindex="0" aria-label="Open"><div class="ct">${esc(e.title)}</div><div class="ca">${esc(D.name || '')}</div><div class="cy">${esc(e.when)}</div></div>
-      ${imgs.length ? `<section class="bk-page bk-left"><figure class="bk-plate"><div class="frame"><img alt=""></div><figcaption></figcaption></figure>${thumbs}</section>` : ''}
-      <section class="bk-page bk-right">
-        <h1><cite>${esc(e.full)}</cite></h1>
-        ${e.translated ? `<p class="bk-tr">${esc(e.translated)}</p>` : ''}
-        <p class="bk-byline">${esc(D.name || '')} <span>· ${place ? esc(place) + ', ' : ''}${esc(e.when)}</span></p>
-        ${e.caption ? `<p class="bk-note">${rich(e.caption)}</p>` : ''}
-        ${D.editing && e.note ? `<p class="bk-private">${rich(e.note)}</p>` : ''}
-        ${xs.length ? `<div class="bk-extracts"><h2>Extracts</h2>${xs.map(x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}</blockquote>`).join('')}</div>` : ''}
-        ${inside.length ? `<div class="bk-letters"><h2>${inside.length > 1 ? 'Letters' : 'A letter'}</h2>${inside.map(l =>
-          `<details class="bk-letter"><summary><span class="who">${esc(l.title)}${l.place ? `, ${esc(l.place)}` : ''}</span> <span class="when">${esc(l.when)}</span>${l.caption ? `<span class="cap">${rich(l.caption)}</span>` : ''}</summary>
-           <div class="sheet in-book" data-letter="${l.id}">${letterSheet(l, true)}</div></details>`).join('')}</div>` : ''}
-        ${D.editing && e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}
-        ${D.editing ? `<p class="ov-edit">${e.url ? `<a href="${esc(e.url)}" rel="noopener">link</a> · ` : ''}<a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}
-      </section></article>`;
+      ${hasPictures ? `<section class="bk-page bk-left"><figure class="bk-plate"><div class="frame"><img alt=""></div><figcaption></figcaption></figure><div class="bk-thumbs" aria-label="Pictures"></div></section>` : ''}
+      <section class="bk-page bk-right"></section></article>`;
     const book = o.querySelector('.book'), cover = book.querySelector('.bk-cover');
+    const extract = x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig">${rich(x.text)}</p>${x.translation ? `<p class="trans">${rich(x.translation)}</p>` : ''}</blockquote>`;
+    const of = (list, part) => (list || []).filter(x => (x.part ?? null) === part);
+
+    // The pictures on the left-hand page: the title page first, then numbered figures; click one for full screen.
+    let shown = [], at = 0;
+    function pictures(imgs) {
+      if (!hasPictures) return;
+      shown = imgs.length ? imgs : (e.images || []).filter(im => im.titlePage).slice(0, 1); // nothing for this part: the title page
+      const figs = shown.filter(im => !im.titlePage).length;
+      const label = (im, i) => im.titlePage ? '<span class="n">Title page</span>'
+        : figs > 1 ? `<span class="n">Fig. ${i + 1 - (shown[0].titlePage ? 1 : 0)}</span>` : '';
+      const show = i => {
+        at = i; const im = shown[i];
+        book.querySelector('.bk-plate').classList.toggle('tp', !!im.titlePage);
+        book.querySelector('.bk-plate img').src = im.url;
+        book.querySelector('.bk-plate img').alt = im.caption || (im.titlePage ? 'Title page' : '');
+        const cap = im.titlePage && /^title[ -]?page$/i.test((im.caption || '').trim()) ? '' : esc(im.caption || '');
+        book.querySelector('.bk-plate figcaption').innerHTML = label(im, i) + cap;
+        book.querySelectorAll('.bk-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+      };
+      book.querySelector('.bk-left').classList.toggle('empty', !shown.length);
+      book.querySelector('.bk-thumbs').innerHTML = shown.length > 1 ? shown.map((im, i) =>
+        `<button class="bk-thumb${im.titlePage ? ' tp' : ''}" data-i="${i}" title="${esc(im.titlePage ? 'Title page' : im.caption || '')}"><img src="${esc(im.url)}" alt="${esc(im.caption || '')}"></button>`).join('') : '';
+      book.querySelectorAll('.bk-thumb').forEach(b => b.onclick = () => show(+b.dataset.i));
+      if (shown.length) show(0);
+    }
+    book.querySelector('.bk-plate img')?.addEventListener('click', () => window.Lightbox?.open(shown, at)); // full screen, from the one showing
+
+    // Page 0: the title, the contents, what belongs to the book as a whole. Page k: part k.
+    function turn(k) {
+      book.dataset.page = k;
+      const right = book.querySelector('.bk-right'), part = parts[k - 1];
+      right.classList.remove('turn'); void right.offsetWidth; right.classList.add('turn');
+      if (!part) {
+        pictures(of(e.images, null));
+        right.innerHTML = `<h1><cite>${esc(e.full)}</cite></h1>
+          ${e.translated ? `<p class="bk-tr">${esc(e.translated)}</p>` : ''}
+          <p class="bk-byline">${esc(D.name || '')} <span>· ${place ? esc(place) + ', ' : ''}${esc(e.when)}</span></p>
+          ${e.caption ? `<p class="bk-note">${rich(e.caption)}</p>` : ''}
+          ${D.editing && e.note ? `<p class="bk-private">${rich(e.note)}</p>` : ''}
+          ${parts.length ? `<nav class="bk-toc"><h2>Contents</h2><ol>${parts.map((p, i) =>
+            `<li><button data-page="${i + 1}"><span class="h">${rich(p.heading)}</span>${p.locator ? `<span class="loc">${esc(p.locator)}</span>` : ''}</button></li>`).join('')}</ol></nav>` : ''}
+          ${of(e.extracts, null).length ? `<div class="bk-extracts"><h2>Extracts</h2>${of(e.extracts, null).map(extract).join('')}</div>` : ''}
+          ${inside.length ? `<div class="bk-letters"><h2>${inside.length > 1 ? 'Letters' : 'A letter'}</h2>${inside.map(l =>
+            `<details class="bk-letter"><summary><span class="who">${esc(l.title)}${l.place ? `, ${esc(l.place)}` : ''}</span> <span class="when">${esc(l.when)}</span>${l.caption ? `<span class="cap">${rich(l.caption)}</span>` : ''}</summary>
+             <div class="sheet in-book" data-letter="${l.id}">${letterSheet(l, true)}</div></details>`).join('')}</div>` : ''}
+          ${D.editing && e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}
+          ${D.editing ? `<p class="ov-edit">${e.url ? `<a href="${esc(e.url)}" rel="noopener">link</a> · ` : ''}<a href="${editHref(st.kind, e.id)}">edit</a></p>` : ''}`;
+        right.querySelectorAll('[data-letter]').forEach(el => wireThumbs(el, letterById(+el.dataset.letter)?.images || []));
+      } else {
+        pictures(of(e.images, part.id));
+        const xs = of(e.extracts, part.id);
+        right.innerHTML = `<p class="bk-running"><cite>${esc(e.title)}</cite> <span>${k} / ${parts.length}</span></p>
+          <h1 class="bk-part">${rich(part.heading)}</h1>
+          ${part.locator ? `<p class="bk-pages">${esc(part.locator)}</p>` : ''}
+          ${part.caption ? `<p class="bk-note">${rich(part.caption)}</p>` : ''}
+          ${xs.length ? `<div class="bk-extracts">${xs.map(extract).join('')}</div>` : ''}
+          <p class="bk-turn"><button data-page="0">Contents</button>${k < parts.length ? `<button data-page="${k + 1}">${rich(parts[k].heading)} →</button>` : ''}</p>`;
+      }
+      right.scrollTop = 0;
+      right.querySelectorAll('button[data-page]').forEach(b => b.onclick = () => turn(+b.dataset.page));
+    }
+    book.turn = turn;
+    turn(atEnd ? parts.length : 0);
     o.querySelector('.bk-close').onclick = closeOverlay;
     cover.onclick = () => openCover(book);
     cover.onkeydown = ev2 => { if (ev2.key === 'Enter' || ev2.key === ' ') { ev2.preventDefault(); ev2.stopPropagation(); openCover(book); } };
-    // The title page (always first) is the page the book opens at; the others are numbered figures.
-    const figs = imgs.filter(im => !im.titlePage).length;
-    const label = (im, i) => im.titlePage ? '<span class="n">Title page</span>'
-      : figs > 1 ? `<span class="n">Fig. ${i + 1 - (imgs[0].titlePage ? 1 : 0)}</span>` : '';
-    let at = 0;
-    const show = i => {
-      at = i; const im = imgs[i];
-      book.querySelector('.bk-plate').classList.toggle('tp', !!im.titlePage);
-      book.querySelector('.bk-plate img').src = im.url;
-      book.querySelector('.bk-plate img').alt = im.caption || (im.titlePage ? 'Title page' : '');
-      const cap = im.titlePage && /^title[ -]?page$/i.test((im.caption || '').trim()) ? '' : esc(im.caption || '');
-      book.querySelector('.bk-plate figcaption').innerHTML = label(im, i) + cap;
-      book.querySelectorAll('.bk-thumb').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
-    };
-    if (imgs.length) {
-      show(0);
-      book.querySelector('.bk-plate img').onclick = () => window.Lightbox?.open(imgs, at); // full screen, from the one showing
-      book.querySelectorAll('.bk-thumb').forEach(b => b.onclick = () => show(+b.dataset.i));
-    }
-    book.querySelectorAll('[data-letter]').forEach(el => wireThumbs(el, letterById(+el.dataset.letter)?.images || []));
     o.onclick = ev2 => { if (ev2.target === o) closeOverlay(); };
     o.hidden = false;
     if (closed) cover.focus({ preventScroll: true });

@@ -1,0 +1,13 @@
+<div class="extract part" data-movable>
+  <input type="hidden" name="parts[{{ $i }}][key]" value="{{ $p['key'] }}" data-part-key>
+  <label class="field"><span>Heading</span>
+    <input name="parts[{{ $i }}][heading]" value="{{ $p['heading'] ?? '' }}" placeholder="Book I, ch. 3: On the nested solids" data-part-heading></label>
+  <div class="extract-foot">
+    <label class="field"><span>Pages <span class="opt">optional</span></span>
+      <input name="parts[{{ $i }}][locator]" value="{{ $p['locator'] ?? '' }}" placeholder="pp. 12–20"></label>
+    <label class="field part-cap"><span>Caption <span class="opt">shown in Present</span></span>
+      <input name="parts[{{ $i }}][caption]" value="{{ $p['caption'] ?? '' }}" maxlength="1000"></label>
+    <span class="move"><button type="button" data-move="-1" aria-label="Move up" title="Earlier">↑</button><button type="button" data-move="1" aria-label="Move down" title="Later">↓</button></span>
+    @if (str_starts_with($p['key'], 'id:'))<label class="check"><input type="checkbox" name="parts[{{ $i }}][remove]" value="1"> Remove</label>@endif
+  </div>
+</div>

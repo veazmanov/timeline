@@ -69,7 +69,7 @@ class SuggestionController extends Controller
             $item['date'] = substr($item['date'], strlen($m[0]));
             $item['circa'] = true;
         }
-        $fields = collect($item)->except(['type', 'date', 'from', 'to', 'source', 'source_full', 'page', 'images', 'extracts'])->all();
+        $fields = collect($item)->except(['type', 'date', 'from', 'to', 'source', 'source_full', 'page', 'images', 'extracts', 'parts'])->all();
         $fields += $type === 'locations' ? $date($item['from'] ?? null, 'start_') + $date($item['to'] ?? $item['from'] ?? null, 'end_') : $date($item['date'] ?? null);
         if ($type === 'locations') {
             $fields += ['label' => 'right', 'visit' => false];
@@ -110,6 +110,21 @@ class SuggestionController extends Controller
             foreach ((array) ($item['extracts'] ?? []) as $n => $x) {
                 if (method_exists($e, 'extracts') && filled($x['text'] ?? null)) {
                     $e->extracts()->create(['text' => $x['text'], 'translation' => $x['translation'] ?? null, 'locator' => $x['locator'] ?? null, 'position' => $n + 1]);
+                }
+            }
+            // A book's contents: "parts": [{"heading": …, "pages": …, "caption": …, "extracts": [{"text": …}]}]
+            $n = method_exists($e, 'parts') ? (int) ($e->extracts()->max('position') ?? 0) : 0;
+            foreach (method_exists($e, 'parts') ? array_values((array) ($item['parts'] ?? [])) : [] as $i => $p) {
+                if (blank($p['heading'] ?? null)) {
+                    continue;
+                }
+                $part = $e->parts()->create(['heading' => $p['heading'], 'locator' => $p['pages'] ?? $p['locator'] ?? null,
+                    'caption' => $p['caption'] ?? null, 'position' => $i + 1]);
+                foreach ((array) ($p['extracts'] ?? []) as $x) {
+                    if (filled($x['text'] ?? null)) {
+                        $e->extracts()->create(['text' => $x['text'], 'translation' => $x['translation'] ?? null, 'locator' => $x['locator'] ?? null,
+                            'position' => ++$n, 'part_id' => $part->id]);
+                    }
                 }
             }
         });

@@ -25,6 +25,28 @@ document.addEventListener('click', e => {
     const list = add.parentElement.querySelector('.extract-list') || add.previousElementSibling;
     const n = 'n' + Date.now();
     list.insertAdjacentHTML('beforeend', tpl.innerHTML.replaceAll('__i__', n));
-    list.lastElementChild.querySelector('textarea')?.focus();
+    (list.lastElementChild.querySelector('textarea') || list.lastElementChild.querySelector('input:not([type=hidden])'))?.focus();
+    syncParts();
   }
 });
+
+// A book's contents: every "Part" list (for extracts and pictures) follows the headings above, as you type,
+// in their order. A part ticked for removal drops out; whatever pointed at it goes back to the book as a whole.
+function syncParts() {
+  const list = document.querySelector('[data-parts]');
+  if (!list) return;
+  const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  const parts = [...list.querySelectorAll('.part')]
+    .filter(p => !p.querySelector('input[name$="[remove]"]')?.checked)
+    .map(p => [p.querySelector('[data-part-key]').value, p.querySelector('[data-part-heading]').value.trim()])
+    .filter(([, heading]) => heading);
+  document.querySelectorAll('[data-part-select]').forEach(sel => {
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">— the book as a whole —</option>'
+      + parts.map(([key, heading]) => `<option value="${esc(key)}">${esc(heading)}</option>`).join('');
+    sel.value = parts.some(([key]) => key === keep) ? keep : '';
+  });
+}
+document.addEventListener('input', e => { if (e.target.closest('[data-parts]')) syncParts(); });
+document.addEventListener('change', e => { if (e.target.closest('[data-parts]')) syncParts(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-parts] [data-move]')) setTimeout(syncParts); });

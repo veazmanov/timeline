@@ -2,8 +2,6 @@
 @section('nav') @include('subjects._nav') @endsection
 @section('content')
 <div class="narrow wide">
-  <h1>{{ $subject->name }} <span class="muted">{{ $subject->lifespan() }}</span></h1>
-  @if ($subject->subtitle)<p class="muted">{{ $subject->subtitle }}</p>@endif
   @if ($subject->description)<p>{{ $subject->description }}</p>@endif
 
   <div class="adders">

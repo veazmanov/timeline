@@ -1,6 +1,6 @@
 {{-- Passages from a publication, shown with it in Present mode, in the order given here. --}}
 @php
-  $rows = old('extracts', $entry->exists ? $entry->extracts->map(fn ($x) => $x->only(['id', 'text', 'translation', 'locator']))->all() : []);
+  $rows = old('extracts', $entry->exists ? $entry->extracts->map(fn ($x) => $x->only(['id', 'text', 'translation', 'locator']) + ['part' => $partOf($x->part_id)])->all() : []);
   $rows[] = ['text' => '']; // always one empty one to fill in
 @endphp
 <fieldset class="extracts">

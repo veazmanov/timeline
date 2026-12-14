@@ -42,3 +42,13 @@ it('takes suggestions as JSON, keeps them out of the map until confirmed, and co
     expect(Quote::count())->toBe(1);
     $this->post(($this->u)('/suggestions'), ['json' => 'not json'])->assertSessionHasErrors('json');
 });
+
+it('takes a book with its contents from a suggestions file', function () {
+    $s = $this->subject();
+    $this->post($this->at($s, '/suggestions'), ['json' => json_encode([['type' => 'publication', 'date' => '1596', 'title' => 'Mysterium cosmographicum',
+        'parts' => [['heading' => 'Praefatio', 'pages' => 'pp. 3–6', 'extracts' => [['text' => 'Quid mundus']]], ['heading' => 'Cap. II']]]])]);
+    $p = App\Models\Publication::withSuggestions()->sole();
+    expect($p->parts->pluck('heading')->all())->toBe(['Praefatio', 'Cap. II'])
+        ->and($p->parts->first()->locator)->toBe('pp. 3–6')
+        ->and($p->extracts->first()->part_id)->toBe($p->parts->first()->id);
+});

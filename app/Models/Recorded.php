@@ -36,6 +36,7 @@ trait Recorded
                 'images' => method_exists($e, 'images') ? $e->images()->get()->map->getAttributes()->all() : [],
                 'extracts' => method_exists($e, 'extracts') ? $e->extracts()->get()->map->getAttributes()->all() : [],
                 'letters' => method_exists($e, 'letters') ? $e->letters()->withoutGlobalScopes()->pluck('id')->all() : [],
+                'parts' => method_exists($e, 'parts') ? $e->parts()->get()->map->getAttributes()->all() : [],
             ]);
         });
     }

@@ -7,5 +7,11 @@
 @include('entries.forms._source', ['label' => 'Source', 'placeholder' => 'p. 112', 'hint' => 'Where you have it from: a bibliography, a catalogue.'])
 <x-field name="caption" label="Caption" :model="$entry" maxlength="500" hint="Shown in Present mode, e.g. The first two laws of planetary motion. Notes stay private." />
 <label class="check"><input type="hidden" name="present" value="0"><input type="checkbox" name="present" value="1" @checked(old('present', $entry->present ?? true))> In the presentation: a step of ← → in Present mode</label>
+@php
+  // The contents, as the form shows them: after a failed save what was typed, else the saved parts ("id:5").
+  $partRows = old('parts', $entry->exists ? $entry->parts->map(fn ($p) => ['key' => 'id:'.$p->id] + $p->only(['heading', 'locator', 'caption']))->all() : []);
+  $partOf = fn ($id) => $id ? 'id:'.$id : '';
+@endphp
+@include('entries.forms._parts')
 @include('entries.forms._images', ['hint' => 'Title page, figures, a page or two.'])
 @include('entries.forms._extracts')

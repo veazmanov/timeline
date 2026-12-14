@@ -87,6 +87,9 @@ class Change extends Model
         $entry = (new $class)->forceFill($b['attributes']);
         $entry->exists = false;
         $entry->saveQuietly(); // as it was: no hooks rewriting places or people
+        foreach ($b['parts'] ?? [] as $part) { // with their own ids, which the extracts and pictures below point to
+            $entry->parts()->forceCreate(array_diff_key($part, array_flip(['publication_id'])));
+        }
         foreach ($b['images'] ?? [] as $img) {
             Image::forceCreate(array_diff_key($img, array_flip(['id'])) + ['imageable_type' => $entry->getMorphClass(), 'imageable_id' => $entry->id]);
         }

@@ -76,8 +76,7 @@ class TextExport
         $lines = match ($e::type()) {
             'events' => [$e->note, $e->citation() ? 'Source: '.$e->citation() : null],
             'letters' => [$e->sent_from ? 'Sent from: '.$e->sent_from : null, $e->publication ? 'About: '.($e->publication->short_title ?: $e->publication->title) : null, $e->summary, $e->body, $e->body_translation ? "Translation:\n".$e->body_translation : null, trim(($e->citation() ? 'Source: '.$e->citation() : '').' '.($e->url ?? ''))],
-            'publications' => array_merge([$e->note], $e->extracts->map(fn ($x) => '“'.$x->text.'”'
-                .($x->translation ? ' — '.$x->translation : '').($x->locator ? ' ('.$x->locator.')' : ''))->all(), [$e->url, $e->citation() ? 'Source: '.$e->citation() : null]),
+            'publications' => self::book($e),
             'quotes' => ['“'.$e->text.'”', 'Source: '.($e->source?->full ?: $e->citation()), $e->note],
             default => [],
         };
@@ -94,5 +93,20 @@ class TextExport
     private static function indent(string $text): string
     {
         return '    '.str_replace("\n", "\n    ", str_replace("\r\n", "\n", trim($text)));
+    }
+
+    /** A book: its note, the extracts from it as a whole, then its contents, each part with its own extracts. */
+    private static function book(\App\Models\Publication $e): array
+    {
+        $extract = fn ($x) => '“'.$x->text.'”'.($x->translation ? ' — '.$x->translation : '').($x->locator ? ' ('.$x->locator.')' : '');
+        $lines = array_merge([$e->note], $e->extracts->whereNull('part_id')->map($extract)->all());
+        foreach ($e->parts as $part) {
+            $lines[] = '§ '.$part->heading.($part->locator ? ' ('.$part->locator.')' : '');
+            foreach ($e->extracts->where('part_id', $part->id) as $x) {
+                $lines[] = '  '.$extract($x);
+            }
+        }
+
+        return array_merge($lines, [$e->url, $e->citation() ? 'Source: '.$e->citation() : null]);
     }
 }

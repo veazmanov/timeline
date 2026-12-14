@@ -82,6 +82,17 @@ class EntryController extends Controller
                 'extracts.*.translation' => ['nullable', 'string', 'max:20000'],
                 'extracts.*.locator' => ['nullable', 'string', 'max:255'],
                 'extracts.*.remove' => ['nullable', 'boolean'],
+                'extracts.*.part' => ['nullable', 'string', 'max:20'],
+                // the book's contents: "id:5" for a part already saved, "new:2" for one added on this form
+                'parts' => ['nullable', 'array', 'max:300'],
+                'parts.*.key' => ['nullable', 'string', 'max:20'],
+                'parts.*.heading' => ['nullable', 'string', 'max:500'],
+                'parts.*.locator' => ['nullable', 'string', 'max:255'],
+                'parts.*.caption' => ['nullable', 'string', 'max:1000'],
+                'parts.*.remove' => ['nullable', 'boolean'],
+                'image_parts' => ['nullable', 'array'],
+                'image_parts.*' => ['nullable', 'string', 'max:20'],
+                'image_links_part' => ['nullable', 'string', 'max:20'],
             ];
         }
 
@@ -185,7 +196,47 @@ class EntryController extends Controller
     }
 
     /** Add pictures by link, update captions, remove ticked ones. (Earlier uploads live in storage/app/private/images.) */
-    private function savePhotos(Request $request, Entry $entry): void
+    /**
+     * A book's contents, in the order shown on the form: blank or ticked "remove" parts go (their extracts and pictures
+     * stay, with the book as a whole). Returns each form key ("id:5", "new:2") with its part's id.
+     */
+    private function saveParts(Request $request, Entry $entry): array
+    {
+        if (! method_exists($entry, 'parts')) {
+            return [];
+        }
+        if (! $request->has('parts')) { // contents not on this form: the parts there are stay as they are
+            return $entry->parts()->pluck('id')->mapWithKeys(fn ($id) => ['id:'.$id => $id])->all();
+        }
+        $mine = $entry->parts()->get()->keyBy('id');
+        $ids = [];
+        $position = 0;
+        foreach (array_values((array) $request->input('parts')) as $row) {
+            $key = (string) ($row['key'] ?? '');
+            $existing = str_starts_with($key, 'id:') ? $mine->get((int) substr($key, 3)) : null;
+            $heading = trim((string) ($row['heading'] ?? ''));
+            if (! empty($row['remove']) || $heading === '') {
+                $existing?->delete();
+
+                continue;
+            }
+            $fields = ['heading' => $heading, 'locator' => trim((string) ($row['locator'] ?? '')) ?: null,
+                'caption' => trim((string) ($row['caption'] ?? '')) ?: null, 'position' => ++$position];
+            $part = $existing ? tap($existing)->update($fields) : $entry->parts()->create($fields);
+            $ids[$key] = $part->id;
+        }
+        $entry->unsetRelation('parts');
+
+        return $ids;
+    }
+
+    /** The part a form value ("id:5", "new:2", "") points to, if it still exists. */
+    private static function partId(?string $key, array $parts): ?int
+    {
+        return $parts[(string) $key] ?? null;
+    }
+
+    private function savePhotos(Request $request, Entry $entry, array $parts = []): void
     {
         if (! method_exists($entry, 'images')) {
             return;
@@ -197,6 +248,11 @@ class EntryController extends Controller
         foreach ((array) $request->input('captions', []) as $id => $caption) {
             $mine->get((int) $id)?->update(['caption' => $caption]);
         }
+        if ($request->has('image_parts')) { // which part of the book each picture is from
+            foreach ((array) $request->input('image_parts') as $id => $key) {
+                $mine->get((int) $id)?->update(['part_id' => self::partId($key, $parts)]);
+            }
+        }
         // The order they were put in on the form (the ← → buttons), new links after them.
         $position = 0;
         foreach (array_values((array) $request->input('order', [])) as $id) {
@@ -204,7 +260,8 @@ class EntryController extends Controller
         }
         $position = max($position, (int) $entry->images()->max('position'));
         foreach (self::imageLinks($request->input('image_links')) as [$url, $caption]) {
-            $added[] = $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position]);
+            $added[] = $entry->images()->create(['subject_id' => $entry->subject_id, 'link' => $url, 'caption' => $caption, 'position' => ++$position,
+                'part_id' => self::partId($request->input('image_links_part'), $parts)]);
         }
         $this->saveTitlePage($request, $entry, $added ?? []);
     }
@@ -227,7 +284,7 @@ class EntryController extends Controller
     }
 
     /** Extracts come as a list in the order shown on the form: blank or ticked "remove" ones go. */
-    private function saveExtracts(Request $request, Entry $entry): void
+    private function saveExtracts(Request $request, Entry $entry, array $parts = []): void
     {
         if (! method_exists($entry, 'extracts') || ! $request->has('extracts')) {
             return;
@@ -243,7 +300,8 @@ class EntryController extends Controller
                 continue;
             }
             $fields = ['text' => $text, 'translation' => trim((string) ($row['translation'] ?? '')) ?: null,
-                'locator' => trim((string) ($row['locator'] ?? '')) ?: null, 'position' => ++$position];
+                'locator' => trim((string) ($row['locator'] ?? '')) ?: null, 'position' => ++$position,
+                'part_id' => self::partId($row['part'] ?? null, $parts)];
             $existing ? $existing->update($fields) : $entry->extracts()->create($fields);
         }
     }
@@ -311,8 +369,9 @@ class EntryController extends Controller
         $class = $this->model($type);
         $entry = new $class($this->input($request, $class));
         $entry->subject()->associate($subject)->save();
-        $this->savePhotos($request, $entry);
-        $this->saveExtracts($request, $entry);
+        $parts = $this->saveParts($request, $entry);
+        $this->savePhotos($request, $entry, $parts);
+        $this->saveExtracts($request, $entry, $parts);
 
         return $request->boolean('another')
             ? redirect()->route('entries.create', [$subject, $type, 'year' => $entry->date()->year, 'from' => $request->input('from')])
@@ -331,8 +390,9 @@ class EntryController extends Controller
     {
         $entry = $this->find($subject, $type, $id);
         $entry->update($this->input($request, $entry::class));
-        $this->savePhotos($request, $entry);
-        $this->saveExtracts($request, $entry);
+        $parts = $this->saveParts($request, $entry);
+        $this->savePhotos($request, $entry, $parts);
+        $this->saveExtracts($request, $entry, $parts);
 
         return $this->done($request, $subject, $entry, 'Saved.');
     }

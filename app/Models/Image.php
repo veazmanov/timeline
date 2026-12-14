@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class Image extends Model
 {
-    protected $fillable = ['subject_id', 'path', 'link', 'caption', 'position', 'title_page'];
+    protected $fillable = ['subject_id', 'path', 'link', 'caption', 'position', 'title_page', 'part_id'];
 
     protected $casts = ['title_page' => 'boolean'];
 
@@ -49,6 +49,6 @@ class Image extends Model
 
     public function toTimeline(): array
     {
-        return ['url' => $this->url(), 'caption' => $this->caption, 'titlePage' => $this->title_page];
+        return ['url' => $this->url(), 'caption' => $this->caption, 'titlePage' => $this->title_page, 'part' => $this->part_id];
     }
 }
