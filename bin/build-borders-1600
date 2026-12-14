@@ -29,7 +29,20 @@ ROYAL_HUNGARY = Polygon([  # the frontier, from Croatia to the Carpathians, then
     (16.2, 45.25), (16.55, 45.35), (16.9, 45.65), (17.1, 45.95), (17.25, 46.2), (17.35, 46.6), (17.9, 46.85), (18.15, 46.98),
     (18.2, 47.25), (18.5, 47.5), (18.85, 47.7), (19.25, 47.9), (19.7, 48.05), (20.1, 48.1), (20.5, 48.08), (20.9, 47.95),
     (21.4, 47.9), (21.6, 47.72), (22.3, 47.6), (23.0, 47.65), (23.15, 48.0), (23.0, 48.4), (23.2, 48.9), (23.2, 50), (15, 50), (15, 45.6)])
+# Use short English atlas names. Keep source keys for geometry and placement.
+# See public/geo/README.md for the dating and editorial choices.
+DISPLAY_NAMES = {
+    'Dutch Republic': 'United Provinces',
+    'Habsburg Netherlands': 'Spanish Netherlands',
+    'Royal Hungary': 'Kingdom of Hungary',
+    'Florence': 'Tuscany',
+    'Prussia': 'Ducal Prussia',
+    'Republic of the Seven Zenden': 'Valais',
+    'Watassid Morocco': 'Saadian Morocco',
+    'Tsardom of Muscovy': 'Muscovy',
+}
 LABELS = {
+    'Sweden': [60.2, 15.0],  # place the caption west of the Gulf of Bothnia
     'Ottoman Empire': [45.9, 19.5],  # on its Hungarian frontier, so it's in view with Austria and on the opening view
     'Royal Hungary': [48.5, 19.3],  # clear of the Empire's border
 }
@@ -68,7 +81,7 @@ def rounded(obj):
     return obj
 
 out = {'type': 'FeatureCollection', 'features': [
-    {'type': 'Feature', 'properties': {'name': n, 'hre': n == 'Holy Roman Empire', 'ottoman': n == 'Ottoman Empire',
+    {'type': 'Feature', 'properties': {'name': DISPLAY_NAMES.get(n, n), 'hre': n == 'Holy Roman Empire', 'ottoman': n == 'Ottoman Empire',
         # where its name goes: a point inside its largest piece
         'at': LABELS.get(n) or [round(c, 2) for c in max(getattr(g, 'geoms', [g]), key=lambda p: p.area).representative_point().coords[0][::-1]]},
      'geometry': {'type': mapping(g)['type'], 'coordinates': rounded(mapping(g)['coordinates'])}}

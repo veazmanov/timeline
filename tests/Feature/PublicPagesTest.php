@@ -122,7 +122,7 @@ it('sets the default for secondary lit in the presentation in Settings', functio
     expect($s->fresh()->present_quotes)->toBeTrue();
 });
 
-it('has the Ottoman Empire c. 1600 on the map, with Royal Hungary between it and Austria', function () {
+it('has the Ottoman Empire c. 1600 on the map, with the Kingdom of Hungary between it and Austria', function () {
     $states = collect(json_decode(file_get_contents(public_path('geo/borders1600.json')), true)['features'])->keyBy('properties.name');
     $within = function (string $name, float $lon, float $lat) use ($states) { // ray casting over every ring
         $g = $states[$name]['geometry'];
@@ -140,12 +140,16 @@ it('has the Ottoman Empire c. 1600 on the map, with Royal Hungary between it and
 
         return $in;
     };
+    foreach ($states as $name => $state) {
+        [$lat, $lon] = $state['properties']['at'];
+        expect($within($name, $lon, $lat))->toBeTrue("Label outside {$name}");
+    }
     expect($states['Ottoman Empire']['properties']['ottoman'])->toBeTrue();
     foreach (['Buda' => [19.05, 47.5], 'Eger' => [20.37, 47.9], 'Szigetvár' => [17.81, 46.05], 'Istanbul' => [28.9, 41.05], 'Cairo' => [31.2, 30.0]] as $at) {
         expect($within('Ottoman Empire', ...$at))->toBeTrue();
     }
     foreach (['Győr' => [17.6, 47.65], 'Veszprém' => [17.91, 47.09], 'Košice' => [21.25, 48.7]] as $at) {
-        expect($within('Royal Hungary', ...$at))->toBeTrue()->and($within('Ottoman Empire', ...$at))->toBeFalse();
+        expect($within('Kingdom of Hungary', ...$at))->toBeTrue()->and($within('Ottoman Empire', ...$at))->toBeFalse();
     }
     expect($within('Holy Roman Empire', 15.44, 47.07))->toBeTrue()->and($within('Venice', 24.9, 35.2))->toBeTrue(); // Graz, Crete
 });

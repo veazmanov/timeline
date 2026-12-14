@@ -212,6 +212,7 @@ class Subject extends Model
             'geoVersion' => max(0, ...array_map('filemtime', glob(public_path('geo/*.json')) ?: [])), // any of them new: browsers fetch them again
             'tilesBase' => asset('tiles'),
             // 0 until bin/build-relief has made the relief tiles; then the map shows them.
+            'glo90Version' => @filemtime(public_path('tiles/glo90/ready')) ?: 0,
             'reliefVersion' => @filemtime(public_path('tiles/relief/0/0/0.webp')) ?: 0,
             'tracks' => $tracks,
         ];

@@ -74,25 +74,60 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 #ticks { position: relative; height: 1.2rem; margin-left: 7.5rem; font: 0.7rem var(--sans); color: var(--soft); }
 #ticks span { position: absolute; transform: translateX(-50%); top: 0.15rem; }
 
-/* Natural Earth base map */
-:root { --sea: #dfe8ec; --land: #f4f1e6; --river: #9ab7c9; --border: #b9b2a0; }
-:root[data-theme="dark"] { --sea: #1b2328; --land: #2a2925; --river: #3f5a6b; --border: #5a554a; }
-#map.natural { background: var(--sea); }
-.ne-land { fill: var(--land); }
-.ne-water { fill: var(--sea); }
-.ne-river { stroke: var(--river); fill: none; }
+/* Natural Earth: ink, tinted paper and water. */
+:root {
+  --sea: #b7cdd0; --land: #f4eee1; --river: #6592a2; --border: #a29378;
+  --hre: #80512b; --hre-fill: #bc905c1c; --ottoman: #506744; --ottoman-fill: #79945e28;
+}
+:root[data-theme="dark"] {
+  --sea: #16272f; --land: #36332c; --river: #608897; --border: #837761;
+  --hre: #e1ba76; --hre-fill: #d6a24516; --ottoman: #afd099; --ottoman-fill: #94ae741c;
+}
+#map.natural {
+  background: var(--sea); --here: #841f35; --came: #bb7465; --locations: #804137;
+  --atlas-ink: #402d20; --coast: #748e8e;
+}
+:root[data-theme="dark"] #map.natural {
+  --here: #ff9a94; --came: #cb8374; --locations: #daa78c;
+  --atlas-ink: #f5e6ca; --coast: #637d80;
+}
+/* A small repeating grain tile keeps texture independent of pan and zoom. */
+#map.natural::after {
+  content: ""; position: absolute; inset: 0; z-index: 350; pointer-events: none;
+  background: url("../geo/grain.svg"); opacity: 0.14; mix-blend-mode: multiply;
+  box-shadow: inset 0 0 80px #66432380;
+}
+:root[data-theme="dark"] #map.natural::after { mix-blend-mode: soft-light; }
+.ne-land { fill: var(--land); stroke: var(--coast); }
+.ne-water { fill: var(--sea); stroke: var(--coast); }
+.ne-river { stroke: var(--river); fill: none; stroke-opacity: 0.85; }
 .ne-border { stroke: var(--border); fill: none; }
-/* borders c. 1600: the Holy Roman Empire firm and faintly tinted, the Ottoman Empire likewise in green, the others light; names small, in italics */
-:root { --hre: #8a6d3b; --hre-fill: rgba(138, 109, 59, 0.07); --ottoman: #5d7a4c; --ottoman-fill: rgba(93, 122, 76, 0.08); }
-:root[data-theme="dark"] { --hre: #c9a86a; --hre-fill: rgba(201, 168, 106, 0.08); --ottoman: #8dab79; --ottoman-fill: rgba(141, 171, 121, 0.08); }
+.leaflet-ne-relief-pane { filter: drop-shadow(0 0 0.6px #59371959); mix-blend-mode: multiply; }
+:root[data-theme="dark"] .leaflet-ne-relief-pane { filter: none; mix-blend-mode: normal; }
+/* Approximate extents. Feather only the SVG shapes, keeping labels sharp. */
+.ne-hre, .ne-ottoman {
+  stroke-width: 4px;
+  stroke-opacity: 0.62;
+  filter: blur(2px);
+}
 .ne-hre { stroke: var(--hre); fill: var(--hre-fill); }
-.empire .ne-hre { stroke-width: 3.5; } /* Present's opening view */
+.empire .ne-hre { stroke-width: 5px; }
 .ne-ottoman { stroke: var(--ottoman); fill: var(--ottoman-fill); }
-.ne-1600 { stroke: var(--border); }
-.ne-state { width: auto !important; height: auto !important; transform-origin: center; white-space: nowrap; pointer-events: none;
-  font: italic 0.78rem var(--serif); color: var(--soft); opacity: 0.85; translate: -50% -50%; }
-.ne-state.hre { font-size: 0.95rem; color: var(--hre); letter-spacing: 0.04em; }
-.ne-state.ottoman { font-size: 0.95rem; color: var(--ottoman); letter-spacing: 0.04em; }
+.ne-1600 { stroke: var(--border); stroke-width: 0.85; }
+.ne-state {
+  width: auto !important; height: auto !important; white-space: nowrap; pointer-events: none;
+  font: italic 0.85rem var(--serif); color: var(--atlas-ink); letter-spacing: 0.04em;
+  text-shadow: 0 0 3px var(--land), 0 0 6px var(--land); translate: -50% -50%;
+}
+.ne-state.hre, .ne-state.ottoman { font-size: 1.08rem; letter-spacing: 0.1em; }
+.ne-state.hre { color: var(--hre); }
+.ne-state.ottoman { color: var(--ottoman); }
+#map.natural .lbl, #map.natural .letter-tip {
+  font: 1rem var(--serif); color: var(--atlas-ink);
+  text-shadow: 0 0 2px var(--land), 0 0 3px var(--land), 0 0 5px var(--land);
+}
+.natural .stg.on:not(.away) { stroke: var(--land); stroke-width: 2; filter: drop-shadow(0 1px 2px #35170899); }
+.natural .route { stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.85; }
 .hidenames .ne-state { display: none; }
 .hidenames .lbl, .lbl.ahead { display: none; } /* names off, or not the place he is in now */
 .leaflet-control-layers { font: 0.8rem var(--sans); color: #222; }

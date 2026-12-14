@@ -14,7 +14,8 @@ window.createBaseMap = function (D) {
     'esri-gray': [esri('Canvas/World_Light_Gray_Base'), ESRI, 16],
     topo: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', OSM + ', SRTM | © OpenTopoMap (CC-BY-SA)', 17],
   };
-  const map = L.map('map', { zoomSnap: 0.25, maxZoom: 12 });
+  const map = L.map('map', { zoomControl: D.editing, zoomSnap: 0.25, maxZoom: 12 });
+  map.attributionControl.setPrefix(false);
   if (D.basemap === 'natural') naturalEarth(map);
   else if (BASE[D.basemap]) {
     const [url, attribution, native] = BASE[D.basemap];
@@ -30,21 +31,40 @@ window.createBaseMap = function (D) {
       layer.load = () => layer.loaded ||= fetch(`${D.geoBase}/${file}.json?v=${D.geoVersion}`).then(r => r.json()).then(j => (layer.addData(j), j));
       return layer;
     };
-    const land = geo('land', { className: 'ne-land', stroke: false, fillOpacity: 1 }, pane('ne-land', 201));
-    const lakes = geo('lakes', { className: 'ne-water', stroke: false, fillOpacity: 1 }, pane('ne-lakes', 203));
-    const rivers = geo('rivers', f => ({ className: 'ne-river', weight: f.properties.scalerank <= 4 ? 1.4 : f.properties.scalerank <= 7 ? 1 : 0.6 }), pane('ne-rivers', 204));
+    const land = geo('land', { className: 'ne-land', weight: 0.8, fillOpacity: 1 }, pane('ne-land', 201));
+    const lakes = geo('lakes', { className: 'ne-water', weight: 0.6, fillOpacity: 1 }, pane('ne-lakes', 203));
+    const rivers = geo('rivers', f => ({ className: 'ne-river', weight: f.properties.scalerank <= 4 ? 1.25 : f.properties.scalerank <= 7 ? 0.85 : 0.5 }), pane('ne-rivers', 204));
     const borders = geo('borders', { className: 'ne-border', weight: 0.8, dashArray: '3 3' }, pane('ne-borders', 205));
     for (const l of [land, lakes, rivers]) l.load().then(() => l.addTo(map));
     // Relief: transparent shading tiles (bin/build-relief) between the land and the water. Whole world to
     // zoom 5; Europe and the Mediterranean to zoom 7, enlarged beyond that.
     const reliefPane = pane('ne-relief', 202);
     const tiles = `${D.tilesBase}/relief/{z}/{x}/{y}.webp?v=${D.reliefVersion}`;
+    // The local mosaic covers whole z6 tiles. Partition both grids at
+    // their native zoom so the two transparent reliefs never stack.
+    const Terrain = L.TileLayer.extend({
+      _isValidTile(coords) {
+        if (!L.TileLayer.prototype._isValidTile.call(this, coords)) return false;
+        const scale = 2 ** (coords.z - 6);
+        const x = this._wrapCoords(coords).x / scale, y = coords.y / scale;
+        const inside = x >= 32 && x < 36 && y >= 20 && y < 24;
+        return inside === Boolean(this.options.glo90);
+      },
+    });
+    const regional = D.glo90Version ? (...args) => new Terrain(...args) : L.tileLayer;
     const relief = L.layerGroup(D.reliefVersion ? [
       L.tileLayer(tiles, { pane: reliefPane, maxNativeZoom: 5, maxZoom: 5.49, className: 'ne-relief' }),
-      L.tileLayer(tiles, { pane: reliefPane, minNativeZoom: 6, maxNativeZoom: 7, minZoom: 5.5, maxZoom: 12,
+      regional(tiles, { pane: reliefPane, minNativeZoom: 6, maxNativeZoom: 7, minZoom: 5.5, maxZoom: 12,
         bounds: [[27, -25], [72, 50]], className: 'ne-relief' }),
     ] : []);
-    if (D.reliefVersion) relief.addTo(map);
+    if (D.glo90Version) {
+      relief.addLayer(new Terrain(`${D.tilesBase}/glo90/{z}/{x}/{y}.webp?v=${D.glo90Version}`, {
+        pane: reliefPane, glo90: true, minZoom: 5.5, maxZoom: 12, maxNativeZoom: 9,
+        className: 'ne-relief', attribution: '<a href="' + D.geoBase + '/glo90.txt">Copernicus GLO-90</a>',
+      }));
+    }
+    const hasRelief = D.reliefVersion || D.glo90Version;
+    if (hasRelief) relief.addTo(map);
     borders.on('add', () => borders.load());
     // Borders c. 1600 (bin/build-borders-1600, from Historical Basemaps): the Empire drawn firmly, the Ottoman
     // Empire a little less so, the others lightly, each with its name. On from the start; the switch is in the layers menu.
@@ -64,7 +84,7 @@ window.createBaseMap = function (D) {
     const names = L.layerGroup(); // a stand-in: switching it toggles the place labels
     names.on('add', () => map.getContainer().classList.remove('hidenames')).on('remove', () => map.getContainer().classList.add('hidenames'));
     names.addTo(map);
-    L.control.layers(null, { 'Place names': names, ...(D.reliefVersion ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Borders c. 1600': borders1600, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
+    L.control.layers(null, { 'Place names': names, ...(hasRelief ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Borders c. 1600': borders1600, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
   }
 
   return map;
