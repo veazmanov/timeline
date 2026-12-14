@@ -116,14 +116,14 @@ class SuggestionController extends Controller
                 }
             }
             // A book's contents: "parts": [{"heading": …, "pages": …, "caption": …, "extracts": [{"text": …}]}]
-            $n = method_exists($e, 'parts') ? (int) ($e->extracts()->max('position') ?? 0) : 0;
+            $n = method_exists($e, 'extracts') ? (int) ($e->extracts()->max('position') ?? 0) : 0;
             foreach (method_exists($e, 'parts') ? array_values((array) ($item['parts'] ?? [])) : [] as $i => $p) {
                 if (blank($p['heading'] ?? null)) {
                     continue;
                 }
                 $part = $e->parts()->create(['heading' => $p['heading'], 'locator' => $p['pages'] ?? $p['locator'] ?? null,
                     'caption' => $p['caption'] ?? null, 'position' => $i + 1]);
-                foreach ((array) ($p['extracts'] ?? []) as $x) {
+                foreach (method_exists($e, 'extracts') ? (array) ($p['extracts'] ?? []) : [] as $x) {
                     if (filled($x['text'] ?? null)) {
                         $e->extracts()->create(['text' => $x['text'], 'translation' => $x['translation'] ?? null, 'locator' => $x['locator'] ?? null,
                             'position' => ++$n, 'part_id' => $part->id]);

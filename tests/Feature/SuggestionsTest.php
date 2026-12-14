@@ -52,3 +52,11 @@ it('takes a book with its contents from a suggestions file', function () {
         ->and($p->parts->first()->locator)->toBe('pp. 3–6')
         ->and($p->extracts->first()->part_id)->toBe($p->parts->first()->id);
 });
+
+it('takes a place, with things to show there', function () {
+    $s = $this->subject();
+    $this->post($this->at($s, '/suggestions'), ['json' => json_encode([['type' => 'location', 'from' => '1600', 'to' => '1612', 'place' => 'Prague', 'lat' => 50.1, 'lon' => 14.4,
+        'parts' => [['heading' => 'The Carolinum']]]])]);
+    $l = App\Models\Location::withSuggestions()->sole();
+    expect($l->suggested)->toBeTruthy()->and($l->parts()->sole()->heading)->toBe('The Carolinum');
+});
