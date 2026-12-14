@@ -275,6 +275,10 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .slidewrap { flex: 1; position: relative; display: flex; flex-direction: column; }
 #tl.folded { grid-template-rows: minmax(320px, calc(100vh - 230px)) auto; }
 #tracks { position: relative; margin-top: 0.5rem; --now: 0%; }
+.time-progress { height: 3px; margin-top: 0.35rem; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.time-progress > span { position: relative; display: block; width: 0; height: 100%; border-radius: inherit;
+  background: color-mix(in srgb, var(--ink) 48%, transparent); transition: width 180ms ease-out; }
+.time-progress > span::after { content: ''; position: absolute; top: -1px; right: -2px; width: 5px; height: 5px; border-radius: 50%; background: inherit; }
 .track { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; height: 1.35rem; }
 .track[hidden] { display: none; } /* secondary lit switched off */
 .tname { font: 0.72rem var(--sans); color: var(--c); }

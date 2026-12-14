@@ -9,9 +9,9 @@ class Location extends Entry
 {
     use HasImages, HasSource; // pictures: a portrait of someone he met there, a view of the town
     protected $fillable = ['place_id', 'place', 'modern', 'lat', 'lon', 'start_year', 'start_month', 'start_day',
-        'end_year', 'end_month', 'end_day', 'visit', 'elsewhere', 'label', 'note', 'source_id', 'source_locator', 'caption'];
+        'end_year', 'end_month', 'end_day', 'visit', 'elsewhere', 'label', 'zoom_out', 'note', 'source_id', 'source_locator', 'caption'];
 
-    protected $casts = ['lat' => 'float', 'lon' => 'float', 'visit' => 'boolean', 'elsewhere' => 'boolean'];
+    protected $casts = ['lat' => 'float', 'lon' => 'float', 'visit' => 'boolean', 'elsewhere' => 'boolean', 'zoom_out' => 'integer'];
 
     protected static function booted(): void
     {
@@ -28,6 +28,9 @@ class Location extends Entry
     }
 
     public const LABEL_SIDES = ['right', 'left', 'top', 'bottom'];
+
+    /** How much of the map to show around it (zoom_out). */
+    public const ZOOMS = ['as usual', 'wider: twice as much map', 'much wider: four times as much'];
 
     public static function type(): string
     {
@@ -60,6 +63,7 @@ class Location extends Entry
             'visit' => ['boolean'],
             'elsewhere' => ['boolean'], // part of the story, but not where the person was
             'label' => ['required', 'in:'.implode(',', self::LABEL_SIDES)],
+            'zoom_out' => ['sometimes', 'integer', 'between:0,'.(count(self::ZOOMS) - 1)],
             'note' => ['nullable', 'string', 'max:10000'],
             'caption' => ['nullable', 'string', 'max:500'],
         ];
@@ -113,7 +117,7 @@ class Location extends Entry
     {
         return parent::toTimeline() + [
             'place' => $this->place, 'modern' => $this->modern, 'lat' => $this->lat, 'lon' => $this->lon,
-            'visit' => $this->visit, 'elsewhere' => (bool) $this->elsewhere, 'label' => $this->label, 'note' => $this->note, 'source' => $this->citation(),
+            'visit' => $this->visit, 'elsewhere' => (bool) $this->elsewhere, 'label' => $this->label, 'zoomOut' => (int) $this->zoom_out, 'note' => $this->note, 'source' => $this->citation(),
             'images' => $this->images->map->toTimeline()->all(), 'parts' => $this->parts->map->toTimeline()->all(),
         ];
     }

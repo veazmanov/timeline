@@ -45,7 +45,7 @@
 @include('entries.forms._images', ['hint' => 'A view of the town, a portrait, pages of a document. Say below each which thing it shows.'])
 <x-field name="note" label="What happened there" :model="$entry" rows="5" />
 @include('entries.forms._source', ['hint' => 'Leave empty to mark the stay as provisional.'])
-<details class="more" @if ($errors->has('label')) open @endif>
+<details class="more" @if ($errors->hasAny(['label', 'zoom_out']) || $entry->zoom_out) open @endif>
   <summary>More options</summary>
   <label class="field"><span>Side of the dot for the place name</span>
     <select name="label">
@@ -54,6 +54,14 @@
       @endforeach
     </select>
     <small>Change it if the name overlaps a neighbour's on the map.</small>
+  </label>
+  <label class="field"><span>How much of the map to show</span>
+    <select name="zoom_out">
+      @foreach (App\Models\Location::ZOOMS as $i => $zoom)
+        <option value="{{ $i }}" @selected((int) old('zoom_out', $entry->zoom_out) === $i)>{{ $zoom }}</option>
+      @endforeach
+    </select>
+    <small>The map goes to this place and the one before it. Wider shows what lies around them, such as a border nearby.</small>
   </label>
 </details>
 @push('head')

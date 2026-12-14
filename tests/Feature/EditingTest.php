@@ -674,3 +674,25 @@ it('has places and events elsewhere: in the story, but not where the person was'
     $this->post(($this->u)('/suggestions'), ['json' => json_encode([['type' => 'location', 'from' => '1600', 'place' => 'Benátky', 'lat' => 50.3, 'lon' => 14.8, 'elsewhere' => true]])]);
     expect(App\Models\Location::withSuggestions()->where('suggested', true)->sole()->elsewhere)->toBeTrue();
 });
+
+it('shows more of the map around a place when asked', function () {
+    $at = fn (array $over = []) => $over + ['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right'];
+    $this->post(($this->u)('/locations'), $at())->assertSessionHasNoErrors();
+    $graz = $this->s->locations()->sole();
+    expect($this->s->fresh()->toTimeline()['tracks']['locations'][0]['zoomOut'])->toBe(0);
+    $this->put(($this->u)('/locations/'.$graz->id), $at(['place_id' => $graz->place_id, 'zoom_out' => '3']))->assertSessionHasErrors('zoom_out');
+    $this->put(($this->u)('/locations/'.$graz->id), $at(['place_id' => $graz->place_id, 'zoom_out' => '1']))->assertSessionHasNoErrors();
+    expect($this->s->fresh()->toTimeline()['tracks']['locations'][0]['zoomOut'])->toBe(1);
+    $this->get(($this->u)('/locations/'.$graz->id.'/edit'))->assertSee('<option value="1" selected>wider', false);
+});
+
+it('widens Graz on Kepler\'s timeline when the setting arrives, and nothing else', function () {
+    $m = require database_path('migrations/2026_12_14_000028_location_zoom_out.php');
+    $row = ['lat' => 47, 'lon' => 15, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right'];
+    $kepler = $this->subject(['name' => 'Johannes Kepler']);
+    $other = $this->subject(['name' => 'Galileo']);
+    $ids = [$kepler->locations()->create(['place' => 'Graz'] + $row)->id, $kepler->locations()->create(['place' => 'Linz'] + $row)->id, $other->locations()->create(['place' => 'Graz'] + $row)->id];
+    $m->down();
+    $m->up();
+    expect(App\Models\Location::whereKey($ids)->orderBy('id')->pluck('zoom_out')->all())->toBe([1, 0, 0]);
+});

@@ -34,6 +34,7 @@
     </div>
     <div id="tracks"></div>
     <div id="ticks"></div>
+    <div id="time-progress" class="time-progress" role="progressbar" aria-label="Progress through the timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
   </div>
 </div>
 <script type="application/json" id="tl-data">@json($data)</script>

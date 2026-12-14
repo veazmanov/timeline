@@ -124,8 +124,10 @@
       const from = loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
       pts = [...loc.group, ...(from ? [from] : [])];
     }
-    const b = L.latLngBounds(pts.map(p => [p.lat, p.lon]));
-    const opts = { padding: [70, 70], maxZoom: 8 };
+    // "How much of the map to show" on the place's form: each step wider doubles it.
+    const out = Math.max(0, ...(away ? [away] : loc.group || []).map(s => s.zoomOut || 0));
+    const b = L.latLngBounds(pts.map(p => [p.lat, p.lon])).pad((2 ** out - 1) / 2);
+    const opts = { padding: [70, 70], maxZoom: 8 - out };
     reduce ? map.fitBounds(b, { ...opts, animate: false }) : map.flyToBounds(b, { ...opts, duration: 0.7 });
   }
   const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);
@@ -133,6 +135,7 @@
 
   // ---------- tracks ----------
   const span = D.t1 - D.t0, pc = x => ((x - D.t0) / span * 100).toFixed(3) + '%';
+  const progress = $('time-progress'), progressFill = progress.querySelector('span');
   const byKey = {};
   $('tracks').innerHTML = Object.entries(TRACKS).map(([type, name]) => {
     const items = D.tracks[type];
@@ -602,6 +605,9 @@
   // ---------- render ----------
   function setT(x, mode) {
     t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
+    const progressPc = span > 0 ? Math.max(0, Math.min(100, (t - D.t0) / span * 100)) : 0;
+    progressFill.style.width = `${progressPc}%`;
+    progress.setAttribute('aria-valuenow', String(Math.round(progressPc)));
     const loc = locate(t);
     let active = new Set(), when, where, links = '';
     if (!loc) {
