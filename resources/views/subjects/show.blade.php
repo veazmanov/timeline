@@ -24,13 +24,11 @@
       <button id="all" class="secondary" title="Zoom out to every place">Whole map</button>
       @if ($editing)<a id="add-letter" class="addbtn t-letters" href="{{ route('entries.create', [$subject, 'letters', 'from' => 'map']) }}" title="A new letter, dated in the year on the map">+ Letter</a>@endif
       <div class="slidewrap"></div>
-      @unless ($editing)
-        {{-- in the bar, so the page never scrolls; gone in the browser's own fullscreen. The switch is for this window
-             only: one window with the secondary lit (yours), one without (the audience's). --}}
-        <span class="present-links"><label class="qswitch" title="Secondary lit as steps, in this window only">
-            <input type="checkbox" id="quotes-on"> Secondary lit</label>@unless ($viewOnly ?? false) ·
-          <a href="{{ route('subjects.entries', $subject) }}">Edit</a>@endunless</span>
-      @endunless
+      {{-- in the bar, so the page never scrolls; gone in the browser's own fullscreen. The switch is for this window
+           only: one window with the secondary lit (yours), one without (the audience's). Edit has it too. --}}
+      <span class="present-links"><label class="qswitch" title="Secondary lit as steps, in this window only">
+          <input type="checkbox" id="quotes-on"> Secondary lit</label>@unless ($editing || ($viewOnly ?? false)) ·
+        <a href="{{ route('subjects.entries', $subject) }}">Edit</a>@endunless</span>
       <button id="fs" class="secondary fold" title="Fullscreen (F)">⛶</button>
       <button id="fold" class="secondary fold" aria-expanded="true" title="Minimise the timeline">▾</button>
     </div>

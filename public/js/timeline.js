@@ -152,13 +152,13 @@
   new ResizeObserver(() => { ticks(); map.invalidateSize(); }).observe($('controls'));
 
 
-  // ---------- secondary lit: always in Edit; in Present, per window ----------
-  // Settings gives the default. The switch in the Present bar changes this window only (kept for the tab),
-  // so you can run one window with the secondary lit for yourself and one without for the audience.
+  // ---------- secondary lit: on or off per window, in Edit and Present alike ----------
+  // Settings gives the default. The switch in the bar changes this window only (kept for the tab, and separately for
+  // Edit and Present), so you can run one window with the secondary lit for yourself and one without for the audience.
   const LIT_KEY = 'timeline-lit-' + location.pathname;
   let litChoice = null;
   try { litChoice = sessionStorage.getItem(LIT_KEY); } catch (e) {}
-  const quotesOn = D.editing || (litChoice === null ? D.presentQuotes : litChoice === '1');
+  const quotesOn = litChoice === null ? D.presentQuotes : litChoice === '1';
   const qs = $('quotes-on');
   if (qs) {
     qs.checked = quotesOn;
@@ -217,7 +217,7 @@
     ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.sa ?? e.a, e, key: 'events' + e.id })),
     ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.sa ?? e.a, e, key: 'letters' + e.id })),
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.sa ?? e.a, e, key: 'publications' + e.id })),
-    // Edit: every passage is a step, so one left out can be switched back in from the map.
+    // Edit, switched on: every passage is a step, so one left out can be switched back in from the map.
     ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.sa ?? e.a, e, key: 'quotes' + e.id })),
   ].sort((x, y) => Math.round((x.a - y.a) * 1e8) || ((x.e ?? x.s).pos ?? 0) - ((y.e ?? y.s).pos ?? 0) || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0)); // (a: where it falls; same date: the order set by dragging on the Edit page)
   // The intro: slides before the map (the title, the speaker, the scene), always first.

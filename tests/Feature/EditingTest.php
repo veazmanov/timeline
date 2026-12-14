@@ -256,10 +256,11 @@ it('renders every entry form', function (string $type) {
     $this->get(($this->u)("/{$type}/new"))->assertOk();
 })->with(['locations', 'events', 'letters', 'publications', 'quotes']);
 
-it('lets each Present window decide on secondary lit, starting from the setting', function () {
+it('lets each window, Edit or Present, decide on secondary lit, starting from the setting', function () {
     $this->s->locations()->create(['place' => 'Prague', 'lat' => 50.09, 'lon' => 14.42, 'start_year' => 1600, 'end_year' => 1612, 'label' => 'right']);
     $this->get(($this->u)())->assertSee('id="quotes-on"', false)->assertSee('"presentQuotes":false', false)->assertSee('id="fold"', false); // off by default
-    $this->get(($this->u)('/map'))->assertDontSee('id="quotes-on"', false); // Edit always shows it
+    $this->get(($this->u)('/map'))->assertSee('id="quotes-on"', false)->assertSee('"presentQuotes":false', false); // Edit has the same switch, off too
+    $this->get('/v/'.$this->s->view_code)->assertSee('id="quotes-on"', false)->assertSee('"presentQuotes":false', false);
     $this->postJson(($this->u)('/present-quotes'), ['on' => false])->assertNotFound(); // no longer saved for everyone from the bar
 
     $this->s->update(['present_quotes' => true]);

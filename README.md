@@ -28,8 +28,8 @@ lists every timeline with its link. The app sends no email.
   the presentation; a click on a mark on the tracks jumps there. Each step zooms to the place and the home he
   came from; **Whole map** zooms back out. The URL keeps the date (`#1613.832`) or the step (`#letters12`).
   On the edit link, **edit** (or E) opens what's on screen and saving comes back to it.
-- `/t/{code}/map` is the Edit map: the same, with notes, sources, edit links, **+ Letter**, and every piece of
-  secondary lit as a step (with its "in the presentation" switch, or L).
+- `/t/{code}/map` is the Edit map: the same, with notes, sources, edit links, **+ Letter**, and, with
+  "Secondary lit" switched on, every piece of it as a step (with its "in the presentation" switch, or L).
 - `/t/{code}/edit` (Entries) is where you add and change things: everything in date order, filterable by type.
   Hover between two entries to add one there; drag ⠿ to order entries that share a date.
 - `/t/{code}/references`, `/places`, `/people`: kept once, picked from lists in the forms.
@@ -53,7 +53,7 @@ Entries page has a quick tick box). F, or the ⛶ button, goes fullscreen. Each 
 **caption** for Present mode; notes and summaries stay private.
 
 **Secondary lit** is a step only if it's switched on. Settings has the default; the "Secondary lit" switch in
-the Present bar changes that window only (for the tab). For a talk, run two windows: one with it, for you to
+the bar, in Edit and Present alike, changes that window only (for the tab). For a talk, run two windows: one with it, for you to
 read from, and one without, on the projector.
 
 ## Backups
