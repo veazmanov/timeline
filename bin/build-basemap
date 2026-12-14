@@ -25,7 +25,7 @@ $MS "$G/ne_10m_land.geojson" -simplify 12% keep-shapes -filter-fields \
 $MS "$G/ne_10m_lakes.geojson" "$G/ne_10m_lakes_europe.geojson" combine-files -merge-layers force \
     -simplify 15% keep-shapes -filter-fields -o "$OUT/lakes.json" precision=0.001 format=geojson geojson-type=FeatureCollection
 $MS "$G/ne_10m_rivers_lake_centerlines.geojson" "$G/ne_10m_rivers_europe.geojson" combine-files -merge-layers force \
-    -filter-fields scalerank -simplify 15% -o "$OUT/rivers.json" precision=0.001 format=geojson geojson-type=FeatureCollection
+    -filter-fields scalerank,name_en,min_label -simplify 15% -o "$OUT/rivers.json" precision=0.001 format=geojson geojson-type=FeatureCollection
 $MS "$G/ne_10m_admin_0_boundary_lines_land.geojson" -simplify 12% -filter-fields \
     -o "$OUT/borders.json" precision=0.001 format=geojson geojson-type=FeatureCollection
 

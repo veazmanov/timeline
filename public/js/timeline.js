@@ -37,7 +37,7 @@
   const map = window.createBaseMap(D);
   const SIDES = { right: [7, 0], left: [-7, 0], top: [0, -7], bottom: [0, 7] };
   const dots = L_.map(s => L.circleMarker([s.lat, s.lon], { radius: s.visit ? 5 : 6, className: 'stg' + (s.elsewhere ? ' away' : s.visit ? ' v' : '') })
-    .bindTooltip(esc(s.place), { permanent: true, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
+    .bindTooltip(esc(s.place), { permanent: true, opacity: 1, direction: SIDES[s.label] ? s.label : 'right', offset: SIDES[s.label] || SIDES.right, className: 'lbl' })
     .on('click', () => toPlace(s)).addTo(map));
   const awayLine = L.polyline([], { className: 'away-way', interactive: false }).addTo(map); // from where the person is to a place elsewhere
   const route = L.polyline([], { className: 'route', interactive: false }).addTo(map);
@@ -69,6 +69,26 @@
   // ---------- tracks ----------
   const span = D.t1 - D.t0, pc = x => ((x - D.t0) / span * 100).toFixed(3) + '%';
   const progress = $('time-progress'), progressFill = progress.querySelector('span');
+  const counter = $('progress-year');
+  function showYear() {
+    const year = yr(t);
+    counter.hidden = onEmpire();
+    progress.setAttribute('aria-valuetext', onEmpire() ? 'Overview' : year);
+    const previous = counter.lastElementChild;
+    if (onEmpire()) { counter.replaceChildren(); return; }
+    if (previous?.textContent === year) return;
+    const next = document.createElement('span');
+    next.textContent = year;
+    counter.replaceChildren(next);
+    if (!previous || reduce || !next.animate) return;
+    // Roll in the direction of travel, discarding any interrupted outgoing year.
+    const delta = Number(year) > Number(previous.textContent) ? 100 : -100;
+    counter.prepend(previous);
+    previous.getAnimations().forEach(a => a.cancel());
+    const timing = { duration: 180, easing: 'ease-out' };
+    previous.animate({ transform: ['none', `translateY(${-delta}%)`] }, timing).onfinish = () => previous.remove();
+    next.animate({ transform: [`translateY(${delta}%)`, 'none'] }, timing);
+  }
   const byKey = {};
   $('tracks').innerHTML = Object.entries(TRACKS).map(([type, name]) => {
     const items = D.tracks[type];
@@ -359,6 +379,8 @@
       heading.hidden = !chapter;
     }
     const progressPc = span > 0 ? Math.max(0, Math.min(100, (t - D.t0) / span * 100)) : 0;
+    progress.style.setProperty('--progress', `${progressPc}%`);
+    showYear();
     progressFill.style.width = `${progressPc}%`;
     progress.setAttribute('aria-valuenow', String(Math.round(progressPc)));
     const loc = locate(t);
@@ -387,7 +409,7 @@
       if (mode === 'frame') frame(loc);
       else if (loc && mode === 'follow' && !map.getBounds().pad(-0.1).contains([loc.lat, loc.lon])) map.panTo([loc.lat, loc.lon]);
     }
-    // Only the place he is in is named (both ends while travelling): other names would clutter the map.
+    // Keep the destination prominent and the departure label subdued.
     const named = new Set(!loc || (away && !placed(loc)) ? [] : loc.kind === 'travel' ? [loc.from.id, loc.to.id] : loc.group.map(x => x.id));
     if (away) named.add(away.id);
     // Where he came from, in a lighter red: the previous home (a visit counts from the home it left),
@@ -398,9 +420,13 @@
     if (loc?.kind === 'travel') active.add('locations' + loc.to.id);
     L_.forEach((s, i) => {
       dots[i].getElement()?.classList.toggle('on', active.has('locations' + s.id));
-      dots[i].getElement()?.classList.toggle('prev', prev.has(s.id) && !active.has('locations' + s.id));
-      dots[i].getTooltip()?.getElement()?.classList.toggle('ahead', !named.has(s.id));
+      const previous = prev.has(s.id) && !active.has('locations' + s.id);
+      dots[i].getElement()?.classList.toggle('prev', previous);
+      const label = dots[i].getTooltip();
+      label.getElement()?.classList.toggle('ahead', !named.has(s.id) && !previous);
+      label.setOpacity(previous ? 0.5 : 1);
     });
+    map.fire('placenameschange');
     const y0 = Math.floor(t);
     for (const b of $('tracks').querySelectorAll('button[data-k]')) {
       const e = byKey[b.dataset.k];
@@ -408,9 +434,10 @@
     }
     $('tracks').style.setProperty('--now', pc(t));
     if (D.createUrls && $('add-letter')) $('add-letter').href = D.createUrls.letters.replace('year=9999', 'year=' + Math.floor(t)); // "+ Letter" in the year in view
-    // The place and dates sit discreetly on the map, in both modes.
+    // Present keeps the date on the progress bar.
     const sc = scene(), caps = sc && sc.kind !== 'travel' ? [...new Set(sc.group.map(x => x.caption).filter(Boolean))] : [];
-    $('caption').innerHTML = Cards.placeCaption(where, when, caps.join(' · '), links, !!away);
+    $('caption').hidden = !D.editing && !where && !onEmpire();
+    $('caption').innerHTML = Cards.placeCaption(where, D.editing ? when : '', caps.join(' · '), links, !!away);
     showPlace(sc);
     history.replaceState(null, '', '#' + (away ? 'locations' + away.id : t.toFixed(3)));
   }

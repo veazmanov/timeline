@@ -55,10 +55,21 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .slidewrap { flex: 1; position: relative; display: flex; flex-direction: column; }
 #tl.folded { grid-template-rows: minmax(320px, calc(100vh - 230px)) auto; }
 #tracks { position: relative; margin-top: 0.5rem; --now: 0%; }
-.time-progress { height: 3px; margin-top: 0.35rem; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.time-progress { position: relative; height: 3px; margin-top: 1.65rem; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .time-progress > span { position: relative; display: block; width: 0; height: 100%; border-radius: inherit;
   background: color-mix(in srgb, var(--ink) 48%, transparent); transition: width 180ms ease-out; }
 .time-progress > span::after { content: ''; position: absolute; top: -1px; right: -2px; width: 5px; height: 5px; border-radius: 50%; background: inherit; }
+#progress-year {
+  position: absolute; bottom: 6px; left: clamp(2rem, var(--progress, 0%), 100% - 2rem);
+  transform: translateX(-50%); transition: left 180ms ease-out; overflow: hidden;
+  color: var(--ink); font: 1rem/1.1 var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#progress-year > span { display: block; grid-area: 1 / 1; text-align: center; }
+#progress-year:not([hidden]) { display: grid; }
+#tl.reading-book #progress-year { background: var(--bg); border-radius: 3px; padding: 0 0.25rem; }
+@media (prefers-reduced-motion: reduce) {
+  #progress-year, .time-progress > span { transition: none; }
+}
 #tl.reading-book .time-progress { position: fixed; z-index: 1100; right: 0; bottom: 0; left: 0; margin: 0; border-radius: 0; pointer-events: none; }
 .track { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; height: 1.35rem; }
 .track[hidden] { display: none; } /* secondary lit switched off */
@@ -128,8 +139,14 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 }
 .natural .stg.on:not(.away) { stroke: var(--land); stroke-width: 2; filter: drop-shadow(0 1px 2px #35170899); }
 .natural .route { stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.85; }
-.hidenames .ne-state { display: none; }
-.hidenames .lbl, .lbl.ahead { display: none; } /* names off, or not the place he is in now */
+.ne-river-name {
+  width: auto !important; height: auto !important; white-space: nowrap; pointer-events: none;
+  translate: -50% -50%; font: italic 0.88rem var(--serif); letter-spacing: 0.06em;
+  color: #386c7c; text-shadow: 0 0 2px var(--land), 0 0 4px var(--land);
+}
+:root[data-theme="dark"] .ne-river-name { color: #95c7d7; }
+.hidenames .ne-river-name, .hidenames .ne-state { display: none; }
+.hidenames .lbl, .lbl.ahead { display: none; }
 .leaflet-control-layers { font: 0.8rem var(--sans); color: #222; }
 .leaflet-control-layers label { display: flex; align-items: center; gap: 0.4rem; margin: 0.15rem 0; }
 .leaflet-control-layers input { width: auto; padding: 0; margin: 0; border: 0; }

@@ -21,7 +21,7 @@ window.createBaseMap = function (D) {
     const [url, attribution, native] = BASE[D.basemap];
     L.tileLayer(url, { attribution, maxNativeZoom: native, maxZoom: 18, subdomains: 'abcd', detectRetina: false }).addTo(map);
   }
-  // Natural Earth, drawn from GeoJSON files on this server (built by bin/build-basemap): no tiles, no names.
+  // Natural Earth, drawn from GeoJSON files on this server (built by bin/build-basemap).
   function naturalEarth(map) {
     map.getContainer().classList.add('natural');
     map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a>');
@@ -83,6 +83,74 @@ window.createBaseMap = function (D) {
     borders1600.addTo(map);
     const names = L.layerGroup(); // a stand-in: switching it toggles the place labels
     names.on('add', () => map.getContainer().classList.remove('hidenames')).on('remove', () => map.getContainer().classList.add('hidenames'));
+    // Label one visible, relatively straight reach per river, largest rivers first.
+    const riverPane = pane('ne-river-names', 205);
+    const riverNames = L.layerGroup().addTo(map);
+    let redraw;
+    function scheduleNames() {
+      cancelAnimationFrame(redraw);
+      redraw = requestAnimationFrame(drawRiverNames);
+    }
+    function drawRiverNames() {
+      riverNames.clearLayers();
+      const zoom = map.getZoom();
+      if (zoom < 5 || !map.hasLayer(rivers) || !map.hasLayer(names)) return;
+      const container = map.getContainer(), origin = container.getBoundingClientRect();
+      const occupied = [];
+      for (const el of container.querySelectorAll('.ne-state, .lbl:not(.ahead), .stg')) {
+        const r = el.getBoundingClientRect();
+        if (r.width) occupied.push(L.bounds([r.left - origin.left, r.top - origin.top], [r.right - origin.left, r.bottom - origin.top]));
+      }
+      const view = L.bounds([0, 0], map.getSize()), seen = new Set();
+      const visible = map.getBounds();
+      const lines = rivers.getLayers().filter(l => {
+        const p = l.feature.properties;
+        return p.name_en && p.min_label <= zoom && visible.intersects(l.getBounds());
+      }).sort((a, b) => a.feature.properties.scalerank - b.feature.properties.scalerank);
+      for (const line of lines) {
+        const sourceName = line.feature.properties.name_en;
+        const name = sourceName === 'Rhein' ? 'Rhine' : sourceName;
+        if (seen.has(name)) continue;
+        const width = 8 * name.length + 12;
+        const parts = line.getLatLngs();
+        let best;
+        for (const part of Array.isArray(parts[0]) ? parts : [parts]) {
+          const points = part.map(ll => map.latLngToContainerPoint(ll));
+          for (let i = 0; i + 1 < points.length; i++) {
+            const segment = L.LineUtil.clipSegment(points[i], points[i+1], view);
+            if (!segment) continue;
+            const [a, end] = segment;
+            let b = end, length = a.distanceTo(b);
+            // Join short segments only when their chord follows the water.
+            for (let j = i + 2; length < width && j < points.length && view.contains(b); j++) {
+              length += b.distanceTo(points[j]);
+              b = points[j];
+            }
+            const chord = a.distanceTo(b);
+            if (chord < width || chord < 0.92 * length) continue;
+            const dir = b.subtract(a).divideBy(b.x < a.x ? -chord : chord);
+            const center = a.add(b).divideBy(2).add(L.point(dir.y, -dir.x).multiplyBy(10));
+            const half = L.point(Math.abs(dir.x), Math.abs(dir.y)).multiplyBy(width/2).add([8, 10]);
+            const box = L.bounds(center.subtract(half), center.add(half));
+            if (!view.contains(box) || occupied.some(r => r.intersects(box))) continue;
+            const score = Math.min(chord, width * 2) - center.distanceTo(view.getCenter()) / 8;
+            if (!best || score > best.score) best = { center, box, score, angle: Math.atan2(dir.y, dir.x) };
+          }
+        }
+        if (!best) continue;
+        const marker = L.marker(map.containerPointToLatLng(best.center), {
+          pane: riverPane, interactive: false, keyboard: false,
+          icon: L.divIcon({ className: 'ne-river-name', html: esc(name), iconSize: null }),
+        }).addTo(riverNames);
+        marker.getElement().style.rotate = best.angle + 'rad';
+        occupied.push(best.box);
+        seen.add(name);
+      }
+    }
+    map.on('moveend placenameschange', scheduleNames);
+    rivers.on('add remove', scheduleNames);
+    names.on('add remove', scheduleNames);
+    states.on('layeradd add remove', scheduleNames);
     names.addTo(map);
     L.control.layers(null, { 'Place names': names, ...(hasRelief ? { 'Relief': relief } : {}), 'Rivers': rivers, 'Lakes': lakes, 'Borders c. 1600': borders1600, 'Modern borders': borders }, { position: 'topright' }).addTo(map);
   }
