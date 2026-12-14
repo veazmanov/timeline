@@ -1,9 +1,10 @@
 """From the repo root run python3 bin/fetch-glo90, then this with the
-Pillow/numpy environment from bin/build-relief. Writes 2x XYZ tiles for
-z6 x32..35, y20..23 and their descendants through z9 (~100 m/pixel).
+Pillow/numpy environment from bin/build-relief. Writes 1.75x XYZ tiles for
+z6 x32..35, y20..23 and their descendants through z9 (~110 m/pixel).
 """
 from pathlib import Path
 import math
+from io import BytesIO
 import numpy as np
 from PIL import Image
 
@@ -63,6 +64,23 @@ def shade(height, y, z):
     return Image.fromarray(light)
 
 
+def encode(light):
+    # Resample signed shading before splitting highlights and shadows.
+    # A small alpha palette keeps the WebP lossless encoder efficient.
+    n = 448
+    d = np.asarray(Image.fromarray(light).resize((n, n), Image.Resampling.LANCZOS))
+    rgba = np.empty((n, n, 4), np.uint8)
+    rgba[:, :, :3] = np.where(d > 0, 255, 0)[:, :, None]
+    alpha = np.where(d > 0, d * 150, -d * 74).clip(0, 105)
+    for step in (6, 8, 10, 12, 16):
+        rgba[:, :, 3] = np.rint(alpha / step) * step
+        buf = BytesIO()
+        Image.fromarray(rgba).save(buf, 'WEBP', lossless=True, method=3)
+        if buf.tell() < 100_000:
+            break
+    return buf.getvalue()
+
+
 def build(x,y):
     height = mosaic(x,y)
     for z in range(6,10):
@@ -75,10 +93,7 @@ def build(x,y):
             for j in range(n):
                 a,b = n+i*size,n+j*size
                 d = np.asarray(relief.crop((a,b,a+size,b+size)))
-                rgba = np.empty((size,size,4),np.uint8)
-                rgba[:,:,:3] = np.where(d>0,255,0)[:,:,None]
-                rgba[:,:,3] = np.where(d>0,d*150,-d*74).clip(0,105)
-                Image.fromarray(rgba).save(folder/f'{y*n+j}.webp',method=1,quality=78)
+                (folder/f'{y*n+j}.webp').write_bytes(encode(d))
     print(x,y,flush=True)
 
 
