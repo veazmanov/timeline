@@ -272,6 +272,7 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 #tl.folded { grid-template-rows: minmax(320px, calc(100vh - 230px)) auto; }
 #tracks { position: relative; margin-top: 0.5rem; --now: 0%; }
 .track { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; height: 1.35rem; }
+.track[hidden] { display: none; } /* secondary lit switched off */
 .tname { font: 0.72rem var(--sans); color: var(--c); }
 .lane { position: relative; height: 100%; border-bottom: 1px dotted var(--line); }
 .lane::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--now); border-left: 1px solid var(--ink); opacity: 0.5; pointer-events: none; }
