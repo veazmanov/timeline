@@ -209,7 +209,7 @@ class Subject extends Model
             'presentQuotes' => $this->present_quotes ?? false,
             'presentPictures' => $this->present_pictures ?? true,
             'geoBase' => asset('geo'),
-            'geoVersion' => @filemtime(public_path('geo/land.json')) ?: 0,
+            'geoVersion' => max(0, ...array_map('filemtime', glob(public_path('geo/*.json')) ?: [])), // any of them new: browsers fetch them again
             'tilesBase' => asset('tiles'),
             // 0 until bin/build-relief has made the relief tiles; then the map shows them.
             'reliefVersion' => @filemtime(public_path('tiles/relief/0/0/0.webp')) ?: 0,

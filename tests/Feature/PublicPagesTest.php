@@ -122,6 +122,34 @@ it('sets the default for secondary lit in the presentation in Settings', functio
     expect($s->fresh()->present_quotes)->toBeTrue();
 });
 
+it('has the Ottoman Empire c. 1600 on the map, with Royal Hungary between it and Austria', function () {
+    $states = collect(json_decode(file_get_contents(public_path('geo/borders1600.json')), true)['features'])->keyBy('properties.name');
+    $within = function (string $name, float $lon, float $lat) use ($states) { // ray casting over every ring
+        $g = $states[$name]['geometry'];
+        $in = false;
+        foreach ($g['type'] === 'Polygon' ? [$g['coordinates']] : $g['coordinates'] as $poly) {
+            foreach ($poly as $ring) {
+                for ($i = 0, $j = count($ring) - 1; $i < count($ring); $j = $i++) {
+                    [[$x1, $y1], [$x2, $y2]] = [$ring[$i], $ring[$j]];
+                    if (($y1 > $lat) !== ($y2 > $lat) && $lon < ($x2 - $x1) * ($lat - $y1) / ($y2 - $y1) + $x1) {
+                        $in = ! $in;
+                    }
+                }
+            }
+        }
+
+        return $in;
+    };
+    expect($states['Ottoman Empire']['properties']['ottoman'])->toBeTrue();
+    foreach (['Buda' => [19.05, 47.5], 'Eger' => [20.37, 47.9], 'Szigetvár' => [17.81, 46.05], 'Istanbul' => [28.9, 41.05], 'Cairo' => [31.2, 30.0]] as $at) {
+        expect($within('Ottoman Empire', ...$at))->toBeTrue();
+    }
+    foreach (['Győr' => [17.6, 47.65], 'Veszprém' => [17.91, 47.09], 'Košice' => [21.25, 48.7]] as $at) {
+        expect($within('Royal Hungary', ...$at))->toBeTrue()->and($within('Ottoman Empire', ...$at))->toBeFalse();
+    }
+    expect($within('Holy Roman Empire', 15.44, 47.07))->toBeTrue()->and($within('Venice', 24.9, 35.2))->toBeTrue(); // Graz, Crete
+});
+
 it('opens Present on a view that holds the whole Holy Roman Empire', function () {
     preg_match('/EMPIRE = L\.latLngBounds\(\[([\d.]+), ([\d.]+)\], \[([\d.]+), ([\d.]+)\]\)/', file_get_contents(public_path('js/timeline.js')), $m);
     [, $south, $west, $north, $east] = array_map('floatval', $m);

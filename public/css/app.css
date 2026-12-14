@@ -297,15 +297,17 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .ne-water { fill: var(--sea); }
 .ne-river { stroke: var(--river); fill: none; }
 .ne-border { stroke: var(--border); fill: none; }
-/* borders c. 1600: the Holy Roman Empire firm and faintly tinted, its neighbours light; names small, in italics */
-:root { --hre: #8a6d3b; --hre-fill: rgba(138, 109, 59, 0.07); }
-:root[data-theme="dark"] { --hre: #c9a86a; --hre-fill: rgba(201, 168, 106, 0.08); }
+/* borders c. 1600: the Holy Roman Empire firm and faintly tinted, the Ottoman Empire likewise in green, the others light; names small, in italics */
+:root { --hre: #8a6d3b; --hre-fill: rgba(138, 109, 59, 0.07); --ottoman: #5d7a4c; --ottoman-fill: rgba(93, 122, 76, 0.08); }
+:root[data-theme="dark"] { --hre: #c9a86a; --hre-fill: rgba(201, 168, 106, 0.08); --ottoman: #8dab79; --ottoman-fill: rgba(141, 171, 121, 0.08); }
 .ne-hre { stroke: var(--hre); fill: var(--hre-fill); }
 .empire .ne-hre { stroke-width: 3.5; } /* Present's opening view */
+.ne-ottoman { stroke: var(--ottoman); fill: var(--ottoman-fill); }
 .ne-1600 { stroke: var(--border); }
 .ne-state { width: auto !important; height: auto !important; transform-origin: center; white-space: nowrap; pointer-events: none;
   font: italic 0.78rem var(--serif); color: var(--soft); opacity: 0.85; translate: -50% -50%; }
 .ne-state.hre { font-size: 0.95rem; color: var(--hre); letter-spacing: 0.04em; }
+.ne-state.ottoman { font-size: 0.95rem; color: var(--ottoman); letter-spacing: 0.04em; }
 .hidenames .ne-state { display: none; }
 .hidenames .lbl, .lbl.ahead { display: none; } /* names off, or not the place he is in now */
 .leaflet-control-layers { font: 0.8rem var(--sans); color: #222; }

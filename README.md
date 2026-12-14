@@ -129,9 +129,11 @@ The default base map is drawn from files on this server, with no outside map ser
   zoom 7. Not in git: run `bin/build-relief --upload` once to put the tiles on the server. Until they exist,
   the map simply has no relief.
 
-- `public/geo/borders1600.json`: Europe's states around 1600, the Holy Roman Empire drawn firmly, built by
+- `public/geo/borders1600.json`: Europe's states around 1600, the Holy Roman and Ottoman Empires drawn firmly, built by
   `bin/build-borders-1600` from Historical Basemaps (A. Ourednik, GPL-3.0, world-scale precision). Corsica is
-  moved from the Empire to Genoa, where it belonged.
+  moved from the Empire to Genoa and Crete from the Ottomans to Venice, where they belonged. The source gives the
+  Ottomans all of Hungary; Royal Hungary (Habsburg) is cut out along an approximate line drawn by hand (see the script).
+  Transylvania, Wallachia and Moldavia, Ottoman vassals, are inside the Ottoman outline.
 
 The switch at the top right of the map turns place names, relief, rivers, lakes, the 1600 borders and modern
 borders on and off.

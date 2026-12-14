@@ -80,17 +80,18 @@
     ] : []);
     if (D.reliefVersion) relief.addTo(map);
     borders.on('add', () => borders.load());
-    // Borders c. 1600 (bin/build-borders-1600, from Historical Basemaps): the Empire drawn firmly, its neighbours
-    // lightly, each with its name. On from the start; the switch is in the layers menu.
+    // Borders c. 1600 (bin/build-borders-1600, from Historical Basemaps): the Empire drawn firmly, the Ottoman
+    // Empire a little less so, the others lightly, each with its name. On from the start; the switch is in the layers menu.
     const p1600 = pane('ne-1600', 206);
     const states = L.layerGroup();
     const shapes1600 = geo('borders1600', f => f.properties.hre
-      ? { className: 'ne-hre', weight: 2, fillOpacity: 1 } : { className: 'ne-1600', weight: 0.9, fill: false }, p1600);
+      ? { className: 'ne-hre', weight: 2, fillOpacity: 1 } : f.properties.ottoman
+      ? { className: 'ne-ottoman', weight: 1.8, fillOpacity: 1 } : { className: 'ne-1600', weight: 0.9, fill: false }, p1600);
     const borders1600 = L.layerGroup([shapes1600, states]).on('add', () => {
       map.attributionControl.addAttribution(HB);
       shapes1600.load().then(j => { if (!states.getLayers().length) for (const f of j.features) states.addLayer(
         L.marker(f.properties.at, { pane: p1600, interactive: false, keyboard: false,
-          icon: L.divIcon({ className: 'ne-state' + (f.properties.hre ? ' hre' : ''), html: esc(f.properties.name), iconSize: null }) })); });
+          icon: L.divIcon({ className: 'ne-state' + (f.properties.hre ? ' hre' : f.properties.ottoman ? ' ottoman' : ''), html: esc(f.properties.name), iconSize: null }) })); });
     }).on('remove', () => map.attributionControl.removeAttribution(HB));
     const HB = 'Borders c. 1600: <a href="https://github.com/aourednik/historical-basemaps">Historical Basemaps</a>';
     borders1600.addTo(map);

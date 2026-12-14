@@ -3,20 +3,36 @@
 
 Source: Historical Basemaps by Alexandre Ourednik (github.com/aourednik/historical-basemaps), world_1600.geojson,
 GPL-3.0. World-scale precision; the author asks you to check it against other sources before academic use.
-Only Europe and its edges are kept, simplified, with one fix: Corsica belonged to Genoa, not the Empire.
+Only Europe and its edges are kept, simplified; the Ottoman Empire is kept whole. Fixes to the source:
+- Corsica belonged to Genoa, not the Empire, and Crete to Venice (until 1669), not the Ottomans.
+- The source gives the Ottomans all of Hungary. Royal Hungary, the Habsburg part between Austria and Ottoman Hungary,
+  is cut out of it along ROYAL_HUNGARY below. That line is drawn by hand and approximate: it runs between the
+  fortresses either side held around 1600, in the middle of the Long Turkish War (Habsburg: Sisak, Koprivnica, Kanizsa
+  until October 1600, Veszprem, Gyor, Tata, Esztergom, Filakovo, Tokaj, Szatmar; Ottoman: Virovitica, Szigetvar,
+  Szekesfehervar, Buda, Hatvan, Eger). It is not from Historical Basemaps.
+Still as in the source: the vassals Transylvania, Wallachia and Moldavia count as Ottoman, and so does Venetian Dalmatia.
 
     bin/build-borders-1600 [path/to/world_1600.geojson]      (needs: pip install shapely)
 Without a path it downloads the file from GitHub.
 """
 import json, sys, urllib.request
 from pathlib import Path
-from shapely.geometry import shape, mapping, box
+from shapely.geometry import shape, mapping, box, Polygon
 from shapely.ops import unary_union
 
 URL = 'https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1600.geojson'
 OUT = Path(__file__).resolve().parent.parent / 'public/geo/borders1600.json'
 EUROPE = box(-12, 34, 45, 72)
 CORSICA = box(8.4, 41.3, 9.7, 43.1)
+CRETE = box(23.3, 34.7, 26.5, 35.75)
+ROYAL_HUNGARY = Polygon([  # the frontier, from Croatia to the Carpathians, then back round over the Empire and Poland
+    (16.2, 45.25), (16.55, 45.35), (16.9, 45.65), (17.1, 45.95), (17.25, 46.2), (17.35, 46.6), (17.9, 46.85), (18.15, 46.98),
+    (18.2, 47.25), (18.5, 47.5), (18.85, 47.7), (19.25, 47.9), (19.7, 48.05), (20.1, 48.1), (20.5, 48.08), (20.9, 47.95),
+    (21.4, 47.9), (21.6, 47.72), (22.3, 47.6), (23.0, 47.65), (23.15, 48.0), (23.0, 48.4), (23.2, 48.9), (23.2, 50), (15, 50), (15, 45.6)])
+LABELS = {
+    'Ottoman Empire': [45.9, 19.5],  # on its Hungarian frontier, so it's in view with Austria and on the opening view
+    'Royal Hungary': [48.5, 19.3],  # clear of the Empire's border
+}
 
 src = json.loads(Path(sys.argv[1]).read_text() if len(sys.argv) > 1 else urllib.request.urlopen(URL).read())
 features = []
@@ -27,7 +43,13 @@ for f in src['features']:
     geom = shape(f['geometry']).buffer(0)
     if not geom.intersects(EUROPE):
         continue
-    geom = geom.intersection(EUROPE)
+    if name == 'Ottoman Empire':
+        for part, owner in ((ROYAL_HUNGARY, 'Royal Hungary'), (CRETE, 'Venice')):
+            if (piece := geom.intersection(part)).area > 0.01:
+                features.append((owner, piece.simplify(0.02, preserve_topology=True)))
+            geom = geom.difference(part)
+    else:
+        geom = geom.intersection(EUROPE)
     if name == 'Holy Roman Empire':
         geom = geom.difference(CORSICA)
     geom = geom.simplify(0.02, preserve_topology=True)
@@ -46,10 +68,11 @@ def rounded(obj):
     return obj
 
 out = {'type': 'FeatureCollection', 'features': [
-    {'type': 'Feature', 'properties': {'name': n, 'hre': n == 'Holy Roman Empire',
+    {'type': 'Feature', 'properties': {'name': n, 'hre': n == 'Holy Roman Empire', 'ottoman': n == 'Ottoman Empire',
         # where its name goes: a point inside its largest piece
-        'at': [round(c, 2) for c in max(getattr(g, 'geoms', [g]), key=lambda p: p.area).representative_point().coords[0][::-1]]},
+        'at': LABELS.get(n) or [round(c, 2) for c in max(getattr(g, 'geoms', [g]), key=lambda p: p.area).representative_point().coords[0][::-1]]},
      'geometry': {'type': mapping(g)['type'], 'coordinates': rounded(mapping(g)['coordinates'])}}
-    for n, g in sorted(merged.items())]}
+    # the two empires last, so their firmer lines lie over their neighbours'
+    for n, g in sorted(merged.items(), key=lambda x: (x[0] == 'Holy Roman Empire', x[0] == 'Ottoman Empire', x[0]))]}
 OUT.write_text(json.dumps(out, separators=(',', ':')))
 print(f'{OUT}: {len(out["features"])} states, {OUT.stat().st_size // 1024} KB')
