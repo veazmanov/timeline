@@ -64,11 +64,35 @@
     const left = Math.min(width * 0.72, Math.max(width / 3 + margin, edge + 18));
     return { paddingTopLeft: [left, vertical], paddingBottomRight: [margin, vertical] };
   }
+  // Include every highlighted city, even when a letter is shown on a different date.
+  function mainCities(loc = locate(t)) {
+    const cities = loc?.kind === 'travel' ? [loc.from, loc.to] : loc?.group || [];
+    return away ? [away, ...(placed(loc) ? cities : [])] : cities;
+  }
+
+  // Leaflet padding only applies to the target bounds. Check actual screen positions
+  // after zoom snapping, resizing and manual pans, including left-facing names.
+  function cityOverflow() {
+    const boundary = map.getSize().x / 3 + 12;
+    const origin = $('map').getBoundingClientRect().left;
+    let overflow = 0;
+    for (const city of mainCities()) {
+      const x = map.latLngToContainerPoint([city.lat, city.lon]).x;
+      const label = dots[L_.indexOf(city)].getTooltip()?.getElement()?.getBoundingClientRect();
+      overflow = Math.max(overflow, boundary - x, label?.width ? boundary - label.left + origin : 0);
+    }
+    return Math.ceil(overflow);
+  }
+  function fitScene(bounds, opts, animate) {
+    map.stop();
+    // A flight starting with the new city under the caption would expose it there.
+    if (animate && !cityOverflow()) map.flyToBounds(bounds, { ...opts, duration: 0.7 });
+    else map.fitBounds(bounds, { ...opts, animate: false });
+  }
   function frame(loc, animate = !reduce) {
     if (!loc && !away) return;
     let pts;
-    if (away) pts = [away, ...(placed(loc) ? [loc] : [])];
-    else if (loc.kind === 'travel') pts = [loc.from, loc.to];
+    if (away || loc.kind === 'travel') pts = mainCities(loc);
     else {
       // the last home base before this one (a visit counts from the home it left)
       const from = loc.kind === 'at' ? stops.filter(x => !x.visit && x.a < loc.s.a).pop() : null;
@@ -78,9 +102,7 @@
     const out = Math.max(0, ...(away ? [away] : loc.group || []).map(s => s.zoomOut || 0));
     const b = L.latLngBounds(pts.map(p => [p.lat, p.lon])).pad((2 ** out - 1) / 2);
     const opts = { ...placePadding(), maxZoom: 8 - out };
-    map.stop();
-    if (animate) map.flyToBounds(b, { ...opts, duration: 0.7 });
-    else map.fitBounds(b, { ...opts, animate: false });
+    fitScene(b, opts, animate);
   }
   const labels = () => $('map').classList.toggle('nolabels', map.getZoom() < 5.5);
   map.on('zoomend', labels); labels();
@@ -238,10 +260,21 @@
     if (!$('overlay').hidden || onEmpire()) return;
     frame(locate(t), false);
   }
+  let correcting = false;
+  map.on('moveend', () => {
+    if (correcting || onEmpire()) return;
+    const dx = cityOverflow();
+    if (!dx) return;
+    correcting = true;
+    try { map.panBy([-dx, 0], { animate: false }); }
+    finally { correcting = false; }
+  });
   map.on('resize', () => {
     if (onEmpire()) frameEmpire(false);
-    else if (!$('overlay').hidden && steps[si]?.kind === 'letters') drawLetterWay(steps[si].e, false);
-    else reframePlace();
+    else {
+      frame(locate(t), false);
+      if (!$('overlay').hidden && steps[si]?.kind === 'letters') drawLetterWay(steps[si].e, false);
+    }
   });
   // A new picture can become wider after it loads, particularly on phones.
   new ResizeObserver(() => {
@@ -371,7 +404,7 @@
   });
 
   const { openOverlay, closeOverlay, openCover, drawLetterWay } = window.createOverlays({
-    D, $, map, locate, reduce, age, EPS, editHref, inShow, reframePlace,
+    D, $, map, locate, reduce, age, EPS, editHref, inShow, reframePlace, mainCities, fitScene,
   });
 
   // ---------- what's shown at a place: its own pictures, then each of its things to show ----------

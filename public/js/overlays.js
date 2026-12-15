@@ -1,4 +1,4 @@
-window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHref, inShow, reframePlace }) {
+window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHref, inShow, reframePlace, mainCities, fitScene }) {
   const { esc, rich } = window.Cards;
   const letterLine = L.layerGroup().addTo(map); // a letter's way: from where it was written to where it went
 
@@ -99,12 +99,10 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
       // Keep the home city clear of the picture area and both ends clear of the sheet.
       const width = map.getSize().x;
       const sheet = o.querySelector('.sheet').getBoundingClientRect().left - $('map').getBoundingClientRect().left;
-      const points = [his, theirs, home, appearance].filter(Boolean).map(p => [p.lat, p.lon]);
+      const points = [his, theirs, home, appearance, ...mainCities()].filter(Boolean).map(p => [p.lat, p.lon]);
       const bounds = L.latLngBounds(points);
       const opts = { paddingTopLeft: [width / 3 + 16, 90], paddingBottomRight: [width - sheet + 28, 60], maxZoom: 8 };
-      map.stop();
-      if (!animate) map.fitBounds(bounds, { ...opts, animate: false });
-      else map.flyToBounds(bounds, { ...opts, duration: 0.7 });
+      fitScene(bounds, opts, animate);
     }
     if (Math.abs(his.lat - theirs.lat) < 1e-4 && Math.abs(his.lon - theirs.lon) < 1e-4) return;
     const [a, b] = l.direction === 'received' ? [theirs, his] : [his, theirs];
