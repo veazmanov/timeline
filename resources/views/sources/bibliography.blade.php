@@ -4,7 +4,7 @@
 @endsection
 @section('content')
 <div class="narrow bibliography">
-  <h1>Bibliography</h1>
+  <div class="reference-heading"><h1>Bibliography</h1>@unless ($viewOnly)<span class="modes" role="group" aria-label="Reference mode"><a href="{{ route('sources.bibliography.edit', $subject) }}" class="on">Bibliography</a><a href="{{ route('sources.index', $subject) }}">Edit</a></span>@endunless</div>
   @if ($sources->isEmpty())<p>No references have been added yet.</p>@else
     <ol class="bibliography-list">
       @foreach ($sources as $source)

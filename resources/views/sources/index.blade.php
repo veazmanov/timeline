@@ -2,7 +2,7 @@
 @section('nav') @include('subjects._nav') @endsection
 @section('content')
 <div class="narrow">
-  <h1>References</h1>
+  <div class="reference-heading"><h1>References</h1><span class="modes" role="group" aria-label="Reference mode"><a href="{{ route('sources.bibliography.edit', $subject) }}">Bibliography</a><a href="{{ route('sources.index', $subject) }}" class="on">Edit</a></span></div>
   <p class="muted">Every work this timeline cites, kept once. Correct a short form or full citation here and it changes everywhere;
     each entry keeps its own page. Add a cover image URL where you have one, and use the arrows to arrange the Bibliography view. *Asterisks* make italics.</p>
   <div id="sources-list" data-order-url="{{ route('sources.order', $subject) }}">

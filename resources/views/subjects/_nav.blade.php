@@ -8,12 +8,9 @@
   <a href="{{ route('history.index', $subject) }}" @class(['on' => request()->routeIs('history.*')])>History</a>
   <a href="{{ route('subjects.edit', $subject) }}" @class(['on' => request()->routeIs('subjects.edit')])>Settings</a>
 @endif
-<span class="modes" role="group" aria-label="Mode">
-  @if (request()->routeIs('sources.index', 'sources.bibliography.edit'))
-    <a href="{{ route('sources.bibliography.edit', $subject) }}" @class(['on' => request()->routeIs('sources.bibliography.edit')])>Bibliography</a>
-    <a href="{{ route('sources.index', $subject) }}" @class(['on' => request()->routeIs('sources.index')])>Edit</a>
-  @else
+@unless (request()->routeIs('sources.index', 'sources.bibliography.edit'))
+  <span class="modes" role="group" aria-label="Mode">
     <a href="{{ route('subjects.show', $subject) }}" @class(['on' => ! $editMode])>Present</a>
     <a href="{{ route('subjects.entries', $subject) }}" @class(['on' => $editMode])>Edit</a>
-  @endif
-</span>
+  </span>
+@endunless
