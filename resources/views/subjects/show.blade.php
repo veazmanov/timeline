@@ -1,5 +1,5 @@
 @extends('layouts.app', ['title' => $subject->name])
-@section('body-class', 'full '.($editing ? 'editing' : 'presenting fs'))
+@section('body-class', 'full '.($editing ? 'editing' : 'presenting fs').(($viewOnly ?? false) ? ' view-only' : ''))
 @section('nav') @unless ($viewOnly ?? false) @include('subjects._nav') @endunless @endsection
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
