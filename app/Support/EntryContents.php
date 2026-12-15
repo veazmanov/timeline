@@ -152,6 +152,8 @@ final class EntryContents
             }
             $fields = ['text' => $text, 'translation' => trim((string) ($row['translation'] ?? '')) ?: null,
                 'locator' => trim((string) ($row['locator'] ?? '')) ?: null, 'position' => ++$position,
+                'source_id' => filled($row['source_id'] ?? null) ? (int) $row['source_id'] : null,
+                'source_locator' => filled($row['source_id'] ?? null) ? (trim((string) ($row['source_locator'] ?? '')) ?: 'Preface') : null,
                 'part_id' => self::partId($row['part'] ?? null, $parts)];
             $existing ? $existing->update($fields) : $entry->extracts()->create($fields);
         }

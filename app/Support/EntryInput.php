@@ -81,6 +81,12 @@ final class EntryInput
                 'extracts.*.text' => ['nullable', 'string', 'max:20000'],
                 'extracts.*.translation' => ['nullable', 'string', 'max:20000'],
                 'extracts.*.locator' => ['nullable', 'string', 'max:255'],
+                'extracts.*.source_id' => ['nullable', 'integer', function ($attribute, $value, $fail) use ($request) {
+                    if (filled($value) && ! $request->route('subject')->sources()->whereKey((int) $value)->exists()) {
+                        $fail('Choose a reference from this timeline.');
+                    }
+                }],
+                'extracts.*.source_locator' => ['nullable', 'string', 'max:255'],
                 'extracts.*.part' => ['nullable', 'string', 'max:20'],
             ];
         }

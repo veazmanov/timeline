@@ -53,6 +53,8 @@
 .bk-extract p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; grid-column: 2; }
 .bk-extract:not(:has(.loc)) p { grid-column: 1 / -1; } /* nothing in the margin: use the full measure */
 .bk-extract .orig { font-style: normal; font-size: 1.08rem; line-height: 1.55; }
+.bk-extract-info { display: inline-flex; width: 1.05rem; height: 1.05rem; align-items: center; justify-content: center; margin-left: 0.35rem; border: 1px solid currentColor; border-radius: 50%; color: var(--soft); font: 600 0.72rem/1 var(--sans); text-decoration: none; vertical-align: 0.12em; }
+.bk-extract-info:hover, .bk-extract-info:focus-visible { color: var(--ink); background: var(--panel); }
 .bk-extract .trans { margin-top: .65rem; font-size: .96rem; line-height: 1.45; color: var(--soft); }
 .bk-extract p.has-hl { color: color-mix(in srgb, var(--ink) 45%, var(--bg)); }
 .bk-extract p.has-hl mark { color: var(--ink); }

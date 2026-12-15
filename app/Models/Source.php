@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** A work cited in a timeline: its Chicago short form and full citation, edited in one place. */
 class Source extends Model
 {
-    protected $fillable = ['short', 'full'];
+    protected $fillable = ['short', 'full', 'cover_url', 'position'];
 
     /** Everything that can cite a source. */
-    public const USERS = [Location::class, Quote::class, Letter::class, LifeEvent::class, Publication::class, Image::class];
+    public const USERS = [Location::class, Quote::class, Letter::class, LifeEvent::class, Publication::class, Image::class, Extract::class];
 
     public function subject(): BelongsTo
     {
@@ -36,9 +36,14 @@ class Source extends Model
         foreach (self::USERS as $class) {
             $class::where('source_id', $this->id)->update(['source_id' => $other->id]);
         }
+        $updates = [];
         if (! $other->full && $this->full) {
-            $other->update(['full' => $this->full]);
+            $updates['full'] = $this->full;
         }
+        if (! $other->cover_url && $this->cover_url) {
+            $updates['cover_url'] = $this->cover_url;
+        }
+        $updates && $other->update($updates);
         $this->delete();
     }
 
@@ -55,7 +60,8 @@ class Source extends Model
             return $found;
         }
 
-        return $subject->sources()->create(['short' => trim($short), 'full' => filled($full) ? trim($full) : null]);
+        return $subject->sources()->create(['short' => trim($short), 'full' => filled($full) ? trim($full) : null,
+            'position' => (int) self::where('subject_id', $subject->id)->max('position') + 1]);
     }
 
     /** Split free text into work and page: "KGW 17, no. 669" → ["KGW 17", "no. 669"]. */

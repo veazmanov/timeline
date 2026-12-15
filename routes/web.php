@@ -12,6 +12,8 @@ Route::post('/t', [SubjectController::class, 'store'])->middleware('throttle:10,
 
 // The view-only link: Present mode and nothing else.
 Route::get('/v/{subject:view_code}', [SubjectController::class, 'view'])->name('subjects.view');
+Route::get('/v/{subject:view_code}/references', [App\Http\Controllers\SourceController::class, 'bibliography'])->name('sources.bibliography');
+Route::get('/v/{subject:view_code}/references/{source}', [App\Http\Controllers\SourceController::class, 'view'])->whereNumber('source')->name('sources.view');
 Route::get('/v/{subject:view_code}/images/{image}', [ImageController::class, 'show'])->whereNumber('image')->name('images.view');
 
 Route::prefix('/t/{subject}')->group(function () {
@@ -27,6 +29,8 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::delete('/', [SubjectController::class, 'destroy'])->name('subjects.destroy');
 
     Route::get('/references', [App\Http\Controllers\SourceController::class, 'index'])->name('sources.index');
+    Route::get('/references/bibliography', [App\Http\Controllers\SourceController::class, 'bibliography'])->name('sources.bibliography.edit');
+    Route::post('/references/order', [App\Http\Controllers\SourceController::class, 'order'])->name('sources.order');
     Route::post('/references', [App\Http\Controllers\SourceController::class, 'store'])->name('sources.store');
     Route::put('/references/{source}', [App\Http\Controllers\SourceController::class, 'update'])->whereNumber('source')->name('sources.update');
     Route::delete('/references/{source}', [App\Http\Controllers\SourceController::class, 'destroy'])->whereNumber('source')->name('sources.destroy');

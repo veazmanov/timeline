@@ -165,7 +165,7 @@ class Subject extends Model
     /** All entries of every type, oldest first. */
     public function everything()
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts.source', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
@@ -201,10 +201,12 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts.source', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
-            $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();
+            $tracks[$t] = $this->{$t}->map(fn ($entry) => $entry instanceof Publication
+                ? $entry->toTimeline($this)
+                : $entry->toTimeline())->values()->all();
         }
         $spans = collect($tracks)->flatten(1);
         $t0 = $this->born()?->start() ?? $spans->min('a');

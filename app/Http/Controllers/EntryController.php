@@ -75,6 +75,7 @@ class EntryController extends Controller
                 'publications' => $subject->publications()->get(['id', 'year', 'title', 'short_title']),
             ],
             'quotes' => [],
+            'publications' => ['sources' => $subject->sources()->get()],
             'locations' => ['places' => $subject->places()->get()],
             default => [],
         };

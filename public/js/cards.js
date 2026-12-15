@@ -60,7 +60,7 @@ window.Cards = (() => {
 
   // A book: an extract, the title page side (title, byline, caption, contents, extracts from the whole book),
   // and a part's own page.
-  const extract = x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig${hl(x.text)}">${rich(x.text)}</p>${x.translation ? `<p class="trans${hl(x.translation)}">${rich(x.translation)}</p>` : ''}</blockquote>`;
+  const extract = x => `<blockquote class="bk-extract">${x.locator ? `<span class="loc">${esc(x.locator)}</span>` : ''}<p class="orig${hl(x.text)}">${rich(x.text)}${x.sourceHref ? ` <a class="bk-extract-info" href="${esc(x.sourceHref)}" title="Source: ${esc(x.sourceShort || 'bibliography')}, ${esc(x.sourceLocator || 'Preface')}" aria-label="Check source: ${esc(x.sourceShort || 'bibliography')}, ${esc(x.sourceLocator || 'Preface')}">i</a>` : ''}</p>${x.translation ? `<p class="trans${hl(x.translation)}">${rich(x.translation)}</p>` : ''}</blockquote>`;
   const ofPart = (list, part) => (list || []).filter(x => (x.part ?? null) === part);
   // Render after the right page's text. Headings and image credits can share
   // a spread with two plates, but body text and contents need their own page.

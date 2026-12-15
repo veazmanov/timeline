@@ -55,9 +55,9 @@ class Publication extends Entry
         return $this->short_title ?: $this->title;
     }
 
-    public function toTimeline(): array
+    public function toTimeline(?Subject $subject = null): array
     {
-        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all(), 'extracts' => $this->extracts->map->toTimeline()->all(),
+        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all(), 'extracts' => $this->extracts->map(fn (Extract $extract) => $extract->toTimeline($subject))->all(),
             'parts' => $this->parts->map->toTimeline()->all()] + ['full' => $this->title, 'translated' => $this->title_translated, 'note' => $this->note, 'url' => $this->url, 'reference' => $this->citation(),
             'letters' => $this->letters->pluck('id')->all()];
     }
