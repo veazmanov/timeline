@@ -6,7 +6,7 @@ class Letter extends Entry
 {
     use HasImages, HasSource;
 
-    protected $fillable = ['year', 'month', 'day', 'direction', 'person_id', 'correspondent_place_id', 'sent_from_id', 'correspondent', 'correspondent_place', 'sent_from', 'correspondent_lat', 'correspondent_lon', 'publication_id', 'summary', 'body', 'body_translation', 'source_id', 'source_locator', 'url', 'caption', 'present', 'circa'];
+    protected $fillable = ['year', 'month', 'day', 'display_year', 'display_month', 'display_day', 'display_place_id', 'direction', 'person_id', 'correspondent_place_id', 'sent_from_id', 'correspondent', 'correspondent_place', 'sent_from', 'correspondent_lat', 'correspondent_lon', 'publication_id', 'summary', 'body', 'body_translation', 'source_id', 'source_locator', 'url', 'caption', 'present', 'circa'];
 
     protected $casts = ['present' => 'boolean', 'circa' => 'boolean', 'correspondent_lat' => 'float', 'correspondent_lon' => 'float'];
 
@@ -43,13 +43,14 @@ class Letter extends Entry
 
     public static function fieldRules(): array
     {
-        return [
+        return \App\Support\DateFields::rules('display_', required: false) + [
             'direction' => ['required', 'in:sent,received'],
             'correspondent' => ['required_without:person_id', 'nullable', 'string', 'max:255'], // or person_id, from the timeline's People
             'correspondent_place' => ['nullable', 'string', 'max:255'],
             'sent_from' => ['nullable', 'string', 'max:255'],
             'correspondent_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:correspondent_lon'],
             'correspondent_lon' => ['nullable', 'numeric', 'between:-180,180', 'required_with:correspondent_lat'],
+            'display_place' => ['nullable', 'string', 'max:255'],
             'publication_id' => ['nullable', 'integer'],
             'summary' => ['nullable', 'string', 'max:10000'],
             'body' => ['nullable', 'string', 'max:200000'],
@@ -59,6 +60,12 @@ class Letter extends Entry
             'present' => ['boolean'],
             'circa' => ['boolean'],
         ];
+    }
+
+
+    public function displayPlace(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Place::class, 'display_place_id');
     }
 
     public function person(): \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -89,9 +96,17 @@ class Letter extends Entry
         return ($this->direction === 'received' ? 'From ' : 'To ').$this->correspondent;
     }
 
+    public function displayDate(): \App\Support\PartialDate
+    {
+        return new \App\Support\PartialDate($this->display_year ?? $this->year, $this->display_year === null ? $this->month : $this->display_month, $this->display_year === null ? $this->day : $this->display_day);
+    }
+
     public function toTimeline(): array
     {
-        return parent::toTimeline() + ['images' => $this->images->map->toTimeline()->all()] + ['summary' => $this->summary, 'body' => $this->body, 'bodyTranslation' => $this->body_translation, 'reference' => $this->citation(), 'url' => $this->url,
+        [$displayA, $displayB] = [$this->displayDate()->start(), $this->displayDate()->end()];
+        return parent::toTimeline() + ['displayA' => $displayA, 'displayB' => $displayB,
+            'displayWhen' => $this->display_year === null ? $this->dateLabel() : $this->displayDate()->label(),
+            'displayPlace' => $this->displayPlace?->name, 'displayPlaceLat' => $this->displayPlace?->lat, 'displayPlaceLon' => $this->displayPlace?->lon] + ['images' => $this->images->map->toTimeline()->all()] + ['summary' => $this->summary, 'body' => $this->body, 'bodyTranslation' => $this->body_translation, 'reference' => $this->citation(), 'url' => $this->url,
             'direction' => $this->direction, 'correspondent' => $this->correspondent, 'place' => $this->correspondent_place ?: $this->person?->place?->name, 'sentFrom' => $this->sent_from,
             'lat' => $this->correspondent_lat, 'lon' => $this->correspondent_lon, 'publicationId' => $this->publication_id,
             'sentLat' => $this->sentFromPlace?->lat, 'sentLon' => $this->sentFromPlace?->lon];

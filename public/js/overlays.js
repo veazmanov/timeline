@@ -38,7 +38,11 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
   function letterSheet(l, inBook) {
     // Laid out like a Penny Post letter: dateline on the right, "To NAME" centred, the text, the sender in brackets.
     const here = locate(l.a), hisPlace = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
-    return `${Cards.letter(l, { name: D.name, hisPlace })}
+    const appearance = locate(l.displayA ?? l.a);
+    const appearancePlace = l.displayPlace || (appearance?.kind === 'at' ? appearance.s.place : appearance?.kind === 'travel' ? appearance.from.place : '');
+    const appearanceNote = D.editing && D.letterOrder === 'narrative' && ((l.displayWhen && l.displayWhen !== l.when) || appearancePlace)
+      ? `<p class="ov-note letter-appearance">Appears in the timeline: ${esc(l.displayWhen || l.when)}${appearancePlace ? ` · ${esc(appearancePlace)}` : ''}</p>` : '';
+    return `${Cards.letter(l, { name: D.name, hisPlace })}${appearanceNote}
       ${D.editing && l.summary ? `<p class="ov-note">${rich(l.summary)}</p>` : ''}
       ${l.reference ? `<p class="src">${rich(l.reference)}</p>` : ''}
       ${D.editing ? `<p class="ov-edit"><a href="${editHref('letters', l.id)}">edit${inBook ? ' letter' : ''}</a></p>` : ''}`;
@@ -62,15 +66,19 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
     letterLine.clearLayers();
     const o = $('overlay'), wide = $('mapbox').clientWidth > 900;
     const here = locate(l.a), home = here?.kind === 'at' ? here.group[0] : here?.kind === 'travel' ? here.from : null;
+    const appearance = D.letterOrder === 'narrative' && l.displayPlaceLat != null
+      ? { lat: l.displayPlaceLat, lon: l.displayPlaceLon, name: l.displayPlace } : null;
     const his = l.sentLat != null && l.direction !== 'received' ? { lat: l.sentLat, lon: l.sentLon, name: l.sentFrom } : home && { lat: home.lat, lon: home.lon, name: home.place };
     const theirs = l.lat != null ? { lat: l.lat, lon: l.lon, name: l.place } : null;
     o.classList.toggle('with-way', !!(wide && his && theirs));
+    if (appearance) L.circleMarker([appearance.lat, appearance.lon], { radius: 6, className: 'letter-appearance-place', interactive: false })
+      .bindTooltip(esc(`Appears at ${appearance.name}`), { permanent: true, direction: 'top', className: 'letter-tip', offset: [0, -6] }).addTo(letterLine);
     if (!his || !theirs) return;
     if (wide) {
       // Keep the home city clear of the picture area and both ends clear of the sheet.
       const width = map.getSize().x;
       const sheet = o.querySelector('.sheet').getBoundingClientRect().left - $('map').getBoundingClientRect().left;
-      const points = [his, theirs, home].filter(Boolean).map(p => [p.lat, p.lon]);
+      const points = [his, theirs, home, appearance].filter(Boolean).map(p => [p.lat, p.lon]);
       const bounds = L.latLngBounds(points);
       const opts = { paddingTopLeft: [width / 3 + 16, 90], paddingBottomRight: [width - sheet + 28, 60], maxZoom: 8 };
       map.stop();

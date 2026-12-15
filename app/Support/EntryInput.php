@@ -172,8 +172,10 @@ final class EntryInput
         }
         $there = $this->pickPlace($request, 'correspondent_place_id', 'correspondent_place', 'correspondent_lat', 'correspondent_lon');
         $from = $this->pickPlace($request, 'sent_from_id', 'sent_from');
+        $display = $this->pickPlace($request, 'display_place_id', 'display_place');
 
         return array_merge($data, [
+            'display_place_id' => $display?->id,
             'person_id' => $person->id, 'correspondent' => $person->name,
             'correspondent_place_id' => $there?->id, 'correspondent_place' => $there?->name,
             'correspondent_lat' => $there?->lat, 'correspondent_lon' => $there?->lon,

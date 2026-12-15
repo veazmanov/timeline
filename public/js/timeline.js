@@ -6,6 +6,14 @@
   const el = document.getElementById('tl-data');
   if (!el) return;
   const D = JSON.parse(el.textContent), $ = id => document.getElementById(id);
+  let orderMode = 'events';
+  try { if (D.editing && localStorage.getItem('timeline-letter-order') === 'narrative') orderMode = 'narrative'; } catch (e) {}
+  D.letterOrder = orderMode;
+  if (orderMode === 'narrative') {
+    for (const l of D.tracks.letters) { D.t0 = Math.min(D.t0, l.displayA ?? l.a); D.t1 = Math.max(D.t1, l.displayB ?? l.b); }
+  }
+  const letterStart = e => orderMode === 'narrative' ? (e.displayA ?? e.a) : (e.sa ?? e.a);
+  const letterEnd = e => orderMode === 'narrative' ? (e.displayB ?? e.b) : e.b;
   const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Secondary lit' };
   const L_ = D.tracks.locations, EPS = 1e-6;
   const STAYS = L_.filter(s => !s.elsewhere); // where the person was; the others are places in the story they weren't at
@@ -101,13 +109,22 @@
     next.animate({ transform: [`translateY(${delta}%)`, 'none'] }, timing);
   }
   const byKey = {};
+  const orderControl = $('letter-order');
+  if (orderControl) {
+    orderControl.value = orderMode;
+    orderControl.addEventListener('change', () => {
+      try { localStorage.setItem('timeline-letter-order', orderControl.value); } catch (e) {}
+      location.reload();
+    });
+  }
   $('tracks').innerHTML = Object.entries(TRACKS).map(([type, name]) => {
     const items = D.tracks[type];
     const marks = items.map(e => {
       byKey[type + e.id] = e;
-      const w = Math.max(0, (Math.min(e.b, D.t1) - Math.max(e.a, D.t0)) / span * 100);
+      const a = type === 'letters' ? letterStart(e) : e.a, b = type === 'letters' ? letterEnd(e) : e.b;
+      const w = Math.max(0, (Math.min(b, D.t1) - Math.max(a, D.t0)) / span * 100);
       return `<button class="m ${type === 'locations' && e.elsewhere ? 'away' : type === 'locations' && e.visit ? 'v' : ''} ${inShow(e) ? '' : 'out'}" data-k="${type}${e.id}" title="${esc(e.when + ': ' + e.title)}"
-        style="left:${pc(Math.max(e.a, D.t0))};width:max(${type === 'locations' ? 4 : 3}px,${w.toFixed(3)}%)"></button>`;
+        style="left:${pc(Math.max(a, D.t0))};width:max(${type === 'locations' ? 4 : 3}px,${w.toFixed(3)}%)"></button>`;
     }).join('');
     return `<div class="track t-${type}"><span class="tname">${name} <span class="muted">${items.length}</span></span><div class="lane">${marks}</div></div>`;
   }).join('');
@@ -187,7 +204,7 @@
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
     ...L_.filter(s => s.elsewhere).map(s => ({ kind: 'place', a: s.sa ?? s.a, s, key: 'locations' + s.id })),
     ...D.tracks.events.filter(inShow).map(e => ({ kind: 'events', a: e.sa ?? e.a, e, key: 'events' + e.id })),
-    ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: e.sa ?? e.a, e, key: 'letters' + e.id })),
+    ...D.tracks.letters.filter(e => inShow(e) && !(e.publicationId && D.tracks.publications.some(p => p.id === e.publicationId && inShow(p)))).map(e => ({ kind: 'letters', a: letterStart(e), e, key: 'letters' + e.id })),
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.sa ?? e.a, e, key: 'publications' + e.id })),
     // Edit, switched on: every passage is a step, so one left out can be switched back in from the map.
     ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.sa ?? e.a, e, key: 'quotes' + e.id })),
@@ -452,7 +469,8 @@
     const y0 = Math.floor(t);
     for (const b of $('tracks').querySelectorAll('button[data-k]')) {
       const e = byKey[b.dataset.k];
-      b.classList.toggle('on', b.dataset.k.startsWith('locations') ? active.has(b.dataset.k) : e.a < y0 + 1 && e.b > y0);
+      const a = b.dataset.k.startsWith('letters') ? letterStart(e) : e.a, end = b.dataset.k.startsWith('letters') ? letterEnd(e) : e.b;
+      b.classList.toggle('on', b.dataset.k.startsWith('locations') ? active.has(b.dataset.k) : a < y0 + 1 && end > y0);
     }
     $('tracks').style.setProperty('--now', pc(t));
     if (D.createUrls && $('add-letter')) $('add-letter').href = D.createUrls.letters.replace('year=9999', 'year=' + Math.floor(t)); // "+ Letter" in the year in view

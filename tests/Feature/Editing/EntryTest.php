@@ -151,8 +151,8 @@ it('has a Present | Edit switch; no page shows the name and subtitle as a headin
     $this->s->update(['subtitle' => 'after Knobloch']);
     $this->s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
     $this->get(($this->u)())->assertOk()->assertSeeInOrder(['>Present</a>', '>Edit</a>'], false)
-        ->assertDontSee('after Knobloch')->assertDontSee('>Entries</a>', false);
-    $this->get(($this->u)('/map'))->assertOk()->assertDontSee('after Knobloch')->assertSee('>Entries</a>', false);
+        ->assertDontSee('after Knobloch')->assertDontSee('>Edit Timeline</a>', false);
+    $this->get(($this->u)('/map'))->assertOk()->assertDontSee('after Knobloch')->assertSee('>Edit Timeline</a>', false);
     $this->get(($this->u)('/edit'))->assertOk()->assertDontSee('after Knobloch');
 });
 

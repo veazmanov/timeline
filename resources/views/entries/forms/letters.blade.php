@@ -2,9 +2,9 @@
   $people = $suggest['people'];
   $who = (string) old('person_id', $entry->person_id ?? ($people->isEmpty() ? 'new' : ''));
   $moreOpen = filled(old('caption', $entry->caption)) || filled(old('body_translation', $entry->body_translation)) || filled(old('publication_id', $entry->publication_id))
-    || $entry->correspondent_place_id || $entry->sent_from_id || ($entry->exists && $entry->images()->exists())
+    || $entry->correspondent_place_id || $entry->sent_from_id || $entry->display_year !== null || $entry->display_place_id || ($entry->exists && $entry->images()->exists())
     || filled(old('caption')) || filled(old('body_translation')) || filled(old('publication_id'))
-    || filled(old('correspondent_place_id')) || filled(old('sent_from_id')) || $errors->hasAny(['caption', 'body_translation', 'publication_id', 'correspondent_place_id', 'correspondent_lat', 'correspondent_lon', 'sent_from_id', 'images', 'images.*']);
+    || filled(old('correspondent_place_id')) || filled(old('sent_from_id')) || $errors->hasAny(['caption', 'body_translation', 'publication_id', 'correspondent_place_id', 'correspondent_lat', 'correspondent_lon', 'sent_from_id', 'display_year', 'display_month', 'display_day', 'display_place_id', 'images', 'images.*']);
   $notesOpen = filled(old('summary', $entry->summary)) || filled(old('url', $entry->url)) || $entry->source_id || $errors->hasAny(['summary', 'url', 'source_id']);
 @endphp
 <x-date-input label="Date" :model="$entry" :circa="true" />
@@ -32,6 +32,11 @@
 
 <details class="form-part" @if ($moreOpen) open @endif>
   <summary>More: places, book, caption, translation, pictures</summary>
+  <div class="appearance-fields"><h3>Where and when it appears</h3>
+    <x-date-input label="Appearance date" prefix="display" :model="$entry" :required="false" />
+    @include('entries.forms._pick-place', ['field' => 'display_place', 'label' => 'Appearance place', 'none' => '— infer from the timeline —'])
+    <small>Leave these blank to use when and where the letter was written. If you set an appearance date and leave its place blank, the map uses the subject’s location then.</small>
+  </div>
 @include('entries.forms._pick-place', ['field' => 'correspondent_place', 'label' => 'Where the correspondent was', 'none' => '— where they usually were (from People) —', 'coords' => true])
 @include('entries.forms._pick-place', ['field' => 'sent_from', 'label' => 'Sent from', 'none' => '— where the writer was (from the timeline) —'])
 @if ($suggest['publications']->isNotEmpty())

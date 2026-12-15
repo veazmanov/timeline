@@ -41,7 +41,7 @@ class Place extends Model
     public function uses(): int
     {
         return Location::where('place_id', $this->id)->count()
-            + Letter::where('correspondent_place_id', $this->id)->orWhere('sent_from_id', $this->id)->count()
+            + Letter::where('correspondent_place_id', $this->id)->orWhere('sent_from_id', $this->id)->orWhere('display_place_id', $this->id)->count()
             + Person::where('place_id', $this->id)->count();
     }
 
@@ -50,6 +50,7 @@ class Place extends Model
         Location::where('place_id', $this->id)->update(['place_id' => $other->id]);
         Letter::where('correspondent_place_id', $this->id)->update(['correspondent_place_id' => $other->id]);
         Letter::where('sent_from_id', $this->id)->update(['sent_from_id' => $other->id]);
+        Letter::where('display_place_id', $this->id)->update(['display_place_id' => $other->id]);
         Person::where('place_id', $this->id)->update(['place_id' => $other->id]);
         if (! $other->located() && $this->located()) {
             $other->fill(['lat' => $this->lat, 'lon' => $this->lon]);

@@ -36,6 +36,8 @@ body.fs .place-pics .pp-title { font-size: 1.25rem; } body.fs .place-pics .pp-ca
 body.fs .place-pics { max-width: min(28vw, 24rem); } body.fs .place-pics figcaption { font-size: 1rem; }
 .ov-cap { font-style: italic; margin: -0.3rem 0 0.7rem; }
 .lane .m.out { opacity: 0.15; }
+.letter-appearance { border-left: 2px solid var(--locations); padding: 0.35rem 0.6rem; margin: 0.8rem 0; }
+.letter-appearance-place { color: var(--locations); fill: var(--bg); fill-opacity: 0.95; stroke-width: 3px; }
 /* fullscreen: hide the page chrome, the map fills the screen above the step controls */
 body.fs .top, body.fs .flash { display: none; }
 /* the map takes whatever height the bar leaves, so the page itself never scrolls */
@@ -49,6 +51,8 @@ body.fs .ov-main img { max-height: 60vh; }
 body.fs .ov-thumbs img { height: 4.5rem; }
 
 .row1 { display: flex; gap: 0.5rem; align-items: center; }
+.order-control { display: inline-flex; align-items: center; gap: 0.35rem; font: 0.72rem var(--sans); color: var(--soft); white-space: nowrap; }
+.order-control select { max-width: 8rem; padding: 0.2rem 0.35rem; font: inherit; }
 .row1 button { padding: 0.25rem 0.6rem; }
 .row1 :is(#prev, #next) { min-width: 2.4rem; min-height: 2rem; font-size: 1rem; }
 #pos, #ticks { font-variant-numeric: tabular-nums; }
@@ -121,12 +125,12 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 :root[data-theme="dark"] .leaflet-ne-relief-pane { filter: none; mix-blend-mode: normal; }
 /* Approximate extents. Feather only the SVG shapes, keeping labels sharp. */
 .ne-hre, .ne-ottoman {
-  stroke-width: 4px;
-  stroke-opacity: 0.62;
-  filter: blur(2px);
+  stroke-width: 5px;
+  stroke-opacity: 0.42;
+  filter: blur(5px);
 }
 .ne-hre { stroke: var(--hre); fill: var(--hre-fill); }
-.empire .ne-hre { stroke-width: 5px; }
+.empire .ne-hre { stroke-width: 6px; stroke-opacity: 0.34; filter: blur(6.5px); }
 .ne-ottoman { stroke: var(--ottoman); fill: var(--ottoman-fill); }
 .ne-1600 { stroke: var(--border); stroke-width: 0.85; }
 .ne-state {
