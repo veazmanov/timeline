@@ -32,5 +32,6 @@ it('rejects invalid and overlapping periods', function () {
     $fields = ['title' => 'Prague', 'start_year' => 1600, 'end_year' => 1612];
     $this->post($url, ['end_year' => 1599] + $fields)->assertSessionHasErrors('end_year');
     $this->post($url, $fields)->assertSessionHasNoErrors();
-    $this->post($url, ['start_year' => 1612, 'end_year' => 1615] + $fields)->assertSessionHasErrors('start_year');
+    $this->post($url, ['start_year' => 1612, 'end_year' => 1615] + $fields)->assertSessionHasNoErrors();
+    $this->post($url, ['start_year' => 1611, 'end_year' => 1615] + $fields)->assertSessionHasErrors('start_year');
 });

@@ -195,6 +195,10 @@ img[data-zoom], .ov-main img { cursor: zoom-in; }
 .tag input { width: auto; margin: 0; accent-color: var(--c); }
 .filters { font: 0.8rem var(--sans); color: var(--soft); }
 .adders { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.2rem 0 0.4rem; }
+.letter-order-form { display: flex; align-items: center; margin: 0; }
+.letter-order-form .order-control { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--soft); white-space: nowrap; }
+.letter-order-form select { padding: 0.4rem 0.6rem; }
+.appearance-date { display: block; color: var(--soft); font-size: 0.78rem; }
 .addbtn { font: 600 0.85rem var(--sans); text-decoration: none; color: var(--bg); background: var(--c); border-radius: 4px; padding: 0.4rem 0.8rem; }
 .addbtn:hover { filter: brightness(1.1); }
 

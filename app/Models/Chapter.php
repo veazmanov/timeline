@@ -22,13 +22,15 @@ class Chapter extends Model
 
     // Insert headings before their first group, even when a period has no entries.
     // A null heading marks the return to entries outside any chapter.
-    public static function headings(Collection $chapters, Collection $groups): array
+    public static function headings(Collection $chapters, Collection $groups, bool $narrativeOrder = false): array
     {
         $starts = [];
         $ends = [];
-        $indexAtOrAfter = static function (float $date) use ($groups): int {
+        $indexAtOrAfter = static function (float $date) use ($groups, $narrativeOrder): int {
             foreach ($groups as $i => $group) {
-                if ($group->first()->sortKey() >= round($date, 8)) {
+                $entry = $group->first();
+                $orderDate = $narrativeOrder && $entry instanceof \App\Models\Letter ? $entry->displayDate()->start() : $entry->sortKey();
+                if ($orderDate >= round($date, 8)) {
                     return $i;
                 }
             }

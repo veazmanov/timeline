@@ -5,6 +5,9 @@
   @if ($subject->description)<p>{{ $subject->description }}</p>@endif
 
   <div class="adders">
+    <form method="get" class="letter-order-form"><label class="order-control">Letter order
+      <select id="letter-order" name="letterOrder" aria-label="Letter order"><option value="narrative" @selected($letterOrder === 'narrative')>Narrative order</option><option value="events" @selected($letterOrder === 'events')>Event order</option></select>
+    </label></form>
     <a class="addbtn t-chapters" href="{{ route('chapters.create', $subject) }}">+ Chapter</a>
     @foreach (App\Models\Subject::TYPES as $type => $class)
       <a class="addbtn t-{{ $type }}" href="{{ route('entries.create', [$subject, $type]) }}">+ {{ ucfirst($class::label()) }}</a>
@@ -59,15 +62,16 @@
       @php($year = null)
     @endif
     @php($e = $g->first())
-    @php($y = (int) floor($e->span()[0]))
+    @php($entryOrderDate = $narrativeOrder && $e instanceof App\Models\Letter ? $e->displayDate()->start() : $e->span()[0])
+    @php($y = (int) floor($entryOrderDate))
     @if ($y !== $year)
       <li class="year" data-year>{{ $y }}</li>
       @php($year = $y)
     @endif
-    @php($tied = $movable[$loop->index])
+    @php($tied = $narrativeOrder ? false : $movable[$loop->index])
     <li @class(['entry', 't-'.$e::type(), 'out' => $e::hasPresentFlag() && ! $e->present, 'tied' => $tied]) id="{{ $e::type() }}-{{ $e->id }}" data-type="{{ $e::type() }}"
       data-span="{{ $spans[$loop->index][0] }} {{ $spans[$loop->index][1] }}" data-items="{{ $g->map(fn ($x) => $x::type().':'.$x->id)->join(',') }}">
-      <div class="when">@if ($tied)<span class="grip" draggable="true" title="Drag to move it among the entries its date allows">⠿</span>@endif{{ $e->dateLabel() }}</div>
+      <div class="when">@if ($tied)<span class="grip" draggable="true" title="Drag to move it among the entries its date allows">⠿</span>@endif{{ $e->dateLabel() }}@if ($narrativeOrder && $e instanceof App\Models\Letter && $e->displayDate()->iso() !== $e->date()->iso()) <small class="appearance-date">shown {{ $e->displayDate()->label() }}</small>@endif</div>
       <div class="what">
         {{-- anchors for the other places in a group, so links to them land here --}}
         @foreach ($g->skip(1) as $other)<span id="{{ $other::type() }}-{{ $other->id }}"></span>@endforeach
@@ -100,6 +104,11 @@
 @endsection
 @push('scripts')
 <script>
+const letterOrderSelect = document.getElementById('letter-order');
+letterOrderSelect?.addEventListener('change', () => {
+  try { localStorage.setItem('timeline-letter-order', letterOrderSelect.value); } catch (e) {}
+  letterOrderSelect.form?.requestSubmit();
+});
 // The quick "in the presentation" tick box saves straight away.
 document.addEventListener('change', e => { // (on the document: the suggestions list is an .entries too)
   const box = e.target.closest('.ptoggle input'); if (!box) return;

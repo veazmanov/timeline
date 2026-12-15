@@ -40,8 +40,8 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
     const here = locate(l.a), hisPlace = here?.kind === 'at' ? here.s.place : here?.kind === 'travel' ? here.from.place : '';
     const appearance = locate(l.displayA ?? l.a);
     const appearancePlace = l.displayPlace || (appearance?.kind === 'at' ? appearance.s.place : appearance?.kind === 'travel' ? appearance.from.place : '');
-    const appearanceNote = D.editing && D.letterOrder === 'narrative' && ((l.displayWhen && l.displayWhen !== l.when) || appearancePlace)
-      ? `<p class="ov-note letter-appearance">Appears in the timeline: ${esc(l.displayWhen || l.when)}${appearancePlace ? ` · ${esc(appearancePlace)}` : ''}</p>` : '';
+    const appearanceNote = D.letterOrder === 'narrative' && ((l.displayWhen && l.displayWhen !== l.when) || appearancePlace)
+      ? `<p class="ov-note letter-appearance">Shown on timeline: ${esc(l.displayWhen || l.when)}${appearancePlace ? ` · ${esc(appearancePlace)}` : ''}</p>` : '';
     return `${Cards.letter(l, { name: D.name, hisPlace })}${appearanceNote}
       ${D.editing && l.summary ? `<p class="ov-note">${rich(l.summary)}</p>` : ''}
       ${l.reference ? `<p class="src">${rich(l.reference)}</p>` : ''}

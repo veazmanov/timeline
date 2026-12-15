@@ -165,7 +165,7 @@ class Subject extends Model
     /** All entries of every type, oldest first. */
     public function everything()
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
@@ -177,10 +177,18 @@ class Subject extends Model
      * Everything for the list page, with stays that share their dates (and visit flag) folded into one group,
      * e.g. Leonberg, Ellmendingen, Adelberg and Maulbronn, 1575–1589. Each item is a collection of entries.
      */
-    public function listing()
+    public function listing(bool $narrativeOrder = false)
     {
+        $entries = $this->everything();
+        if ($narrativeOrder) {
+            $typeOrder = array_flip(array_keys(self::TYPES));
+            $entries = $entries->sortBy(fn (Entry $e) => [
+                $narrativeOrder && $e instanceof Letter ? $e->displayDate()->start() : $e->sortKey(),
+                (int) $e->position, $typeOrder[$e::type()] ?? 0, $e->id,
+            ])->values();
+        }
         $groups = [];
-        foreach ($this->everything() as $e) {
+        foreach ($entries as $e) {
             $key = $e instanceof Location && ! $e->elsewhere
                 ? 'loc:'.$e->startDate()->iso().':'.$e->endDate()->iso().':'.(int) $e->visit
                 : $e::type().':'.$e->id;
@@ -193,7 +201,7 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
             $tracks[$t] = $this->{$t}->map->toTimeline()->values()->all();

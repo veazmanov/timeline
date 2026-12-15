@@ -6,8 +6,8 @@
   const el = document.getElementById('tl-data');
   if (!el) return;
   const D = JSON.parse(el.textContent), $ = id => document.getElementById(id);
-  let orderMode = 'events';
-  try { if (D.editing && localStorage.getItem('timeline-letter-order') === 'narrative') orderMode = 'narrative'; } catch (e) {}
+  let orderMode = 'narrative';
+  try { if (D.editing && localStorage.getItem('timeline-letter-order') === 'events') orderMode = 'events'; } catch (e) {}
   D.letterOrder = orderMode;
   if (orderMode === 'narrative') {
     for (const l of D.tracks.letters) { D.t0 = Math.min(D.t0, l.displayA ?? l.a); D.t1 = Math.max(D.t1, l.displayB ?? l.b); }
