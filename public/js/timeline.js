@@ -110,6 +110,17 @@
   // ---------- tracks ----------
   const span = D.t1 - D.t0, pc = x => ((x - D.t0) / span * 100).toFixed(3) + '%';
   const progress = $('time-progress'), progressFill = progress.querySelector('span');
+  // The public and folded timelines show only the progress bar.
+  for (const e of D.tracks.events) {
+    if (e.kind !== 'wedding') continue;
+    const ring = document.createElement('i');
+    ring.className = 'wedding-ring';
+    ring.setAttribute('aria-hidden', 'true');
+    ring.textContent = '💍';
+    ring.title = e.when + ': ' + e.title;
+    ring.style.left = span ? pc(e.a) : '0%';
+    progress.append(ring);
+  }
   const counter = $('progress-year');
   function showYear() {
     const year = yr(t);

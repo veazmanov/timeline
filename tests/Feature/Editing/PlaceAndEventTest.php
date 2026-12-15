@@ -65,7 +65,7 @@ it('has weddings: a life event with two names, shown as an invitation', function
     expect($w->title)->toBe('Wedding of Johannes Kepler and Susanna Reuttinger');
     expect($this->s->fresh()->toTimeline()['tracks']['events'][0])->toMatchArray(['kind' => 'wedding', 'name1' => 'Johannes Kepler',
         'name2' => 'Susanna Reuttinger', 'place' => 'Eferding', 'when' => '30 Oct 1613']);
-    $this->get(($this->u)('/edit'))->assertSee('Wedding of Johannes Kepler and Susanna Reuttinger')->assertSee('Eferding');
+    $this->get(($this->u)('/edit'))->assertSee('💍')->assertSee('Wedding of Johannes Kepler and Susanna Reuttinger')->assertSee('Eferding');
     $this->get(($this->u)('/download.txt'))->assertSee('Wedding of Johannes Kepler and Susanna Reuttinger')->assertSee('Place: Eferding');
 
     // turned into an ordinary event it loses the names; History brings them back, and restores a deleted one whole

@@ -93,7 +93,11 @@ body.fs .ov-thumbs img { height: 4.5rem; }
 .t-locations .lane .m { box-shadow: inset 2px 0 0 var(--bg); }
 .lane .m.v { top: 0.15rem; bottom: 0.15rem; background: none; border: 1.5px solid var(--c); opacity: 0.8; }
 .lane .m.away { top: 0.15rem; bottom: 0.15rem; background: none; border: 1.5px solid var(--away); opacity: 0.8; }
-.lane .m:has(.wedding-ring):where(:not(.out)) { opacity: 0.85; }
+.lane .m:has(.wedding-ring) { overflow: visible; z-index: 1; }
+.lane .m:has(.wedding-ring):where(:not(.out)) { opacity: 1; }
+.time-progress .wedding-ring { display: none; font-style: normal; pointer-events: auto; }
+body.view-only .time-progress .wedding-ring, #tl.folded .time-progress .wedding-ring { display: block; }
+#tl.reading-book .time-progress .wedding-ring { top: -0.5rem; }
 .wedding-ring { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 0.95rem; line-height: 1; pointer-events: none; }
 .lane .m.on { opacity: 1; }
 .lane .m:hover, .lane .m:focus-visible { opacity: 0.9; outline: 1px solid var(--ink); }
