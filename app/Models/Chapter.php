@@ -4,11 +4,17 @@ namespace App\Models;
 
 use App\Support\PartialDate;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 class Chapter extends Model
 {
     protected $fillable = ['title', 'start_year', 'start_month', 'start_day', 'end_year', 'end_month', 'end_day'];
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ArchiveDocument::class);
+    }
 
     public function start(): float
     {

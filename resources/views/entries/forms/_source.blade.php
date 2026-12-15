@@ -5,13 +5,13 @@
   $chosen = old('source_id', $entry->source_id ?? ($sources->isEmpty() ? 'new' : ''));
 @endphp
 <fieldset class="source-pick" @if ($bookSource ?? false) id="book-source" @endif>
-  <legend>{{ $label ?? 'Source' }} @unless ($required)<span class="opt">optional</span>@endunless</legend>
+  <legend>{{ $label ?? 'Source' }} @if($required)<span class="opt">required</span>@else<span class="opt">optional</span>@endif</legend>
   @if ($bookSource ?? false)
     <p class="source-guide">Cite the catalogue, bibliography or edition you used for this book.</p>
   @endif
   <div class="source-row">
     <label class="field"><span>{{ ($bookSource ?? false) ? 'Reference' : 'Work' }}</span>
-      <select name="source_id" data-source-select>
+      <select name="source_id" data-source-select @if($required) required @endif>
         @unless ($required)<option value="">— none —</option>@endunless
         @foreach ($sources as $s)<option value="{{ $s->id }}" @selected((string) $chosen === (string) $s->id)>{{ str_replace('*', '', $s->short) }}</option>@endforeach
         <option value="new" @selected($chosen === 'new')>＋ New reference…</option>

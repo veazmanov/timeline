@@ -16,6 +16,7 @@
     <a href="{{ route('subjects.entries', $subject) }}">Cancel</a>
   </form>
   @if ($chapter->exists)
+    @error('chapter')<p class="err">{{ $message }}</p>@enderror
     <form method="post" action="{{ route('chapters.destroy', [$subject, $chapter]) }}" onsubmit="return confirm('Remove this heading? All entries will be kept.')">
       @csrf @method('delete')
       <button class="secondary">Delete chapter</button>

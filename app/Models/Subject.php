@@ -18,6 +18,7 @@ class Subject extends Model
         'letters' => Letter::class,
         'publications' => Publication::class,
         'quotes' => Quote::class,
+        'documents' => ArchiveDocument::class,
     ];
 
     /** Letters and digits that can't be mistaken for each other (no l, o, 0, 1), as in the feedback hat. */
@@ -133,6 +134,11 @@ class Subject extends Model
         return $this->hasMany(Quote::class)->chronological();
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ArchiveDocument::class)->orderBy('year')->orderBy('position')->orderBy('id');
+    }
+
     /** Entries waiting for you to confirm or reject them, in date order. */
     public function suggestions()
     {
@@ -165,7 +171,7 @@ class Subject extends Model
     /** All entries of every type, oldest first. */
     public function everything()
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts.source', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'documents.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'documents.images', 'publications.extracts.source', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'documents.source', 'documents.chapter', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
 
         return collect(array_keys(self::TYPES))
             ->flatMap(fn ($t) => $this->{$t})
@@ -201,7 +207,7 @@ class Subject extends Model
     /** Everything the timeline page needs, as plain arrays. */
     public function toTimeline(): array
     {
-        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'publications.extracts.source', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
+        $this->loadMissing(array_merge(array_keys(self::TYPES), ['locations.images.source', 'events.images.source', 'letters.images.source', 'publications.images.source', 'documents.images.source', 'locations.images', 'locations.parts', 'events.images', 'letters.images', 'publications.images', 'documents.images', 'publications.extracts.source', 'publications.parts', 'locations.source', 'quotes.source', 'letters.source', 'events.source', 'publications.source', 'documents.source', 'documents.chapter', 'publications.letters', 'letters.publication', 'letters.person.place', 'letters.sentFromPlace', 'letters.displayPlace']));
         $tracks = [];
         foreach (array_keys(self::TYPES) as $t) {
             $tracks[$t] = $this->{$t}->map(fn ($entry) => $entry instanceof Publication

@@ -9,7 +9,28 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
     if (st.kind === 'publications') return openBook(st, opts.closed, opts.back);
     if (st.kind === 'letters') return openLetter(st);
     if (st.kind === 'quotes') return openLit(st);
+    if (st.kind === 'documents') return openDocument(st);
     openEvent(st);
+  }
+  function openDocument(st) {
+    const e = st.e, o = $('overlay');
+    o.innerHTML = `<article class="document-sheet" role="dialog" aria-modal="false" aria-label="${esc(e.title || 'Document')}"><button class="ov-close" aria-label="Close">×</button>
+      ${Cards.documentCard(e)}${D.editing ? `<p class="ov-edit"><a href="${editHref('documents', e.id)}">edit</a></p>` : ''}</article>`;
+    o.querySelector('.ov-close').onclick = closeOverlay;
+    const main = o.querySelector('.ov-main img');
+    const images = e.images || [];
+    if (main) main.onclick = () => window.Lightbox?.open(images, Math.max(0, images.findIndex(im => im.url === main.getAttribute('src'))));
+    o.querySelectorAll('.ov-thumbs button').forEach(button => button.onclick = () => {
+      const im = images[+button.dataset.i];
+      const figure = button.closest('article').querySelector('.ov-main');
+      figure.querySelector('img').src = im.url;
+      figure.querySelector('img').alt = im.caption || '';
+      figure.querySelector('figcaption').innerHTML = rich(im.caption || '') + Cards.credit(im);
+      o.querySelectorAll('.ov-thumbs button').forEach(x => x.classList.toggle('on', x === button));
+      figure.querySelector('img').onclick = () => window.Lightbox?.open(images, +button.dataset.i);
+    });
+    o.onclick = ev => { if (ev.target === o) closeOverlay(); };
+    o.hidden = false;
   }
   // A life event: a card with its age, caption and pictures.
   function openEvent(st) {

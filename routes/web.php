@@ -54,7 +54,7 @@ Route::prefix('/t/{subject}')->group(function () {
     Route::put('/chapters/{id}', [ChapterController::class, 'save'])->whereNumber('id')->name('chapters.update');
     Route::delete('/chapters/{id}', [ChapterController::class, 'destroy'])->whereNumber('id')->name('chapters.destroy');
 
-    Route::pattern('type', 'locations|events|letters|publications|quotes');
+    Route::pattern('type', 'locations|events|letters|publications|quotes|documents');
     Route::get('/{type}/new', [EntryController::class, 'create'])->name('entries.create');
     Route::post('/{type}', [EntryController::class, 'store'])->middleware('throttle:120,1')->name('entries.store');
     Route::get('/{type}/{id}/edit', [EntryController::class, 'edit'])->whereNumber('id')->name('entries.edit');

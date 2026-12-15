@@ -46,6 +46,9 @@ class EntryController extends Controller
         if ($type === 'events') { // "+ Wedding"; one of the two is usually the timeline's own person
             $entry->fill(['kind' => $request->query('kind') === 'wedding' ? 'wedding' : null, 'name_1' => $subject->name]);
         }
+        if ($type === 'documents' && $request->integer('chapter_id')) {
+            $entry->chapter_id = $request->integer('chapter_id');
+        }
         // Prefill the year from the timeline ("add a letter in 1613").
         if ($type === 'letters' && ($p = $subject->people()->find($request->integer('person')))) {
             $entry->fill(['person_id' => $p->id]); // "+ letter" on the People page
@@ -75,6 +78,7 @@ class EntryController extends Controller
                 'publications' => $subject->publications()->get(['id', 'year', 'title', 'short_title']),
             ],
             'quotes' => [],
+            'documents' => ['chapters' => $subject->chapters()->get()],
             'publications' => ['sources' => $subject->sources()->get()],
             'locations' => ['places' => $subject->places()->get()],
             default => [],
@@ -105,8 +109,11 @@ class EntryController extends Controller
             return $entry;
         });
 
+        $nextFields = $entry instanceof \App\Models\ArchiveDocument && $entry->year === null
+            ? ['chapter_id' => $entry->chapter_id]
+            : ['year' => $entry->date()->year];
         return $request->boolean('another')
-            ? redirect()->route('entries.create', [$subject, $type, 'year' => $entry->date()->year, 'from' => $request->input('from')])
+            ? redirect()->route('entries.create', [$subject, $type] + $nextFields + ['from' => $request->input('from')])
                 ->with('status', 'Added '.$class::label().'. Add another:')
             : $this->done($request, $subject, $entry, 'Added '.$class::label().'.');
     }

@@ -109,7 +109,7 @@ class SubjectController extends Controller
     public function order(Request $request, Subject $subject)
     {
         // items: the entries around the one moved, top to bottom; each "type:id", or several joined by commas (a group of places)
-        $request->validate(['items' => ['required', 'array', 'max:2000'], 'items.*' => ['string', 'regex:/^(locations|events|letters|publications|quotes):\d+(,(locations|events|letters|publications|quotes):\d+)*$/']]);
+        $request->validate(['items' => ['required', 'array', 'max:2000'], 'items.*' => ['string', 'regex:/^(locations|events|letters|publications|quotes|documents):\d+(,(locations|events|letters|publications|quotes|documents):\d+)*$/']]);
         $rows = collect($request->input('items'))->map(function (string $row) use ($subject) {
             return collect(explode(',', $row))->map(function (string $item) use ($subject) {
                 [$type, $id] = explode(':', $item);

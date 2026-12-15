@@ -11,7 +11,7 @@ class Source extends Model
     protected $fillable = ['short', 'full', 'cover_url', 'position'];
 
     /** Everything that can cite a source. */
-    public const USERS = [Location::class, Quote::class, Letter::class, LifeEvent::class, Publication::class, Image::class, Extract::class];
+    public const USERS = [Location::class, Quote::class, Letter::class, LifeEvent::class, Publication::class, ArchiveDocument::class, Image::class, Extract::class];
 
     public function subject(): BelongsTo
     {

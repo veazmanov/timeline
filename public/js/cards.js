@@ -26,6 +26,16 @@ window.Cards = (() => {
       ${thumbs(l.images || [], 'sh-thumbs')}`;
   }
 
+  function documentCard(e) {
+    return `<div class="doc-kind">Document · ${esc(e.when)}</div>
+      ${e.title ? `<h2>${esc(e.title)}</h2>` : ''}
+      ${e.recipient ? `<p class="doc-to">${esc(e.recipient)}</p>` : ''}
+      ${e.caption ? `<p class="ov-cap">${rich(e.caption)}</p>` : ''}
+      <div class="doc-body${hl(e.body)}">${rich((e.body || '').trim())}</div>
+      ${e.reference ? `<p class="src">${rich(e.reference)}</p>` : ''}
+      ${gallery(e.images || [])}`;
+  }
+
   // Secondary literature: the passage, large, with its citation as a footnote. extra: what goes after the date.
   function lit(e, extra = '') {
     return `<p class="lit-kind">Secondary literature · ${esc(e.when)}${extra}</p>
@@ -137,5 +147,5 @@ window.Cards = (() => {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dateLabel = (y, m, d, circa) => !y ? '' : (circa ? 'c. ' : '') + [m && d ? d : null, m ? MONTHS[m - 1] : null, y].filter(Boolean).join(' ');
 
-  return { esc, rich, hl, credit, letter, lit, event, extract, ofPart, bookPictures, bookFront, bookPart, placeCaption, dateLabel };
+  return { esc, rich, hl, credit, letter, documentCard, lit, event, extract, ofPart, bookPictures, bookFront, bookPart, placeCaption, dateLabel };
 })();

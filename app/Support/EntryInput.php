@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Letter;
+use App\Models\ArchiveDocument;
 use App\Models\Person;
 use App\Models\Place;
 use App\Models\Source;
@@ -53,6 +54,13 @@ final class EntryInput
             $photos['publication_id'] = ['integer', function ($attribute, $value, $fail) use ($request) {
                 if (! $request->route('subject')->publications()->whereKey((int) $value)->exists()) {
                     $fail('Pick a publication from this timeline.');
+                }
+            }];
+        }
+        if ($class === ArchiveDocument::class) {
+            $photos['chapter_id'] = ['nullable', 'required_without:year', 'integer', function ($attribute, $value, $fail) use ($request) {
+                if (filled($value) && ! $request->route('subject')->chapters()->whereKey((int) $value)->exists()) {
+                    $fail('Choose a chapter from this timeline.');
                 }
             }];
         }
@@ -115,6 +123,7 @@ final class EntryInput
         }
         unset($photos['publication_id']); // keep it: it's a field of the letter
 
+        unset($photos['chapter_id']); // it is a document field, even though its rule was added above
         $data = array_diff_key($data, $photos);
 
         return match ($class::type()) {

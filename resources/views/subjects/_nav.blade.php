@@ -10,7 +10,7 @@
 @endif
 @unless (request()->routeIs('sources.index', 'sources.bibliography.edit'))
   <span class="modes" role="group" aria-label="Mode">
-    <a href="{{ route('subjects.show', $subject) }}" @class(['on' => ! $editMode])>Present</a>
+    <a href="{{ route('subjects.view', $subject->view_code) }}" target="_blank" rel="noopener" aria-label="Present in a new tab">Present ↗</a>
     <a href="{{ route('subjects.entries', $subject) }}" @class(['on' => $editMode])>Edit</a>
   </span>
 @endunless

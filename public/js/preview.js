@@ -55,6 +55,10 @@
         sentFrom: pick('sent_from_id', 'sent_from'), when: date('', circa()), caption: val('caption'), body: val('body'), bodyTranslation: val('body_translation'), images: pictures() };
       html = `<article class="sheet">${window.Cards.letter(l, { name: P.name, hisPlace: hisPlace(y) })}</article>`
         + (!form.querySelector('input[type=checkbox][name="present"]')?.checked ? note('Not ticked “in the presentation”: Present will skip it.') : '');
+    } else if (P.type === 'documents') {
+      const s = source();
+      const when = date('', circa()) || 'Undated';
+      html = `<article class="document-sheet">${window.Cards.documentCard({ when, title: val('title') || 'Document', recipient: val('recipient'), body: val('body'), caption: val('caption'), reference: cite(s, val('source_locator')), images: pictures() })}</article>`;
     } else if (P.type === 'quotes') {
       const s = source();
       html = `<article class="lit">${window.Cards.lit({ when: date(), text: val('text'), source_short: s })}</article>`;

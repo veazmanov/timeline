@@ -37,7 +37,12 @@ class ChapterController extends Controller
 
     public function destroy(Subject $subject, int $id)
     {
-        $subject->chapters()->findOrFail($id)->delete();
+        $chapter = $subject->chapters()->findOrFail($id);
+        if ($chapter->documents()->whereNull('year')->exists()) {
+            throw ValidationException::withMessages(['chapter' => 'Move or date this chapter’s undated documents before removing it.']);
+        }
+        $chapter->documents()->update(['chapter_id' => null]);
+        $chapter->delete();
 
         return redirect()->route('subjects.entries', $subject)->with('status', 'Chapter removed. All entries kept.');
     }

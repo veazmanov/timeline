@@ -14,11 +14,11 @@
   }
   const letterStart = e => orderMode === 'narrative' ? (e.displayA ?? e.a) : (e.sa ?? e.a);
   const letterEnd = e => orderMode === 'narrative' ? (e.displayB ?? e.b) : e.b;
-  const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Secondary lit' };
+  const TRACKS = { locations: 'Places', events: 'Life events', letters: 'Letters', publications: 'Publications', quotes: 'Secondary lit', documents: 'Documents' };
   const L_ = D.tracks.locations, EPS = 1e-6;
   const STAYS = L_.filter(s => !s.elsewhere); // where the person was; the others are places in the story they weren't at
   const inShow = e => e.present !== false; // the entry's "in the presentation" tick box
-  if (!D.editing) for (const type of ['events', 'letters', 'publications', 'quotes']) D.tracks[type] = D.tracks[type].filter(inShow);
+  if (!D.editing) for (const type of ['events', 'letters', 'publications', 'quotes', 'documents']) D.tracks[type] = D.tracks[type].filter(inShow);
   const { esc, rich } = window.Cards; // the cards themselves are in cards.js, shared with the form preview
   const yr = t => String(Math.floor(t));
   let t = D.t0;
@@ -199,7 +199,7 @@
   // ---------- stepping: places, life events, letters, books and (if on) secondary lit, in date order ----------
   const stops = (() => { const seen = new Set();
     return [...STAYS].sort((x, y) => x.a - y.a).filter(s => { const k = `${s.visit}:${s.a}:${s.b}`; return seen.has(k) ? false : seen.add(k); }); })();
-  const ORDER = { place: 0, events: 1, letters: 2, publications: 3, quotes: 4 };
+  const ORDER = { place: 0, events: 1, letters: 2, publications: 3, quotes: 4, documents: 5 };
   const steps = [
     ...stops.map(s => ({ kind: 'place', a: s.a, s, key: 'locations' + s.id })),
     ...L_.filter(s => s.elsewhere).map(s => ({ kind: 'place', a: s.sa ?? s.a, s, key: 'locations' + s.id })),
@@ -208,6 +208,7 @@
     ...D.tracks.publications.filter(inShow).map(e => ({ kind: 'publications', a: e.sa ?? e.a, e, key: 'publications' + e.id })),
     // Edit, switched on: every passage is a step, so one left out can be switched back in from the map.
     ...(quotesOn ? D.tracks.quotes.filter(e => D.editing || inShow(e)) : []).map(e => ({ kind: 'quotes', a: e.sa ?? e.a, e, key: 'quotes' + e.id })),
+    ...D.tracks.documents.filter(inShow).map(e => ({ kind: 'documents', a: e.sa ?? e.a, e, key: 'documents' + e.id })),
   ].sort((x, y) => Math.round((x.a - y.a) * 1e8) || ((x.e ?? x.s).pos ?? 0) - ((y.e ?? y.s).pos ?? 0) || ORDER[x.kind] - ORDER[y.kind] || (x.e?.id ?? 0) - (y.e?.id ?? 0)); // (a: where it falls; same date: the order set by dragging on the Edit page)
   // Present opens on the whole Holy Roman Empire (as in borders1600.json), before the first place.
   const EMPIRE = L.latLngBounds([45.2, 5.3], [54.7, 19]);
@@ -255,7 +256,9 @@
     si = j;
     const st = steps[j], opening = fwd === 0;
     away = st.s?.elsewhere ? st.s : null;
-    placeAt = st.kind === 'place' && back ? thingsAt(sceneOf(st.s, st.a + EPS)).things.length : 0; // back into a place: its last thing
+    placeAt = st.kind === 'place'
+      ? (back ? placeCardCount(sceneOf(st.s, st.a + EPS)) - 1 : -1) // arrive with only the place visible; ← returns to its last card
+      : -1;
     $('map').classList.toggle('empire', onEmpire());
     if (onEmpire()) showEmpire(!opening);
     else if (st.kind === 'place') { closeOverlay(false); setT(st.a + EPS, 'frame'); }
@@ -289,7 +292,7 @@
   function syncStep() {
     si = steps.reduce((k, st, j) => (st.a <= t + 1e-9 ? j : k), -1);
     $('map').classList.toggle('empire', onEmpire());
-    placeAt = 0; showPlace(locate(t));
+    placeAt = -1; showPlace(locate(t));
     closeOverlay(false); reframePlace(); showPos(); quickEditLink();
   }
   function showPos() {
@@ -311,7 +314,8 @@
     if (o.hidden) {
       if (st?.kind !== 'place') return { key: 'none', imgs: [] };
       const { own, things } = thingsAt(scene());
-      return { key: `${si}:${placeAt}`, imgs: placeAt ? things[placeAt - 1].imgs : own };
+      const card = placeAt < 0 ? null : own.length && placeAt === 0 ? { imgs: own } : things[placeAt - (own.length ? 1 : 0)];
+      return { key: `${si}:${placeAt}`, imgs: card?.imgs || [] };
     }
     const b = o.querySelector('.book');
     if (b) return { key: `${si}:book:${b.classList.contains('closed') ? 'c' : b.dataset.page}`, imgs: b.classList.contains('closed') ? [] : (b.pageImgs || []) };
@@ -333,14 +337,14 @@
     const b = openBookOnScreen();
     if (b?.classList.contains('closed')) return openCover(b);
     if (b && +b.dataset.page < +b.dataset.pages) return b.turn(+b.dataset.page + 1);
-    if (atPlace() && placeAt < thingsAt(scene()).things.length) { placeAt++; showPlace(scene()); return showPos(); }
+    if (atPlace() && placeAt < placeCardCount(scene()) - 1) { placeAt++; showPlace(scene()); return showPos(); }
     go(si + 1);
   }
   function prev() {
     if (stepPictures(-1)) return;
     const b = openBookOnScreen();
     if (b && !b.classList.contains('closed') && +b.dataset.page > 0) return b.turn(+b.dataset.page - 1);
-    if (atPlace() && placeAt > 0) { placeAt--; showPlace(scene()); return showPos(); }
+    if (atPlace() && placeAt >= 0) { placeAt--; showPlace(scene()); return showPos(); }
     go(si - 1);
   }
   $('prev').onclick = prev; $('next').onclick = next;
@@ -381,6 +385,7 @@
       imgs: (x.images || []).filter(im => im.part === p.id) })));
     return { own, things };
   }
+  const placeCardCount = loc => { const { own, things } = thingsAt(loc); return (own.length ? 1 : 0) + things.length; };
   let cardKey = '';
   function placeCard(card) { // card: { title?, caption?, imgs }
     const box = $('place-pics'), imgs = card?.imgs || [];
@@ -407,8 +412,10 @@
   }
   function showPlace(loc) {
     const { own, things } = thingsAt(loc);
-    placeAt = Math.min(placeAt, things.length);
-    placeCard(placeAt ? things[placeAt - 1] : own.length ? { imgs: own } : null);
+    placeAt = Math.min(placeAt, (own.length ? 1 : 0) + things.length - 1);
+    if (placeAt < 0) placeCard(null);
+    else if (own.length && placeAt === 0) placeCard({ imgs: own });
+    else placeCard(things[placeAt - (own.length ? 1 : 0)] || null);
     return things.length;
   }
 
@@ -417,7 +424,7 @@
     t = Math.min(Math.max(x, D.t0), D.t1 - EPS);
     const heading = $('chapter');
     if (heading) {
-      const chapter = !onEmpire() && D.chapters.find(c => c.a <= t && t < c.b);
+      const chapter = !onEmpire() && D.chapters.filter(c => c.a <= t && t < c.b).slice(-1)[0];
       heading.textContent = chapter?.title ?? '';
       heading.hidden = !chapter;
     }
