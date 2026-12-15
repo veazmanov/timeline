@@ -24,19 +24,31 @@ class Chapter extends Model
     // A null heading marks the return to entries outside any chapter.
     public static function headings(Collection $chapters, Collection $groups): array
     {
-        $headings = [];
-        $i = 0;
+        $starts = [];
+        $ends = [];
+        $indexAtOrAfter = static function (float $date) use ($groups): int {
+            foreach ($groups as $i => $group) {
+                if ($group->first()->sortKey() >= round($date, 8)) {
+                    return $i;
+                }
+            }
+
+            return $groups->count();
+        };
+
         foreach ($chapters as $chapter) {
-            while (isset($groups[$i]) && $groups[$i]->first()->sortKey() < round($chapter->start(), 8)) {
-                $i++;
+            $starts[$indexAtOrAfter($chapter->start())][] = $chapter;
+            $end = $indexAtOrAfter($chapter->end());
+            if ($end < $groups->count()) {
+                $ends[$end][] = null;
             }
-            $headings[$i][] = $chapter;
-            while (isset($groups[$i]) && $groups[$i]->first()->sortKey() < round($chapter->end(), 8)) {
-                $i++;
-            }
-            if (isset($groups[$i])) {
-                $headings[$i][] = null;
-            }
+        }
+
+        // Work each boundary independently: chapter ranges may share a boundary year, so a later
+        // chapter's heading can appear before the earlier chapter's closing divider.
+        $headings = [];
+        foreach (array_unique([...array_keys($starts), ...array_keys($ends)]) as $i) {
+            $headings[$i] = [...($ends[$i] ?? []), ...($starts[$i] ?? [])];
         }
 
         return $headings;

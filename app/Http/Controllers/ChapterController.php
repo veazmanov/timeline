@@ -24,7 +24,9 @@ class ChapterController extends Controller
             + DateFields::rules('start_') + DateFields::rules('end_', notBefore: 'start_')));
 
         foreach ($subject->chapters as $other) {
-            if (! $chapter->is($other) && $chapter->start() < $other->end() && $other->start() < $chapter->end()) {
+            $sharesBoundaryYear = (int) $chapter->end_year === (int) $other->start_year
+                || (int) $other->end_year === (int) $chapter->start_year;
+            if (! $chapter->is($other) && ! $sharesBoundaryYear && $chapter->start() < $other->end() && $other->start() < $chapter->end()) {
                 throw ValidationException::withMessages(['start_year' => "This period overlaps “{$other->title}”. Choose a separate period."]);
             }
         }
