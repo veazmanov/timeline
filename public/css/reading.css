@@ -161,7 +161,10 @@ body.fs .sh-addr, body.fs .sh-body, body.fs .sh-sign { font-size: 1.55rem; } bod
 .bk-running cite { font-style: italic; font-variant: normal; letter-spacing: 0; }
 .bk-right h1.bk-part { margin-top: 1.2rem; font-size: clamp(1.2rem, 5.5cqw, 2.2rem); }
 .bk-pages { margin: .4rem 0 0; }
-.bk-turn { display: flex; justify-content: space-between; gap: 1rem; margin: 2rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.bk-right:has(> .bk-turn) { display: flex; flex-direction: column; padding-bottom: 0; }
+.bk-right:has(> .bk-turn) > :not(.bk-plate) { flex-shrink: 0; }
+.bk-turn { position: sticky; bottom: 0; z-index: 1; background: var(--bg);
+  display: flex; justify-content: space-between; gap: 1rem; margin: auto 0 0; padding: .8rem 0 1rem; border-top: 1px solid var(--line); }
 .bk-turn button { all: unset; cursor: pointer; font: .8rem var(--sans); color: var(--soft); }
 .bk-turn button:focus-visible, .bk-toc button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .bk-turn button:hover { color: var(--ink); text-decoration: underline; }
@@ -205,7 +208,18 @@ body.fs .lit-q { font-size: 2.2rem; } body.fs .lit-cite { font-size: 1.35rem; } 
 .book.paired .bk-right > :not(.bk-plate) { flex-shrink: 0; }
 .book.paired .bk-right h1 { font-size: clamp(1.05rem, 5cqw, 1.5rem); margin: .4rem 0 0; }
 .book.paired .bk-right .bk-plate { min-height: 12rem; margin-top: 1rem; }
-.book.paired .bk-turn { margin-top: 1rem; }
+.bk-right > :has(+ .bk-turn) { margin-bottom: 1rem; }
+.illustrated .bk-thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: .8rem; }
+.illustrated .bk-thumb img { width: 100%; height: 6rem; object-fit: contain; }
+@media (min-width: 701px) {
+  .illustrated:not(.paired) .bk-part { margin-top: auto; padding-top: 1rem; text-align: center; }
+  .illustrated:not(.paired) .bk-pages { text-align: center; }
+}
+@media (max-width: 700px) {
+  .book:has(.bk-turn) { display: flex; flex-direction: column; }
+  .book:has(.bk-turn) .bk-left { flex: none; }
+  .book:has(.bk-turn) .bk-right { flex: 1 0 auto; }
+}
 .book .bk-source { font: 1rem/1.5 var(--sans); }
 #book-source { scroll-margin-top: 5rem; padding: 1rem; background: var(--panel); }
 #book-source:target { outline: 2px solid var(--link); }

@@ -188,7 +188,7 @@ window.createOverlays = function ({ D, $, map, locate, reduce, age, EPS, editHre
       book.pageImgs = of(e.images, part?.id ?? null);
       const images = book.pageImgs.length ? book.pageImgs : (e.images || []).filter(im => im.titlePage).slice(0, 1);
       Cards.bookPictures(book, images, i => window.Lightbox?.open(images, i));
-      right.scrollTop = 0;
+      book.scrollTop = right.scrollTop = 0;
       right.querySelectorAll('button[data-page]').forEach(b => b.onclick = () => turn(+b.dataset.page));
     }
     book.turn = turn;

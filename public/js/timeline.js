@@ -123,8 +123,9 @@
       byKey[type + e.id] = e;
       const a = type === 'letters' ? letterStart(e) : e.a, b = type === 'letters' ? letterEnd(e) : e.b;
       const w = Math.max(0, (Math.min(b, D.t1) - Math.max(a, D.t0)) / span * 100);
+      const wedding = type === 'events' && e.kind === 'wedding';
       return `<button class="m ${type === 'locations' && e.elsewhere ? 'away' : type === 'locations' && e.visit ? 'v' : ''} ${inShow(e) ? '' : 'out'}" data-k="${type}${e.id}" title="${esc(e.when + ': ' + e.title)}"
-        style="left:${pc(Math.max(a, D.t0))};width:max(${type === 'locations' ? 4 : 3}px,${w.toFixed(3)}%)"></button>`;
+        style="left:${pc(Math.max(a, D.t0))};width:max(${type === 'locations' ? 4 : 3}px,${w.toFixed(3)}%)">${wedding ? '<span class="wedding-ring" aria-hidden="true">💍</span>' : ''}</button>`;
     }).join('');
     return `<div class="track t-${type}"><span class="tname">${name} <span class="muted">${items.length}</span></span><div class="lane">${marks}</div></div>`;
   }).join('');

@@ -13,6 +13,9 @@ beforeEach(function () {
 
 it('gathers the places and people typed before into central lists', function () {
     $m = require base_path('database/migrations/2026_12_13_000014_places_and_people.php');
+    // The later display_place_id foreign key also depends on places.
+    $placement = require base_path('database/migrations/2026_12_15_000001_add_display_placement_to_letters.php');
+    $placement->down();
     $m->down();
     $now = now();
     foreach ([['Linz', 48.3], ['Linz', 48.3], ['Prague', 50.1]] as [$name, $lat]) {
@@ -24,6 +27,7 @@ it('gathers the places and people typed before into central lists', function () 
             'correspondent_place' => 'Tübingen', 'sent_from' => 'Linz', 'created_at' => $now, 'updated_at' => $now]);
     }
     $m->up();
+    $placement->up();
 
     expect(Place::orderBy('name')->pluck('name')->all())->toBe(['Linz', 'Prague', 'Tübingen'])
         ->and(Location::whereNull('place_id')->count())->toBe(0)

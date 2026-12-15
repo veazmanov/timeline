@@ -150,7 +150,7 @@ it('picks the month from a list', function () {
 it('has a Present | Edit switch; no page shows the name and subtitle as a heading, and Present hides the editing links', function () {
     $this->s->update(['subtitle' => 'after Knobloch']);
     $this->s->locations()->create(['place' => 'Graz', 'lat' => 47.07, 'lon' => 15.44, 'start_year' => 1594, 'end_year' => 1600, 'label' => 'right']);
-    $this->get(($this->u)())->assertOk()->assertSeeInOrder(['>Present</a>', '>Edit</a>'], false)
+    $this->get(($this->u)())->assertOk()->assertSeeInOrder([route('subjects.view', $this->s->view_code), 'target="_blank"', '>Present ↗</a>', '>Edit</a>'], false)
         ->assertDontSee('after Knobloch')->assertDontSee('>Edit Timeline</a>', false);
     $this->get(($this->u)('/map'))->assertOk()->assertDontSee('after Knobloch')->assertSee('>Edit Timeline</a>', false);
     $this->get(($this->u)('/edit'))->assertOk()->assertDontSee('after Knobloch');
@@ -218,7 +218,9 @@ it('orders entries within their own dates by dragging, as Present will show them
     $b = $this->s->letters()->create(['year' => 1613, 'direction' => 'sent', 'correspondent' => 'B']);
     $c = $this->s->quotes()->create(['year' => 1613, 'text' => 'C'] + $this->cites($this->s, 'X, Y, 1.', 'X, Y.'));
     $d = $this->s->events()->create(['year' => 1614, 'title' => 'D']);
-    expect(substr_count($this->get($this->at($this->s, '/edit'))->getContent(), 'class="grip"'))->toBe(3); // D overlaps nothing
+    $this->get($this->at($this->s, '/edit'))->assertOk()->assertDontSee('class="grip"', false);
+    $events = $this->get($this->at($this->s, '/edit?letterOrder=events'))->assertOk();
+    expect(substr_count($events->getContent(), 'class="grip"'))->toBe(3); // D overlaps nothing
 
     $this->postJson($this->at($this->s, '/order'), ['items' => ["quotes:{$c->id}", "events:{$a->id}", "letters:{$b->id}"]])->assertOk();
     $order = fn () => $this->s->fresh()->everything()->map(fn ($e) => $e::type().':'.$e->id)->all();

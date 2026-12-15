@@ -77,7 +77,10 @@ window.Cards = (() => {
   function bookPictures(book, images, open) {
     const left = book.querySelector('.bk-left'), right = book.querySelector('.bk-right');
     if (!left) return;
-    const pair = images.length === 2 && !right.querySelector('.bk-note, .bk-extracts, .bk-toc, .bk-letters');
+    const noBody = !right.querySelector('.bk-note, .bk-extracts, .bk-toc, .bk-letters');
+    const illustrated = noBody && images.length > 0 && right.querySelector('.bk-part');
+    book.classList.toggle('illustrated', !!illustrated);
+    const pair = images.length === 2 && noBody;
     book.classList.toggle('paired', pair);
     left.replaceChildren();
     left.classList.toggle('empty', !images.length);
@@ -108,12 +111,14 @@ window.Cards = (() => {
         button.innerHTML = `<img src="${esc(im.url)}" alt="${esc(button.title)}">`;
         button.onclick = () => {
           left.firstElementChild.replaceWith(plate(i));
+          if (illustrated && matchMedia('(max-width: 700px)').matches) book.scrollTop = 0;
           strip.querySelector('.on').classList.remove('on');
           button.classList.add('on');
         };
         strip.append(button);
       });
-      left.append(strip);
+      if (illustrated) right.insertBefore(strip, right.querySelector('.bk-turn'));
+      else left.append(strip);
     }
   }
 
