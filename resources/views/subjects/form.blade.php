@@ -52,6 +52,10 @@
     </label>
     <label class="check"><input type="hidden" name="present_quotes" value="0"><input type="checkbox" name="present_quotes" value="1" @checked(old('present_quotes', $subject->present_quotes ?? false))>
       Show secondary lit in Present <small class="muted">Applies to the view-only link too. The Edit map has its own switch for this tab.</small></label>
+    <input type="hidden" name="is_public" value="0">
+    <label class="check"><input type="checkbox" name="is_public" value="1" @checked(old('is_public', $subject->is_public)) aria-describedby="public-help">
+      List this timeline on the public home page</label>
+    <p id="public-help" class="muted small">Anyone can open the view-only presentation. Removing it from the list keeps existing view-only links working.</p>
     <label class="check"><input type="hidden" name="present_pictures" value="0"><input type="checkbox" name="present_pictures" value="1" @checked(old('present_pictures', $subject->present_pictures ?? true))>
       Each picture full screen as the presentation goes on <small class="muted">→ shows the card, then each of its pictures full screen, then moves on. Off: pictures stay on the card (click one to see it full screen).</small></label>
     <button>Save</button>

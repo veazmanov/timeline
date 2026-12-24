@@ -7,7 +7,7 @@ use App\Http\Controllers\SubjectController;
 use Illuminate\Support\Facades\Route;
 
 // No accounts: each timeline has a private link, /t/{code}. Anyone with the link can view and edit it.
-Route::view('/', 'home')->name('home');
+Route::get('/', [SubjectController::class, 'index'])->name('home');
 Route::post('/t', [SubjectController::class, 'store'])->middleware('throttle:10,1')->name('subjects.store');
 
 // The view-only link: Present mode and nothing else.

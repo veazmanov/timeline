@@ -17,7 +17,7 @@ stay "until 1600" runs to the end of 1600.
 
 There are no accounts, as in the feedback hat. "Start a timeline" gives it a private link,
 `/t/` plus 10 characters from an alphabet without look-alikes (about 10^15 links). Anyone with the link
-can view and edit it, and nothing lists the timelines publicly. Pages tell browsers not to pass the link
+can view and edit it, and Settings lets editors opt into a public home-page listing using only the view-only link. Pages tell browsers not to pass the link
 on as a referrer and ask search engines not to index them. Each browser remembers the timelines it has
 opened (in localStorage) and lists them on the home page. On the server, `php artisan timeline:links`
 lists every timeline with its link. The app sends no email.

@@ -41,9 +41,9 @@ class Subject extends Model
     ];
 
     protected $fillable = ['name', 'subtitle', 'description', 'born_year', 'born_month', 'born_day',
-        'died_year', 'died_month', 'died_day', 'basemap', 'present_quotes', 'present_pictures'];
+        'died_year', 'died_month', 'died_day', 'basemap', 'present_quotes', 'present_pictures', 'is_public'];
 
-    protected $casts = ['present_quotes' => 'boolean', 'present_pictures' => 'boolean'];
+    protected $casts = ['is_public' => 'boolean', 'present_quotes' => 'boolean', 'present_pictures' => 'boolean'];
 
     public function getRouteKeyName(): string
     {
@@ -86,6 +86,7 @@ class Subject extends Model
             'basemap' => ['required', Rule::in(array_keys(self::BASEMAPS))],
             'present_quotes' => ['boolean'],
             'present_pictures' => ['boolean'],
+            'is_public' => ['boolean'],
         ] + DateFields::rules('born_', required: false) + DateFields::rules('died_', required: false, notBefore: 'born_');
     }
 

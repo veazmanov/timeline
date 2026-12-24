@@ -7,6 +7,13 @@ use Illuminate\Http\Request;
 
 class SubjectController extends Controller
 {
+    public function index()
+    {
+        return view('home', [
+            'publicTimelines' => Subject::where('is_public', true)->orderBy('name')->get(['name', 'view_code']),
+        ]);
+    }
+
     /** Start a timeline and go to its private link. */
     public function store(Request $request)
     {

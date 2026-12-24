@@ -26,7 +26,7 @@ it('only opens a timeline with the exact code', function () {
     $this->get('/t/nothinghere')->assertNotFound();
 });
 
-it('does not list timelines anywhere public', function () {
+it('keeps timelines unlisted by default', function () {
     $s = $this->subject(['name' => 'Maria Cunitz']);
     $this->get('/')->assertDontSee($s->code)->assertDontSee('Maria Cunitz');
 });
@@ -81,4 +81,20 @@ it('gives every timeline a view-only link that shows the presentation and never 
     $this->post("/t/{$s->view_code}/letters", ['year' => 1600])->assertNotFound();
 
     $this->get("/t/{$s->code}/settings")->assertSee("/v/{$s->view_code}")->assertSee('View-only link');
+});
+
+it('lists only opted-in presentations and preserves their view links after unlisting', function () {
+    $s = $this->subject(['name' => 'Public example']);
+    $other = $this->subject(['name' => 'Private example']);
+    $settings = route('subjects.update', $s);
+    $view = route('subjects.view', $s);
+    $fields = ['name' => $s->name, 'basemap' => 'natural'];
+
+    $this->get(route('subjects.edit', $s))->assertOk()->assertSee('name="is_public"', false);
+    $this->put($settings, $fields + ['is_public' => '1'])->assertSessionHasNoErrors();
+    $this->get('/')->assertSee($s->name)->assertSee($view)
+        ->assertDontSee($s->code)->assertDontSee($other->name)->assertDontSee($other->view_code);
+    $this->put($settings, $fields + ['is_public' => '0'])->assertSessionHasNoErrors();
+    $this->get('/')->assertDontSee($view)->assertDontSee($s->name);
+    $this->get($view)->assertOk()->assertDontSee($s->code);
 });

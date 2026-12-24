@@ -343,7 +343,12 @@
   function showPos() {
     $('pos').textContent = steps.length ? `${si + 1} of ${steps.length}` : '';
     $('prev').disabled = si <= 0;
-    $('next').disabled = si >= steps.length - 1;
+    // The final stop can still contain cards, book pages or pictures.
+    const book = openBookOnScreen();
+    $('next').disabled = si >= steps.length - 1
+      && !(atPlace() && placeAt < placeCardCount(scene()) - 1)
+      && !(book && (book.classList.contains('closed') || +book.dataset.page < +book.dataset.pages))
+      && !(picturesOn() && pictureView().imgs.length);
   }
   // A closed book opens on the next click before the presentation moves on.
   // In a book: a closed cover opens first, then → and ← turn through its parts before the presentation moves on.
@@ -380,15 +385,15 @@
   function next() {
     if (stepPictures(1)) return;
     const b = openBookOnScreen();
-    if (b?.classList.contains('closed')) return openCover(b);
-    if (b && +b.dataset.page < +b.dataset.pages) return b.turn(+b.dataset.page + 1);
+    if (b?.classList.contains('closed')) { openCover(b); return showPos(); }
+    if (b && +b.dataset.page < +b.dataset.pages) { b.turn(+b.dataset.page + 1); return showPos(); }
     if (atPlace() && placeAt < placeCardCount(scene()) - 1) { placeAt++; showPlace(scene()); return showPos(); }
     go(si + 1);
   }
   function prev() {
     if (stepPictures(-1)) return;
     const b = openBookOnScreen();
-    if (b && !b.classList.contains('closed') && +b.dataset.page > 0) return b.turn(+b.dataset.page - 1);
+    if (b && !b.classList.contains('closed') && +b.dataset.page > 0) { b.turn(+b.dataset.page - 1); return showPos(); }
     if (atPlace() && placeAt >= 0) { placeAt--; showPlace(scene()); return showPos(); }
     go(si - 1);
   }

@@ -19,8 +19,8 @@
     <div id="overlay" class="overlay" hidden aria-live="polite"></div></div>
   <div id="controls">
     <div class="row1">
-      <button id="prev" aria-label="Previous place">←</button>
-      <button id="next" aria-label="Next place">→</button>
+      <button id="prev" aria-label="Previous step">←</button>
+      <button id="next" aria-label="Next step">→</button>
       <span id="pos" class="muted"></span>
       @if ($editing)<label class="order-control">Letter order <select id="letter-order" aria-label="Letter order"><option value="events">Event order</option><option value="narrative">Narrative order</option></select></label><a id="add-letter" class="addbtn t-letters" href="{{ route('entries.create', [$subject, 'letters', 'from' => 'map']) }}" title="A new letter, dated in the year on the map">+ Letter</a>@endif
       <div class="slidewrap"></div>

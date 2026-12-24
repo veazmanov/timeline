@@ -13,6 +13,17 @@
   </form>
   <p class="muted small">You get a private link. There are no accounts: anyone with the link can view and edit the timeline, so share it only with people you'd let edit.</p>
 
+  <section>
+    <h3>Public timelines</h3>
+    <ul class="mine">
+      @forelse ($publicTimelines as $timeline)
+        <li><a href="{{ route('subjects.view', $timeline->view_code) }}">{{ $timeline->name }}</a></li>
+      @empty
+        <li class="muted small">No timelines have been made public yet.</li>
+      @endforelse
+    </ul>
+  </section>
+
   <section id="mine" hidden>
     <h3>Timelines opened in this browser</h3>
     <ul class="mine"></ul>
